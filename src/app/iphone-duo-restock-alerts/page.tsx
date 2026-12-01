@@ -15,7 +15,7 @@ import { getFacts, type Facts } from "@/lib/content/facts";
 import type { Block, Faq, Source } from "@/lib/content/types";
 import { ALL_STORES, STORES, appleName, storePath } from "@/lib/apple/catalog";
 import { INTL_CODES } from "@/lib/apple/countries";
-import { OTHER_TRACKERS, PLANS, SPEED } from "@/lib/plans";
+import { OTHER_TRACKERS, PLANS, REMIND_NOTE, SPEED } from "@/lib/plans";
 import { TRACKING_SINCE_INTL, TRACKING_SINCE_US, hourLabel, siteFacts } from "@/lib/content/siteFacts";
 import { busiestWindow, duoRestockTimes } from "@/lib/content/restockTimes";
 import { medianBand } from "@/lib/stock/sellouts";
@@ -210,7 +210,7 @@ export default async function DuoStockAlerts() {
                 { title: "Read", hint: <>your exact configuration at your stores every {SPEED.fastSec} seconds; every other US Apple Store every {SPEED.checkSec}</> },
                 { title: "Confirm", hint: "a first \"available\" is asked again about a second later; only two agreeing answers make a restock" },
                 { title: "Push", hint: <Inline text={`about ${SPEED.alertSec} seconds after confirmation, to the RestockWire app on your Home Screen ([install](/phone-alerts)), with the store and configuration in the title; no device set up → an e-mail from alerts@restockwire.com`} facts={facts} /> },
-                { title: "Once", hint: "one push per restock: nothing while it stays listed, nothing when it sells out, nothing for a store's first sighting" },
+                { title: "Follow-up", hint: `one alert per restock; ${REMIND_NOTE}; nothing when it sells out, nothing for a store's first sighting` },
               ]} />
               <BlockView b={alertTable} facts={facts} />
               <Points items={[

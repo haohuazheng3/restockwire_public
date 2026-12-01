@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { ensureUser } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { activeSubscriptionsFor } from "@/lib/billing";
@@ -9,15 +9,18 @@ import { editorHomeCountry } from "@/lib/editorHome";
 import { alertSetOf } from "@/lib/alertSet";
 import { Identify } from "@/components/account/Identify";
 import { SignOutButton } from "@/components/account/SignOutButton";
+import { OtherEmailHint } from "@/components/account/OtherEmailHint";
 import { DeviceList } from "@/components/account/DeviceList";
 import { PushSetup, type EmailMode } from "@/components/push/PushSetup";
 import { hasMobileDevice } from "@/lib/push/platform";
 import { env } from "@/lib/env";
 import { summarizeDevices } from "@/lib/devices";
+import { endpointHash } from "@/lib/push/policy";
 import { RestockTimes, RestockTimesSkeleton } from "@/components/account/RestockTimes";
 import { FastCheckoutCard } from "@/components/account/FastCheckoutCard";
 import { RefreshOnAlertsChange } from "@/components/account/RefreshOnAlertsChange";
 import { LanguageSection } from "@/components/account/LanguageSection";
+import { DeleteAccountSection } from "@/components/account/DeleteAccountSection";
 import { AlertEditor } from "@/components/alerts/AlertEditor";
 import { Section } from "@/components/alerts/Section";
 import { CancelPlanLink, PlanPanel } from "@/components/alerts/PlanPanel";
@@ -49,11 +52,13 @@ export default async function Account() {
   const lang = pageLocale().lang;
   const u = await ensureUser();
   if (!u) return null; // proxy redirects signed-out users
-  const [watches, subs, sent, devices] = await Promise.all([
+  const [watches, subs, sent, devices, [ever]] = await Promise.all([
     db().select().from(schema.watches).where(eq(schema.watches.userId, u.id)).orderBy(desc(schema.watches.createdAt)),
     activeSubscriptionsFor(u.id),
     db().select().from(schema.notifications).where(eq(schema.notifications.userId, u.id)).orderBy(desc(schema.notifications.createdAt)).limit(20),
     db().select().from(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.userId, u.id)).orderBy(desc(schema.pushSubscriptions.createdAt)),
+    // Has this account ever had a subscription? Never: it may be the wrong address (OtherEmailHint under Plan).
+    db().select({ n: sql<number>`count(*)::int` }).from(schema.subscriptions).where(eq(schema.subscriptions.userId, u.id)),
   ]);
   const row = await db().select().from(schema.users).where(eq(schema.users.id, u.id)).limit(1);
   const { plan, sub } = effectivePlan(subs);
@@ -86,16 +91,18 @@ export default async function Account() {
 
       {/* First thing on the dashboard (owner 2026-11-05): are phone notifications on? If not, the one button that turns them on. */}
       <div>
-        <PushSetup vapidPublicKey={env.vapidPublicKey()} account={deviceInfo} email={emailMode} />
+        {/* While a paid plan renews, "Turn off" also says that turning notifications off does not end it (2026-11-22). */}
+        <PushSetup refresh vapidPublicKey={env.vapidPublicKey()} account={deviceInfo} email={emailMode}
+          renewing={plan.key !== "free" && sub?.currentPeriodEnd && !sub.cancelAtPeriodEnd ? { plan: PLANS[plan.key].name, renewsAt: sub.currentPeriodEnd.toISOString() } : null} />
         {devices.length > 0 && (
-          <DeviceList devices={devices.map((x) => ({ id: x.id, platform: x.platform, standalone: x.standalone, added: ago(lang, x.createdAt), lastAlert: x.lastSentAt ? ago(lang, x.lastSentAt) : null, disabledAt: x.disabledAt?.toISOString() ?? null, lastError: x.lastError }))} />
+          <DeviceList devices={devices.map((x) => ({ id: x.id, hash: endpointHash(x.endpoint), platform: x.platform, standalone: x.standalone, added: ago(lang, x.createdAt), lastAlert: x.lastSentAt ? ago(lang, x.lastSentAt) : null, disabledAt: x.disabledAt?.toISOString() ?? null, lastError: x.lastError }))} />
         )}
       </div>
 
       <AlertEditor variant="page" catalog={buildPhoneCatalog(home, lang)} known={chosen} account={{ set, plan: { key: plan.key, limit: plan.limit, used: active } }} />
 
       <Section id="plan" title={d.plan.title} defaultOpen={plan.key === "free"}
-        foot={plan.key !== "free" && !sub?.cancelAtPeriodEnd ? <CancelPlanLink /> : undefined}
+        foot={plan.key !== "free" ? (!sub?.cancelAtPeriodEnd ? <CancelPlanLink /> : undefined) : (ever?.n ?? 0) === 0 ? <OtherEmailHint email={u.email} /> : undefined}
         summary={plan.key === "free" ? d.plan.none : `${d.plan.summary(PLANS[plan.key].name, Math.min(active, plan.limit), plan.limit)}${renews ? (sub?.cancelAtPeriodEnd ? d.plan.ends(renews) : d.plan.renews(renews)) : ""}`}>
         <PlanPanel recommend={plan.key === "free" ? fit : active > plan.limit ? PAID_PLANS.find((k) => PLANS[k].limit >= active) ?? "max" : null}
           plan={{ key: plan.key, limit: plan.limit, used: active, renewsAt: sub?.currentPeriodEnd?.toISOString() ?? null, cancelAtPeriodEnd: Boolean(sub?.cancelAtPeriodEnd), status: sub?.status ?? null, hasCustomer: Boolean(row[0]?.stripeCustomerId), nextPlan: isPaidPlan(sub?.nextPlan) && sub?.nextPlan !== plan.key ? sub.nextPlan : null }} />
@@ -124,6 +131,10 @@ export default async function Account() {
           </ul>
         )}
       </Section>
+
+      {/* Last on the page: the member deletes the account themselves (owner 2026-12-01). A running plan stops with it. */}
+      <DeleteAccountSection email={u.email}
+        plan={plan.key !== "free" && sub ? { name: PLANS[plan.key].name, endsAt: sub.currentPeriodEnd?.toISOString() ?? null, ending: Boolean(sub.cancelAtPeriodEnd) } : null} />
     </div>
   );
 }

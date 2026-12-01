@@ -17,6 +17,7 @@ function typo<T>(d: T): T {
 const raw: NotifyText = {
   pushTitle: (cfg) => cfg,
   pushBody: (where, quote) => `${where}${quote ? ` — ${quote}` : ""}. En retrait maintenant, réservation sur apple.com.`,
+  stillInStock: "Encore disponible",
   testTitle: "RestockWire, essai : le canal est ouvert",
   testBody: (time, device) => `Essai parti à ${time} vers votre ${device}. Les vraies alertes arrivent sous cette forme, quelques secondes après chaque remise en stock confirmée.`,
   device: {
@@ -63,6 +64,13 @@ const raw: NotifyText = {
     reopenIos: "Correctif : ouvrez RestockWire par son icône sur l’écran d’accueil (pas dans Safari), puis page Compte, « Activer les notifications ».",
     reopenOther: "Correctif : RestockWire, page Compte, « Activer les notifications ».",
     causes: "Causes habituelles : icône retirée de l’écran d’accueil, notifications coupées dans Réglages, ou téléphone restauré depuis une sauvegarde.",
+  },
+  cancelled: {
+    subject: (plan: string) => `RestockWire ${plan} : résiliation confirmée`,
+    intro: (plan: string) => `Votre abonnement RestockWire ${plan} est résilié. Il ne sera pas renouvelé et plus aucun prélèvement ne sera effectué.`,
+    until: (date: string) => `Vos alertes continuent jusqu’au ${date}, fin de la période déjà payée. Ensuite, elles s’arrêtent d’elles-mêmes ; rien d’autre à faire.`,
+    resume: (url: string) => `Vous voulez que les alertes continuent ? Avant cette date, ouvrez votre compte et touchez « Relancer l’abonnement » : ${url}`,
+    confirm: "Cet e-mail vaut confirmation écrite de la résiliation.",
   },
 };
 

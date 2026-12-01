@@ -7,6 +7,8 @@ export const notifyEn = {
   pushTitle: (cfg: string) => cfg,
   /** Banner text. `where` looks like "Apple Michigan Avenue · Chicago, IL"; `quote` carries Apple's pickup phrase when Apple wrote it in the reader's language, else null. */
   pushBody: (where: string, quote: string | null) => `${where}${quote ? ` — ${quote}` : ""}. Open apple.com to reserve it.`,
+  /** Opens the body of a reminder while an alerted configuration stays on the shelf (lib/stock/reminders.ts). */
+  stillInStock: "Still listed",
   testTitle: "RestockWire test: notifications work",
   testBody: (time: string, device: string) => `Sent ${time} to your ${device}. A real restock alert lands exactly like this, seconds after it is confirmed.`,
   device: {
@@ -61,6 +63,16 @@ export const notifyEn = {
     reopenIos: 'To fix it, launch RestockWire from your Home Screen, not Safari, and tap "Turn on notifications" on the Account page.',
     reopenOther: 'To fix it, open RestockWire, go to Account and tap "Turn on notifications".',
     causes: "This usually happens when the app is deleted from the Home Screen, notifications are switched off in Settings, or the phone is restored from a backup.",
+  },
+  /** After a member ends the plan on the dashboard (/api/billing/cancel, lib/mail/cancelled.ts): the written record members asked for (2026-11-22). */
+  cancelled: {
+    subject: (plan: string) => `RestockWire ${plan}: cancellation confirmed`,
+    intro: (plan: string) => `Your RestockWire ${plan} subscription is cancelled. It will not renew, and no further charges are made.`,
+    /** `date` = the end of the paid period, written out in the reader's language ("December 9, 2026"). */
+    until: (date: string) => `Alerts keep running until ${date}, the end of the period already paid for. After that they stop on their own; there is nothing else to do.`,
+    /** `url` = the dashboard; the button there is the plan's "Restart subscription" (cdict alerts.plan.resume). */
+    resume: (url: string) => `Want the alerts to carry on? Before that date, open your dashboard and tap "Restart subscription": ${url}`,
+    confirm: "This email is your written record of the cancellation.",
   },
 };
 export type NotifyText = typeof notifyEn;

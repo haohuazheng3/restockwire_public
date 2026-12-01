@@ -22,6 +22,7 @@ export const account: CDict["account"] = {
     lastAlert: " · 最近一次通知 {when}",
     stopped: "已停止：請從那台裝置重新開啟",
     remove: "移除",
+    thisDevice: "這台裝置",
   },
 
   push: {
@@ -117,5 +118,18 @@ export const account: CDict["account"] = {
     help: "推播、通知 Email 與 Stripe 結帳都使用這個語言；價格維持各門市的幣別，時間則用各門市自己的時區。",
     alertsIn: "目前通知以{lang}送出。",
     saving: "儲存中…",
+  },
+  del: {
+    title: "刪除這個帳號",
+    summary: "清除帳號和裡面存的所有資料",
+    lead: "會一併消失的有：帳號本身、通知設定、登記接收通知的裝置，以及已送出通知的紀錄。刪除後救不回來。",
+    plan: "一按刪除，{plan} 方案就立刻結束。不會再有任何扣款，沒用完的天數也不退費。",
+    planEnding: "{plan} 方案已付到 {date}，但一按刪除就立刻結束，沒用完的天數不退費。",
+    kept: "稅法要求保存的付款紀錄會留在 Stripe。",
+    start: "刪除這個帳號",
+    confirmQ: "要永久清除 {email} 嗎？",
+    confirm: "清除",
+    keep: "先留著",
+    failed: "什麼都沒有刪除。請一分鐘後再試，或寫信到 contact@restockwire.com。",
   },
 };

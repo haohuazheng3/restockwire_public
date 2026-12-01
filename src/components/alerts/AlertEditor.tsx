@@ -18,6 +18,8 @@ import { Count, Section, openSection } from "./Section";
 import { PhoneMatrix, phoneName, type PhoneCatalog, type PickerStore } from "./PhoneMatrix";
 import { StoreChooser } from "./StoreChooser";
 import { EmailSignIn } from "./EmailSignIn";
+import { readPendingSignIn } from "@/lib/signInResume";
+import { lastAlertHref } from "@/lib/alertLightbox";
 import { useAlertSet, type PlanInfo } from "./useAlertSet";
 import { useLang, useT } from "@/components/i18n/LangProvider";
 import { Rich } from "@/components/i18n/Rich";
@@ -67,7 +69,18 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
   const N = (n: number) => num(lang, n);
   const { isLoaded, isSignedIn } = useAuth();
   const live = useAlertSet(account?.set ?? { phones: [], stores: [] }, account?.plan ?? null);
-  const [draft, setDraft] = useState<AlertSet>(() => startSet(catalog, start));
+  // The lightbox, opened again on a sign-in that was waiting for its code (lib/signInResume.ts): the same ticks, as
+  // far as this catalogue still has them, and the last step. Only for the link it was opened with.
+  const [resumed] = useState<AlertSet | null>(() => {
+    if (!stepped || account || signInOnly) return null;
+    const p = readPendingSignIn();
+    if (!p?.set || !p.href || p.href !== lastAlertHref()) return null;
+    const configs = catalog.configs as Record<string, { storage: string; color: string }[] | undefined>;
+    const phones = p.set.phones.filter((x) => configs[x.model]?.some((c) => c.storage === x.storage && c.color === x.color));
+    const stores = p.set.stores.filter((n) => (catalog.stores ? catalog.stores.some((x) => x.storeNumber === n) : STORE_INDEX.has(n)));
+    return phones.length && stores.length ? { phones, stores } : null;
+  });
+  const [draft, setDraft] = useState<AlertSet>(() => resumed ?? startSet(catalog, start));
   const [loaded, setLoaded] = useState(Boolean(account)); // the account's set is on screen
   const [notice, setNotice] = useState<string | null>(null);
   const [checkout, setCheckout] = useState<PaidPlanKey | null>(null);
@@ -84,7 +97,7 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
   }, [refused]);
   const [justSaved, setJustSaved] = useState(false);
   // Stepped: a link that already names the phone starts at the stores.
-  const [step, setStep] = useState(() => (startSet(catalog, start).phones.length ? 1 : 0));
+  const [step, setStep] = useState(() => (resumed ? 2 : startSet(catalog, start).phones.length ? 1 : 0));
   const rootRef = useRef<HTMLDivElement>(null);
   const goStep = (i: number) => {
     setStep(i);
@@ -272,7 +285,7 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
         <p className="text-sm text-ink-2">{fit ? fill(d.thenPlan, { plan: PLANS[fit].name, price: `$${PLANS[fit].priceUsd}` }) : fill(d.untickFew, { most: N(MOST) })}</p>
         {fit && <p className="mt-1 text-xs text-ink-3"><span aria-hidden>⚡ </span>{speed}</p>}
       </div>
-      {fit && <EmailSignIn onSignedIn={afterSignIn} onVerifying={() => { signingIn.current = true; }} cta={plural(lang, count, d.continueWith)} />}
+      {fit && <EmailSignIn onSignedIn={afterSignIn} onVerifying={() => { signingIn.current = true; }} cta={plural(lang, count, d.continueWith)} carry={() => ({ set: draft })} />}
     </div>
   ) : null;
   const planEl = mode === "account" && plan?.key === "free" && count > 0 ? (

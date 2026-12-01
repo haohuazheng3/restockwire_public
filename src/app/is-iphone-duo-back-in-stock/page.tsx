@@ -21,7 +21,7 @@ import { getFacts } from "@/lib/content/facts";
 import type { Faq, Source } from "@/lib/content/types";
 import { PART_INDEX, STORES, appleName, catalogFor, cityLine, statePath, statesWithStores, storeByNumber, storePath, storeTimeZone, storesOf, type CatalogItem, type Store } from "@/lib/apple/catalog";
 import { COUNTRIES, INTL_CODES, prefixOf } from "@/lib/apple/countries";
-import { CHECK_NOTE, OTHER_TRACKERS, PLANS, SPEED } from "@/lib/plans";
+import { CHECK_NOTE, OTHER_TRACKERS, PLANS, REMIND_NOTE, SPEED } from "@/lib/plans";
 import { TRACKING_SINCE_INTL, TRACKING_SINCE_US, WEEKDAYS, hourLabel, localHourDay, localStamp, siteFacts } from "@/lib/content/siteFacts";
 import { busiestWindow, duoRestockTimes, rangeLabel } from "@/lib/content/restockTimes";
 import { medianBand } from "@/lib/stock/sellouts";
@@ -562,7 +562,7 @@ export default async function DuoBackInStock() {
             { title: "Put RestockWire on your Home Screen", hint: <>on iPhone, add it from Safari and allow notifications once; alerts come as pushes, or by email while no device is set up</> },
           ]} />
           <Keys items={[
-            { text: <>One push per restock, naming the store and the configuration; sell-outs send nothing</> },
+            { text: <>One alert per restock, naming the store and the configuration; {REMIND_NOTE}; sell-outs send nothing</> },
             { text: <><b className="text-ink">{PLANS.plus.name}</b> ${PLANS.plus.priceUsd}/month for {PLANS.plus.limit} alerts · {PLANS.pro.name} ${PLANS.pro.priceUsd} for {PLANS.pro.limit} · {PLANS.max.name} ${PLANS.max.priceUsd} for {PLANS.max.limit}; browsing costs nothing</> },
             { text: <>Checking by hand costs nothing and is nearly always late</>, no: true },
           ]} />

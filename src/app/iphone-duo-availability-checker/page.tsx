@@ -21,7 +21,7 @@ import { getFacts, tokenValue } from "@/lib/content/facts";
 import type { Faq, Source } from "@/lib/content/types";
 import { ALL_STORES, STORES, appleBuyUrl, appleName, catalogFor, cityLine, statePath, statesWithStores, storeByNumber, storePath, storesOf, type Store } from "@/lib/apple/catalog";
 import { COUNTRIES, INTL_CODES, prefixOf } from "@/lib/apple/countries";
-import { CHECK_NOTE, OTHER_TRACKERS, PLANS, SPEED } from "@/lib/plans";
+import { CHECK_NOTE, OTHER_TRACKERS, PLANS, REMIND_NOTE, SPEED } from "@/lib/plans";
 import { PATTERN_MIN, PATTERN_MIN_DAYS, TRACKING_SINCE_INTL, TRACKING_SINCE_US, hourLabel, localStamp, siteFacts } from "@/lib/content/siteFacts";
 import { busiestWindow, duoRestockTimes, hourShare, rangeLabel } from "@/lib/content/restockTimes";
 import { recentByConfig } from "@/lib/stock/recent";
@@ -533,7 +533,7 @@ export default async function StockCheckerPage() {
           <Keys items={[
             { text: <>From the push: &quot;I&apos;ll pick it up&quot; at that store on apple.com, then pay: <Link href="/iphone-duo-restock-checkout-guide">the 20-second checkout</Link></>, step: true },
             { text: <>An alert is <b className="text-ink">a single Apple Store paired with a single exact configuration</b> (model, storage, color); two colors at one store take two alerts</> },
-            { text: <>One push per restock with store and configuration; none for sell-outs</> },
+            { text: <>One alert per restock with store and configuration, then {REMIND_NOTE}; none for sell-outs</> },
             { text: <>Pushes reach iPhone through the <Link href="/phone-alerts">Home Screen app</Link>; no App Store download</> },
           ]} />
           <ChipLinks items={[

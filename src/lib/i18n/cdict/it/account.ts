@@ -19,6 +19,7 @@ export const account: CDict["account"] = {
     lastAlert: " · avviso più recente {when}",
     stopped: "interrotto: riattivalo da quel dispositivo",
     remove: "Rimuovi",
+    thisDevice: "Questo dispositivo",
   },
 
   push: {
@@ -113,5 +114,18 @@ export const account: CDict["account"] = {
     help: "Vale per notifiche push, email di avviso e pagamento Stripe. Valuta e orari restano quelli di ciascun negozio.",
     alertsIn: "Lingua attuale degli avvisi: {lang}.",
     saving: "Salvataggio…",
+  },
+  del: {
+    title: "Chiudi l’account",
+    summary: "Cancella l’account e tutto ciò che contiene",
+    lead: "Spariscono per sempre: l’account, i suoi avvisi, i dispositivi registrati per le notifiche e il registro degli avvisi inviati. Non si torna indietro.",
+    plan: "Il piano {plan} si ferma nel momento in cui elimini l’account. Non vengono fatti altri addebiti e i giorni non usati non sono rimborsati.",
+    planEnding: "Il piano {plan} è pagato fino al {date}. Si ferma appena elimini l’account e i giorni non usati non sono rimborsati.",
+    kept: "Stripe conserva le ricevute di pagamento richieste dalla legge fiscale.",
+    start: "Elimina questo account",
+    confirmQ: "Cancellare {email} per sempre?",
+    confirm: "Cancella",
+    keep: "Tieni l’account",
+    failed: "Non è stato eliminato nulla. Riprova tra un minuto o scrivi a contact@restockwire.com.",
   },
 };

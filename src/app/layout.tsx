@@ -13,6 +13,7 @@ import { PwaBoot } from "@/components/pwa/PwaBoot";
 import { NavSkeleton } from "@/components/ui/NavSkeleton";
 import { FreshOnReturn } from "@/components/site/FreshOnReturn";
 import { ErrorReporter } from "@/components/site/ErrorReporter";
+import { VersionWatch } from "@/components/site/VersionWatch";
 import { siteLd } from "@/lib/seo/siteLd";
 import { headers } from "next/headers";
 import { LangProvider } from "@/components/i18n/LangProvider";
@@ -68,9 +69,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col">
         <LangProvider loc={loc} app={app} d={loc.lang === "en" ? null : CDICTS[loc.lang]}>
+        {/* prefetchUI={false}: sign-in is our own form (EmailSignIn) and no Clerk component is ever mounted, so
+            Clerk's UI bundle stays off the page. With it on, a browser that failed to fetch that one script (an app
+            waking up before the network, a blocker) got no Clerk at all on the page: the loader stops before
+            clerk.load() runs. */}
         <ClerkProvider
           publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY}
-          appearance={{ variables: { colorPrimary: "#0071e3" } }}
+          prefetchUI={false}
           signInUrl="/?signin=1"
           signUpUrl="/?signin=1"
         >
@@ -84,6 +89,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <AlertLightbox />
           <FreshOnReturn />
           <ErrorReporter />
+          <VersionWatch id={process.env.VERCEL_DEPLOYMENT_ID ?? ""} />
         </ClerkProvider>
         <Consent />
         <PwaBoot />

@@ -19,6 +19,7 @@ export const account: CDict["account"] = {
     lastAlert: " · 최근 알림 {when}",
     stopped: "멈춤: 해당 기기에서 다시 켜 주세요",
     remove: "기기 빼기",
+    thisDevice: "이 기기",
   },
 
   push: {
@@ -113,5 +114,18 @@ export const account: CDict["account"] = {
     help: "푸시, 알림 이메일, Stripe 결제가 이 언어를 써요. 가격은 각 매장의 통화로, 시간은 각 매장의 현지 시간대로 표시돼요.",
     alertsIn: "현재 알림은 {lang}(으)로 나가요.",
     saving: "반영하는 중…",
+  },
+  del: {
+    title: "계정 지우기",
+    summary: "계정과 저장된 모든 정보를 없애요",
+    lead: "지워지는 것: 계정, 알림 설정, 알림을 받도록 등록한 기기, 보낸 알림 기록. 한 번 지우면 복구할 수 없어요.",
+    plan: "지우는 즉시 {plan} 요금제가 끝나요. 더 이상 청구되지 않고, 쓰지 않은 기간은 환불되지 않아요.",
+    planEnding: "{plan} 요금제는 {date}까지 결제되어 있지만 지우는 즉시 끝나요. 쓰지 않은 기간은 환불되지 않아요.",
+    kept: "세법상 필요한 결제 기록은 Stripe가 보관해요.",
+    start: "이 계정 지우기",
+    confirmQ: "{email} 계정을 영구히 지울까요?",
+    confirm: "지우기",
+    keep: "그대로 두기",
+    failed: "아무것도 지워지지 않았어요. 1분 뒤에 다시 시도하거나 contact@restockwire.com 주소로 알려 주세요.",
   },
 };

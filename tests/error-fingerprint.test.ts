@@ -29,6 +29,12 @@ describe("isBrowserNoise — what the client error route drops (2026-11-08: a Br
     expect(isBrowserNoise("Error", "Script error.", reporterFrame)).toBe(true);
     expect(isBrowserNoise("Error", "Script error", "")).toBe(true);
   });
+  it("drops the browser's ResizeObserver notice, which is not a failure (2026-11-27: three groups, health not ok)", () => {
+    const reporter = "a@https://restockwire.com/_next/static/immutable/chunks/2qe7mhwf7t22a.js:1:3540";
+    expect(isBrowserNoise("Error", "ResizeObserver loop completed with undelivered notifications.", reporter)).toBe(true);
+    expect(isBrowserNoise("Error", "ResizeObserver loop limit exceeded", "")).toBe(true);
+    expect(isBrowserNoise("TypeError", "ResizeObserver is not defined", reporter)).toBe(false); // a real failure of ours stays
+  });
   it("drops wallet-extension globals an injected script failed to set up", () => {
     expect(isBrowserNoise("TypeError", "undefined is not an object (evaluating 'window.ethereum.selectedAddress = undefined')", "global code@https://restockwire.com/sg:1:16")).toBe(true);
     expect(isBrowserNoise("TypeError", "Cannot redefine property: ethereum", "")).toBe(true);

@@ -4,6 +4,7 @@ import type { NotifyText } from "./en";
 export const notifyIt: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? ` — ${quote}` : ""}. Prenotalo su apple.com.`,
+  stillInStock: "Ancora in vendita",
   testTitle: "RestockWire, notifica di prova: il canale è aperto",
   testBody: (time: string, device: string) => `Ore ${time}, destinazione: il tuo ${device}. Un avviso vero ha lo stesso aspetto e arriva pochi secondi dopo il rifornimento confermato.`,
   device: {
@@ -50,5 +51,12 @@ export const notifyIt: NotifyText = {
     reopenIos: "Soluzione: apri RestockWire dall'icona sulla Home (non da Safari), pagina Account, «Accendi le notifiche».",
     reopenOther: "Soluzione: RestockWire → Account → «Accendi le notifiche».",
     causes: "Cause più comuni: icona rimossa dalla Home, notifiche spente in Impostazioni, telefono ripristinato da un backup.",
+  },
+  cancelled: {
+    subject: (plan: string) => `RestockWire ${plan}: disdetta confermata`,
+    intro: (plan: string) => `Il tuo abbonamento RestockWire ${plan} è disdetto. Non si rinnova e non vengono fatti altri addebiti.`,
+    until: (date: string) => `Gli avvisi restano attivi fino al ${date}, la fine del periodo già pagato. Poi si fermano da soli; non devi fare altro.`,
+    resume: (url: string) => `Vuoi che gli avvisi continuino? Prima di quella data apri il tuo account e tocca «Riprendi l'abbonamento»: ${url}`,
+    confirm: "Questa e-mail è la tua conferma scritta della disdetta.",
   },
 };

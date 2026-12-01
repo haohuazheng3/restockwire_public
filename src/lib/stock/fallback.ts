@@ -63,8 +63,9 @@ export interface Freshness extends CountryFreshness {
 export interface FreshnessRow { store_number: string; pairs: number; fresh: number; fresh_intl?: number; oldest: number | null }
 
 /**
- * Pure: per-store rows → the US totals (every store not known as another country's, as before) and one entry
- * per other country, with that country's own windows.
+ * Pure: per-store rows → the US totals and one entry per other country, with that country's own windows. A store
+ * outside this site's catalogue counts nowhere: the relay mirrors every store the cluster polls, and the Mexican
+ * and Turkish stores it added on 2026-11-21 were reported as US ones ("274 stores", stale ones as US outages).
  */
 export function freshnessFromRows(rows: FreshnessRow[], intlCadenceSec = INTL_CADENCE_SEC): Freshness {
   const intlPartial = INTL_PARTIAL_FACTOR * intlCadenceSec;
@@ -73,7 +74,8 @@ export function freshnessFromRows(rows: FreshnessRow[], intlCadenceSec = INTL_CA
   const intl: Partial<Record<CountryCode, CountryFreshness>> = {};
   for (const r of rows) {
     const cc = countryOfStore(r.store_number);
-    if (cc && cc !== "us") {
+    if (!cc) continue;
+    if (cc !== "us") {
       const e = (intl[cc] ??= { pairs: 0, freshPairs: 0, stores: 0, staleStores: [], oldestSec: null });
       e.pairs += r.pairs; e.freshPairs += r.fresh_intl ?? r.fresh; e.stores++;
       if (r.oldest != null) { e.oldestSec = Math.max(e.oldestSec ?? 0, r.oldest); if (r.oldest > intlPartial) e.staleStores.push(r.store_number); }

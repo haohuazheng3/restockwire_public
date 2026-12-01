@@ -275,6 +275,10 @@ describe("freshness per country", () => {
     expect(v.summary).toContain("jp 0% fresh");
     expect(intlVerdict(f, ["uk"])!.state).toBe("ok");
   });
+  it("a mirrored store outside the catalogue counts nowhere, stale or not", () => {
+    const f = freshnessFromRows([row("R085", 40, 40, 40, 10), row("R583", 40, 0, 0, 900)]); // R583: Turkey, not in this site's catalogue
+    expect(f).toEqual({ pairs: 40, freshPairs: 40, stores: 1, staleStores: [], oldestSec: 10 });
+  });
   it("without other countries' rows it is exactly the old figure", () => {
     const f = freshnessFromRows([row("R085", 40, 30, 30, 95)]);
     expect(f).toEqual({ pairs: 40, freshPairs: 30, stores: 1, staleStores: ["R085"], oldestSec: 95 });
@@ -294,7 +298,6 @@ describe("alerts for a store outside the US", () => {
     expect(p.url).toBe(`${storePath(store)}?from=push`);
     expect(p.url.startsWith("/uk/apple-stores/")).toBe(true);
     expect(p.data?.buyUrl).toBe("https://www.apple.com/uk/shop/buy-iphone/iphone-duo");
-    expect(p.collapse).toBe("restock-w1-R092-MK2E4QN-A");
     expect(p.tag.startsWith("restock-w1-R092-MK2E4QN-A-")).toBe(true);
     // A US alert is exactly what it was: its store page and Apple's own quote.
     const us = STORE_INDEX.get("R085")!;

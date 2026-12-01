@@ -36,6 +36,8 @@ export const users = pgTable("users", {
   pushStoppedNotifiedAt: ts("push_stopped_notified_at"),
   /** When we last emailed a member whose alerts go by email "turn on phone notifications" (at most every 14 days). */
   pushNudgeSentAt: ts("push_nudge_sent_at"),
+  /** When we last sent the merged alert email of a member whose phones confirm no pushes (stock/quietPhoneMail.ts; migration 0022). */
+  quietPhoneEmailAt: ts("quiet_phone_email_at"),
   /** The person's language version ("ja-jp", "de-ch"…; null = English): pushes, emails, Stripe and the dashboard follow it (docs/i18n.md §6). */
   locale: text("locale"),
 });
@@ -255,7 +257,49 @@ export const notifications = pgTable(
   (t) => [
     index("notifications_user_idx").on(t.userId, t.createdAt),
     uniqueIndex("notifications_dedupe_idx").on(t.watchId, t.eventId),
+    // The reminders' "alerts sent since the store's day began", every 15 s (lib/stock/reminders.ts; migration 0021).
+    index("notifications_at_idx").on(t.createdAt),
   ],
+);
+
+
+/**
+ * Alerts pushed to phones that confirm nothing, waiting to be merged into one email (lib/stock/quietPhoneMail.ts,
+ * migration 0023). `sentAt`: the email that carried the row; `closedAt` + `note`: settled without one.
+ */
+export const quietPhoneMail = pgTable(
+  "quiet_phone_mail",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: text("user_id").notNull(),
+    watchId: text("watch_id").notNull(),
+    // bigint: this site's own events take ids from 5e9 up (migration 0024 widened it; 0023 had integer).
+    eventId: bigint("event_id", { mode: "number" }),
+    storeNumber: text("store_number").notNull(),
+    partNumber: text("part_number").notNull(),
+    quote: text("quote"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    sentAt: ts("sent_at"),
+    closedAt: ts("closed_at"),
+    note: text("note"),
+  },
+  (t) => [
+    index("quiet_phone_mail_open_idx").on(t.userId, t.createdAt).where(sql`${t.sentAt} IS NULL AND ${t.closedAt} IS NULL`),
+    index("quiet_phone_mail_sent_idx").on(t.userId, t.sentAt),
+  ],
+);
+
+/** "Still in stock" pushes after an alert (lib/stock/reminders.ts, migration 0020): apart from the alert log. */
+export const stockReminders = pgTable(
+  "stock_reminders",
+  {
+    notificationId: bigint("notification_id", { mode: "number" }).notNull().references(() => notifications.id, { onDelete: "cascade" }),
+    seq: integer("seq").notNull(),
+    userId: text("user_id").notNull(),
+    status: text("status").notNull().default("sending"), // sending | sent | failed
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.notificationId, t.seq] }), index("stock_reminders_at_idx").on(t.createdAt)],
 );
 
 /* ------------------------------------------------------------------ poller observability */

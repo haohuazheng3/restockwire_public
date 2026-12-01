@@ -31,7 +31,9 @@ describe("computers only → email too", () => {
   });
   it("the alert path uses it and never records an empty batch", () => {
     const src = readFileSync("src/lib/stock/notify.ts", "utf8");
-    expect(src).toMatch(/emailPlan\(g\.hits, byEmail, devices\.length > 0, !hasMobileDevice\(devices\)\)/);
+    expect(src).toMatch(/const emailToo = !hasMobileDevice\(devices\);/);
+    // A member whose phones stopped confirming pushes gets a merged email of their own (tests/quiet-phone-email.test.ts).
+    expect(src).toMatch(/emailPlan\(g\.hits, byEmail, devices\.length > 0, emailToo\)/);
     expect(src).toMatch(/if \(mail\.record\.length\) await record\(mail\.record, "email", "failed"/);
   });
 });

@@ -98,6 +98,8 @@ export const alerts = {
     nearestYou: "Closest to you",
     locatedNow: "Location refreshed. Closest stores on top.",
     locBlocked: "This site can't read your location. Turn it on in browser or phone settings, or search a place.",
+    /** The reader is in another country with tracked stores. {country}: its name; {inCountry}: "in Canada", "in the UK" (English). */
+    elsewhere: "Located {inCountry}? Switch to its stores",
     zipNotFound: "Unknown ZIP, showing the closest to that area",
     /** {place}: a ZIP, a store ("Apple Fifth Avenue"), a city or a region. */
     nearestTo: "Closest to {place}",
@@ -158,6 +160,8 @@ export const alerts = {
     codeSent: "Code on its way to {email}",
     resend: "send again",
     changeEmail: "use another email",
+    /** Shown under the code field from the second code on: the earlier one is cancelled. */
+    newestCode: "Use the latest code only; earlier ones are void. Mail can lag a minute.",
     /** {terms}, {privacy}: termsLink and privacyLink as links. */
     terms: "No password: your email address is the account, confirmed with a 6-digit code. Continuing means you accept the {terms} and {privacy}.",
     termsLink: "Terms",
@@ -239,6 +243,12 @@ export const alerts = {
     /** {date}: the end date, in bold. */
     cancelled: "Cancelled. {plan} stops on {date}; alerts pause then and no further charges are made.",
     resume: "Restart subscription",
+    /** Under "Turn off" on the dashboard (a paying member, plan not cancelled): turning notifications off is not ending the plan (2026-11-22). */
+    turnOffNote: "Notifications are off on this device, but {plan} still renews on {date}. Turning notifications off does not end the subscription.",
+    /** Contact page, a paying member: the way out without writing in (before the cancelSub button). */
+    contactCancel: "No need to write in: you can end {plan} yourself. Renewal stops at once, alerts keep running until {date}, and an email confirms it.",
+    /** An account that never paid (dashboard Plan row, contact page): members signed in with another address wrote in. */
+    otherEmail: "Signed in as {email}: this account has no plan. Paid with another address? Sign out, then sign in with that one to manage or end the plan.",
     savedOff: { one: "# alert saved, paused until a plan is active.", other: "# alerts saved, paused until a plan is active." } as Forms,
     startNow: "Alerts begin as soon as a plan is active.",
     /** After savedOff / startNow. */

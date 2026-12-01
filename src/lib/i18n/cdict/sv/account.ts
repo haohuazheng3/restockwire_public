@@ -23,6 +23,7 @@ export const account: CDict["account"] = {
     lastAlert: " · senast aviserad {when}",
     stopped: "stoppad: slå på den igen från den enheten",
     remove: "Ta bort",
+    thisDevice: "Den här enheten",
   },
 
   push: {
@@ -118,5 +119,18 @@ export const account: CDict["account"] = {
     help: "Notiser, mejl om påfyllningar och Stripes kassa använder det här språket; priser visas i varje butiks valuta och tider i varje butiks egen tidszon.",
     alertsIn: "Notiserna går just nu ut på {lang}.",
     saving: "Sparar…",
+  },
+  del: {
+    title: "Avsluta kontot",
+    summary: "Radera kontot och allt som sparats i det",
+    lead: "Borta för gott: kontot, dess notiser, enheterna som anmälts för notiser och loggen över skickade notiser. Det finns ingen ångerknapp.",
+    plan: "{plan} upphör i samma stund som du raderar. Inga fler dragningar görs och oanvända dagar betalas inte tillbaka.",
+    planEnding: "{plan} är betald till och med {date}. Den upphör i samma stund som du raderar och oanvända dagar betalas inte tillbaka.",
+    kept: "Stripe sparar de betalningsunderlag som skattelagen kräver.",
+    start: "Radera det här kontot",
+    confirmQ: "Radera {email} permanent?",
+    confirm: "Radera",
+    keep: "Ha kvar kontot",
+    failed: "Ingenting raderades. Försök igen om en minut eller skriv till contact@restockwire.com.",
   },
 };

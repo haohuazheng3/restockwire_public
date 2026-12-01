@@ -10,6 +10,7 @@ const w = (s: string) => `${/^[A-Za-z0-9]/.test(s) ? " " : ""}${s}${/[A-Za-z0-9]
 export const notifyZhTW: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? ` — ${quote}` : ""}。前往 apple.com 預訂。`,
+  stillInStock: "仍在架上",
   testTitle: "RestockWire 測試：通知正常",
   testBody: (time: string, device: string) => `已於 ${time} 送到你的${w(device).trimEnd()}。真正的補貨通知就會像這樣，在確認後幾秒內送達。`,
   device: {
@@ -56,5 +57,12 @@ export const notifyZhTW: NotifyText = {
     stepsOther: "Android 或電腦：前往 restockwire.com/account，點「開啟通知」。",
     after: "在有裝置開啟通知之前，Email 會繼續寄送。之後通知會以推播送達，Email 也會停止。",
     cta: (url: string) => `圖解設定步驟：${url}`,
+  },
+  cancelled: {
+    subject: (plan: string) => `RestockWire ${plan}：已確認取消`,
+    intro: (plan: string) => `你的 RestockWire ${plan} 訂閱已取消：不會再續訂，也不會再扣款。`,
+    until: (date: string) => `通知會照常送到 ${date}，也就是已付費期間結束時；之後會自動停止，不需要再做任何操作。`,
+    resume: (url: string) => `想繼續收到通知？請在該日期前打開你的帳戶，點選「重新啟用訂閱」：${url}`,
+    confirm: "這封郵件就是你取消訂閱的書面確認。",
   },
 };

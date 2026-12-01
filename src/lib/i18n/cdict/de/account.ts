@@ -19,6 +19,7 @@ export const account: CDict["account"] = {
     lastAlert: " · letzter Alarm {when}",
     stopped: "pausiert – zum Fortsetzen hier neu aktivieren",
     remove: "Entfernen",
+    thisDevice: "Dieses Gerät",
   },
 
   push: {
@@ -113,5 +114,18 @@ export const account: CDict["account"] = {
     help: "Pushes, Alarm-E-Mails und der Stripe-Checkout nutzen diese Sprache; Preise bleiben in der Währung des jeweiligen Stores, Uhrzeiten in seiner Zeitzone.",
     alertsIn: "Alarme gehen derzeit auf {lang} raus.",
     saving: "Wird gespeichert…",
+  },
+  del: {
+    title: "Konto auflösen",
+    summary: "Konto samt allen gespeicherten Daten entfernen",
+    lead: "Es verschwinden: das Konto, seine Alarme, die für Benachrichtigungen eingetragenen Geräte und das Protokoll der gesendeten Alarme. Ein Zurück gibt es nicht.",
+    plan: "Mit dem Löschen endet der Tarif {plan} sofort. Es wird nichts mehr abgebucht, und ungenutzte Tage werden nicht erstattet.",
+    planEnding: "Der Tarif {plan} ist bis {date} bezahlt. Mit dem Löschen endet er sofort, ungenutzte Tage werden nicht erstattet.",
+    kept: "Die steuerrechtlich vorgeschriebenen Zahlungsbelege bewahrt Stripe auf.",
+    start: "Dieses Konto löschen",
+    confirmQ: "{email} unwiderruflich löschen?",
+    confirm: "Löschen",
+    keep: "Doch behalten",
+    failed: "Es wurde nichts gelöscht. Versuchen Sie es in einer Minute noch einmal oder schreiben Sie an contact@restockwire.com.",
   },
 };

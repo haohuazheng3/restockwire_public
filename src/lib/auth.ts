@@ -18,7 +18,15 @@ export interface SessionUser {
 export async function sessionUser(): Promise<SessionUser | null> {
   const { userId } = await auth();
   if (!userId) return null;
-  const u = await currentUser();
+  let u: Awaited<ReturnType<typeof currentUser>>;
+  try {
+    u = await currentUser();
+  } catch (e) {
+    // The account was just deleted (lib/account/delete.ts) and this browser's session token has up to a minute
+    // left: Clerk no longer knows the user. That is a signed-out reader, not an error.
+    if ((e as { status?: number }).status === 404) return null;
+    throw e;
+  }
   const email = u?.primaryEmailAddress?.emailAddress ?? u?.emailAddresses?.[0]?.emailAddress ?? "";
   return { id: userId, email: email.toLowerCase(), meta: (u?.publicMetadata ?? {}) as Record<string, unknown> };
 }

@@ -18,7 +18,7 @@ export default function Refunds() {
       <h2>How to ask</h2>
       <p>E-mail <a href="mailto:contact@restockwire.com?subject=Refund%20request">contact@restockwire.com</a> from your account address with &ldquo;Refund&rdquo; in the subject. We check the alert log, answer within two business days and refund to the original payment method; banks usually show it within 5 business days.</p>
       <h2>Cancelling is different</h2>
-      <p>Cancelling (Dashboard → Cancel subscription) stops the next renewal; alerts keep running to the end of the paid period. It does not refund anything by itself; if a payment qualifies, ask as above.</p>
+      <p>Ending the plan is self-serve: <a href="/account/cancel">end your subscription</a> opens that step on your dashboard (Dashboard → Plan → End subscription; sign in first if asked). It stops the next renewal, an email confirms it, and alerts keep running to the end of the paid period. Turning notifications off does not end the plan. Ending it does not refund anything by itself; if a payment qualifies, ask as above.</p>
       <p>None of this limits your rights under the consumer law where you live.</p>
     </Page>
   );

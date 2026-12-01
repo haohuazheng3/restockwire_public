@@ -22,6 +22,7 @@ export const account: CDict["account"] = {
     lastAlert: " · laatste alert {when}",
     stopped: "gestopt: zet het vanaf dat apparaat weer aan",
     remove: "Verwijderen",
+    thisDevice: "Dit apparaat",
   },
 
   push: {
@@ -116,5 +117,18 @@ export const account: CDict["account"] = {
     help: "Pushes, alert-e-mails en het afrekenen bij Stripe gebruiken deze taal; prijzen blijven in de valuta van elke winkel en tijden in de eigen tijdzone van elke winkel.",
     alertsIn: "Alerts gaan op dit moment uit in het {lang}.",
     saving: "Opslaan…",
+  },
+  del: {
+    title: "Account opheffen",
+    summary: "Wis het account en alles wat erin staat",
+    lead: "Voorgoed weg: het account, de alerts, de apparaten die voor meldingen zijn aangemeld en het logboek van verstuurde alerts. Terugdraaien kan niet.",
+    plan: "Het {plan}-abonnement stopt zodra je verwijdert. Er wordt niets meer afgeschreven en ongebruikte dagen krijg je niet terug.",
+    planEnding: "Het {plan}-abonnement is betaald tot en met {date}. Het stopt zodra je verwijdert en ongebruikte dagen krijg je niet terug.",
+    kept: "Stripe bewaart de betaalgegevens die de belastingwet voorschrijft.",
+    start: "Dit account verwijderen",
+    confirmQ: "{email} definitief wissen?",
+    confirm: "Wissen",
+    keep: "Account behouden",
+    failed: "Er is niets verwijderd. Probeer het over een minuut opnieuw of mail naar contact@restockwire.com.",
   },
 };

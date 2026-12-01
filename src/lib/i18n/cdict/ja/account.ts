@@ -19,6 +19,7 @@ export const account: CDict["account"] = {
     lastAlert: " · 最後の通知 {when}",
     stopped: "停止中：その端末からもう一度オンにしてください",
     remove: "削除",
+    thisDevice: "このデバイス",
   },
 
   push: {
@@ -113,5 +114,18 @@ export const account: CDict["account"] = {
     help: "プッシュ通知、再入荷メール、Stripeの決済画面にこの言語を使います。価格は各店舗の通貨、時刻は各店舗のタイムゾーンのままです。",
     alertsIn: "現在、通知は{lang}で届きます。",
     saving: "保存中…",
+  },
+  del: {
+    title: "アカウントの削除",
+    summary: "アカウントと保存データをすべて消去します",
+    lead: "削除されるもの：アカウント本体、通知設定、通知先として登録した端末、送信済み通知の記録。削除後は復元できません。",
+    plan: "削除と同時に{plan}プランは終了します。以後の請求は発生せず、未使用の日数分の返金はありません。",
+    planEnding: "{plan}プランは{date}までお支払い済みですが、削除と同時に終了します。未使用の日数分の返金はありません。",
+    kept: "税法上必要な支払い記録はStripeが保管します。",
+    start: "このアカウントを削除",
+    confirmQ: "{email} を完全に消去しますか？",
+    confirm: "消去する",
+    keep: "やめておく",
+    failed: "何も削除されていません。1分後にもう一度試すか、contact@restockwire.com へご連絡ください。",
   },
 };

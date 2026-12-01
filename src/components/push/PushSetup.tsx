@@ -5,9 +5,12 @@
  * when another device (or the Home Screen app, while this is Safari) already gets the alerts, the
  * card says so instead of walking the user through a setup they already did.
  */
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
-import { useAppLocale, useT } from "@/components/i18n/LangProvider";
+import { useAppLocale, useLang, useT } from "@/components/i18n/LangProvider";
+import { day, fill } from "@/lib/i18n/format";
+import { track } from "@/lib/track";
 import type { DeviceSummary } from "@/lib/devices";
 import { signInHome } from "@/lib/i18n/locales";
 import { usePush, type PushState } from "./usePush";
@@ -38,21 +41,53 @@ export function B({ text, vars = {} }: { text: string; vars?: Record<string, Rea
  */
 export type EmailMode = "pause" | "too";
 
-export function PushSetup({ vapidPublicKey, title, compact = false, account, email }: { vapidPublicKey: string; title?: string; compact?: boolean; account?: DeviceSummary | null; email?: EmailMode }) {
-  const p = usePush(vapidPublicKey);
+/** A paying member's plan while it still renews: after "Turn off", the card says turning notifications off is not ending it. */
+export interface RenewingPlan { plan: string; renewsAt: string }
+
+export function PushSetup({ vapidPublicKey, title, compact = false, account, email, renewing = null, refresh = false }: {
+  vapidPublicKey: string; title?: string; compact?: boolean; account?: DeviceSummary | null; email?: EmailMode;
+  /** The dashboard: re-render the page once "Turn off" has removed this device on the server (the device list under the card). */
+  refresh?: boolean;
+  /** The dashboard: the plan renews (paid, not cancelled). Members turned notifications off and then wrote in to cancel (2026-11-22). */
+  renewing?: RenewingPlan | null;
+}) {
+  const push = usePush(vapidPublicKey);
   const d = useT().account.push;
+  const router = useRouter();
+  const [turnedOff, setTurnedOff] = useState(false);
+  // The account summary as the server rendered it before "Turn off" was tapped here: it still counts this device, so
+  // it is set aside until a fresh one arrives (the dashboard re-renders once the server has removed the device).
+  const [before, setBefore] = useState<{ account: DeviceSummary | null | undefined } | null>(null);
+  const known = before && before.account === account ? null : account;
+  const p: PushState = {
+    ...push,
+    turnOn: async () => {
+      await push.turnOn();
+      if (refresh) router.refresh(); // the device list under the card gains this device
+    },
+    turnOff: async () => {
+      setTurnedOff(true); setBefore({ account });
+      await push.turnOff();
+      if (refresh) router.refresh(); // the device list under the card, and which other devices still get the alerts
+    },
+  };
+  const offNote = turnedOff && renewing && p.status === "ready" ? <TurnOffNote renewing={renewing} /> : null;
   // No "Preview here" any more (owner 2026-11-08): its in-page sample banner sat on top of the header card, and
   // "Send a test notification" already proves the real path end to end, on every device of the account.
   // This browser is not (or cannot be) the one getting alerts, but the account already has one that is.
-  const elsewhere = account?.active ? account.label : null;
+  const elsewhere = known?.active ? known.label : null;
   const onElsewhere = Boolean(elsewhere) && p.status !== "on" && p.status !== "checking" && p.status !== "needs-signin";
+  // The pill answers "do my alerts reach a device?", so another device's notifications make it "On". Not after
+  // "Turn off" was tapped on this one: then it says Off, as the tap asked (owner 2026-11-25), and the sentence under
+  // it still names the devices the alerts go to.
+  const pill = onElsewhere && !p.offHere ? "on" : p.status;
   return (
     <section className={compact ? "pane-2 p-5" : "pane p-5 sm:p-6"} aria-live="polite">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
             <h2 className={compact ? "text-lg font-semibold" : "text-xl font-semibold"}>{title ?? d.title}</h2>
-            <StatusPill status={onElsewhere ? "on" : p.status} d={d} />
+            <StatusPill status={pill} d={d} />
           </div>
           <p className="mt-1 max-w-xl text-sm text-ink-2">{onElsewhere ? <Elsewhere p={p} label={elsewhere!} d={d} /> : <Explain p={p} d={d} email={email} />}</p>
         </div>
@@ -61,7 +96,20 @@ export function PushSetup({ vapidPublicKey, title, compact = false, account, ema
       {p.status === "needs-install" && !onElsewhere && <IosMiniSteps d={d} />}
       {p.notice && <p className="mt-3 text-sm text-ok">{p.notice}</p>}
       {p.error && <p role="alert" className="mt-3 text-sm text-bad">{p.error}</p>}
+      {offNote}
     </section>
+  );
+}
+
+/** "Notifications are off on this device, but Plus still renews on Dec 9. …" + "End subscription" (/account/cancel). */
+export function TurnOffNote({ renewing }: { renewing: RenewingPlan }) {
+  const tp = useT().alerts.plan;
+  const lang = useLang();
+  return (
+    <p className="pane-2 mt-3 max-w-xl p-3 text-sm text-ink-2">
+      {fill(tp.turnOffNote, { plan: renewing.plan, date: day(lang, renewing.renewsAt, "UTC") })}{" "}
+      <a href="/account/cancel" className="font-medium text-accent hover:underline" onClick={() => track("cancel_shortcut", { from: "turn_off" })}>{tp.cancelSub}</a>
+    </p>
   );
 }
 

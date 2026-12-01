@@ -7,6 +7,7 @@ import type { NotifyText } from "./en";
 export const notifyJa: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? ` — ${quote}` : ""}。apple.comを開いて予約してください。`,
+  stillInStock: "引き続き在庫あり",
   testTitle: "RestockWireのテスト：通知は正常に届いています",
   testBody: (time: string, device: string) => `${time}にお使いの${device}へ送信しました。実際の再入荷通知も、確認から数秒後にこれとまったく同じように届きます。`,
   device: {
@@ -54,5 +55,12 @@ export const notifyJa: NotifyText = {
     stepsOther: "Androidやパソコン：restockwire.com/accountを開き、「通知をオンにする」をタップしてください。",
     after: "端末で通知をオンにするまでは、メールが続きます。オンにした後は通知として届き、メールは止まります。",
     cta: (url: string) => `図解付きの設定手順：${url}`,
+  },
+  cancelled: {
+    subject: (plan: string) => `RestockWire ${plan}：解約を確認しました`,
+    intro: (plan: string) => `RestockWire ${plan}のサブスクリプションを解約しました。自動更新はされず、今後の請求もありません。`,
+    until: (date: string) => `通知は、お支払い済みの期間が終わる${date}まで届きます。その後は自動的に止まり、ほかの操作は必要ありません。`,
+    resume: (url: string) => `通知を続けたい場合は、その日までにアカウントを開いて「サブスクリプションを再開」をタップしてください：${url}`,
+    confirm: "このメールが解約の書面での確認になります。",
   },
 };

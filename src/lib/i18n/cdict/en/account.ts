@@ -24,6 +24,8 @@ export const account = {
     lastAlert: " · last alert {when}",
     stopped: "stopped: switch it back on from that device",
     remove: "Remove",
+    /** The chip on the row of the browser or app the person is using right now. */
+    thisDevice: "This device",
   },
 
   /** The notification card (PushSetup) and its state machine (usePush). */
@@ -133,5 +135,19 @@ export const account = {
     help: "Pushes, alert emails and Stripe checkout use this language; prices stay in each store's currency and times in each store's own time zone.",
     alertsIn: "Alerts go out in {lang} at the moment.",
     saving: "Saving…",
+  },
+  /** The dashboard's last section, "Delete this account" (DeleteAccountSection): {plan}, {date} and {email} arrive ready. */
+  del: {
+    title: "Delete this account",
+    summary: "Erase the account and everything stored with it",
+    lead: "Gone for good: the account, its alerts, the devices on its notification list and the log of alerts sent. There is no undo.",
+    plan: "The {plan} plan stops the moment you delete. No further charges are made and the unused days are not paid back.",
+    planEnding: "The {plan} plan is paid through {date}. Deleting stops it now, and the unused days are not paid back.",
+    kept: "Stripe keeps the payment records tax law requires.",
+    start: "Delete this account",
+    confirmQ: "Erase {email} permanently?",
+    confirm: "Erase it",
+    keep: "Keep the account",
+    failed: "Nothing was deleted. Try again in a minute, or write to contact@restockwire.com.",
   },
 };

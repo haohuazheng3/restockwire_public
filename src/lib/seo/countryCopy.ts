@@ -331,7 +331,11 @@ export function modelIntro(cc: CountryCode, model: ModelKey, inStock: number): s
   const n = storesOf(cc).length;
   const r = priceRange(cc, model);
   const price = cc === "ca" ? `**${money(c, r.low)}** before tax` : `**${money(c, r.low)}**, ${c.taxNote}`;
-  return `${inStock === 0 ? `At this minute ${n === 1 ? `the Apple Store ${c.inName} does **not** list` : `**none** of the ${n} Apple Stores ${c.inName} lists`} the ${m.name} for pickup` : `At this minute **${inStock} of ${n}** Apple Stores ${c.inName} list the ${m.name} for pickup`} (every store is read **every 15 seconds**); prices start at ${price}.`;
+  // One store (Austria, Belgium): "**1 of 1** Apple Stores … list" is not English (same fix as the main site, 2026-11-21).
+  const lead = n === 1
+    ? `At this minute the Apple Store ${c.inName} ${inStock === 0 ? "does **not** list" : "**lists**"} the ${m.name} for pickup`
+    : inStock === 0 ? `At this minute **none** of the ${n} Apple Stores ${c.inName} lists the ${m.name} for pickup` : `At this minute **${inStock} of ${n}** Apple Stores ${c.inName} list the ${m.name} for pickup`;
+  return `${lead} (every store is read **every 15 seconds**); prices start at ${price}.`;
 }
 
 export function modelDescription(cc: CountryCode, model: ModelKey, inStock: number): string {

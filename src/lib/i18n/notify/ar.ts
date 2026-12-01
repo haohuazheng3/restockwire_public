@@ -15,6 +15,7 @@ const alerts = (n: number) => ar(n, "تنبيه واحد", "تنبيهان", "ت
 export const notifyAr: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? ` — ${quote}` : ""}. افتح apple.com لتحجزه.`,
+  stillInStock: "ما زال متاحًا",
   testTitle: "اختبار RestockWire: الإشعارات تعمل",
   testBody: (time: string, device: string) => `أُرسل ${time} إلى ${device}. تنبيه عودة التوفر الحقيقي يصل بهذه الطريقة تمامًا، بعد ثوانٍ من تأكيده.`,
   device: {
@@ -61,5 +62,12 @@ export const notifyAr: NotifyText = {
     reopenIos: "لإصلاح ذلك، شغّل RestockWire من الشاشة الرئيسية، لا من Safari، واضغط «تفعيل الإشعارات» في صفحة الحساب.",
     reopenOther: "لإصلاح ذلك، افتح RestockWire، وانتقل إلى الحساب واضغط «تفعيل الإشعارات».",
     causes: "يحدث هذا عادةً حين يُحذف التطبيق من الشاشة الرئيسية، أو تُوقف الإشعارات من الإعدادات، أو يُستعاد الهاتف من نسخة احتياطية.",
+  },
+  cancelled: {
+    subject: (plan: string) => `RestockWire ${plan}: تم تأكيد الإلغاء`,
+    intro: (plan: string) => `أُلغي اشتراكك في RestockWire ${plan}. لن يتجدد، ولن تُخصم أي مبالغ أخرى.`,
+    until: (date: string) => `تستمر التنبيهات حتى ${date}، نهاية الفترة المدفوعة مسبقًا. بعدها تتوقف تلقائيًا، ولا حاجة لأي إجراء آخر.`,
+    resume: (url: string) => `تريد أن تستمر التنبيهات؟ قبل ذلك التاريخ افتح حسابك واضغط «أعد تشغيل الاشتراك»: ${url}`,
+    confirm: "هذه الرسالة هي تأكيدك المكتوب للإلغاء.",
   },
 };

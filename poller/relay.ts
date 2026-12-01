@@ -18,6 +18,9 @@
  *  • sweeps             by started_at cursor (the admin charts); poll_log is not mirrored (27k rows an hour of
  *                       request-level diagnostics that only the cluster's own operators need).
  *  • relay:alive        written here every tick (cursors, lag, counts) for /api/health and the admin board.
+ *  • stock_reminders    every REMINDER_TICK_MS: the "Still listed" pushes that follow an alert while its configuration
+ *                       stays listed (src/lib/stock/reminders.ts; every 30 min until 9 PM at the store, from 8 AM).
+ *                       Sent here only: this is the one process that runs all the time for every country.
  *
  * Source access: SOURCE_DATABASE_URL (the cluster's primary) and optionally SOURCE_DATABASE_URL_2 (its streaming
  * replica, read first while it answers), TLS pinned to SOURCE_DATABASE_CA_FILE, a read-only role. A source that
@@ -39,6 +42,8 @@ function local() {
 }
 import { readState, writeState } from "../src/lib/stock/sweep";
 import { drainNotifications, notifyRestocks } from "../src/lib/stock/notify";
+import { sendStockReminders } from "../src/lib/stock/reminders";
+import { flushQuietPhoneMail } from "../src/lib/stock/quietPhoneMail";
 import type { Transition } from "../src/lib/stock/ingest";
 import { loadFastTargets } from "../src/lib/stock/fastlane";
 import { errorMessage, recordError } from "../src/lib/errors";
@@ -129,9 +134,14 @@ async function mirrorStatus(): Promise<void> {
         status = excluded.status, quote = excluded.quote, since = excluded.since, last_checked_at = excluded.last_checked_at, last_changed_at = excluded.last_changed_at,
         last_available_at = excluded.last_available_at, pending_status = excluded.pending_status, pending_since = excluded.pending_since, pending_seen = excluded.pending_seen
       -- Only a newer check replaces a row: this site's own fast lane (poller/fast.ts) may hold a fresher one.
-      where store_sku_status.last_checked_at is null
+      where (store_sku_status.last_checked_at is null
          or excluded.last_checked_at > store_sku_status.last_checked_at
-         or (excluded.last_checked_at = store_sku_status.last_checked_at and excluded.status is distinct from store_sku_status.status)`, [c.map((r) => r.store_number), c.map((r) => r.part_number), c.map((r) => r.status), c.map((r) => r.quote), c.map((r) => r.since), c.map((r) => r.last_checked_at), c.map((r) => r.last_changed_at), c.map((r) => r.last_available_at), c.map((r) => r.pending_status), c.map((r) => r.pending_since), c.map((r) => r.pending_seen)]));
+         or (excluded.last_checked_at = store_sku_status.last_checked_at and excluded.status is distinct from store_sku_status.status))
+        -- …unless the cluster is only behind: it still holds the old status with ours as its pending one (it saw
+        -- the change once and waits for a second look). Copying that row put a restock this site's fast lane had
+        -- already confirmed back to "unavailable", and the next fast round recorded the same restock a second time
+        -- (3 a day, 11-20…11-27; ops review 2026-11-27). The cluster's row replaces ours once it confirms.
+        and not coalesce(excluded.status <> store_sku_status.status and excluded.pending_status = store_sku_status.status, false)`, [c.map((r) => r.store_number), c.map((r) => r.part_number), c.map((r) => r.status), c.map((r) => r.quote), c.map((r) => r.since), c.map((r) => r.last_checked_at), c.map((r) => r.last_changed_at), c.map((r) => r.last_available_at), c.map((r) => r.pending_status), c.map((r) => r.pending_since), c.map((r) => r.pending_seen)]));
   }
   // One second of overlap: rows stamped in the same instant as the newest one are read again (the upsert is idempotent).
   statusCursor = new Date(newest - 1_000);
@@ -255,6 +265,39 @@ function loop(name: string, everyMs: number, fn: () => Promise<void>): void {
   })();
 }
 
+/* ---------------------------------------------------------------- "still listed" reminders */
+
+const REMINDER_TICK_MS = 15_000;
+/** Set on SIGTERM / SIGINT: no new reminders while the alerts in flight drain. */
+let stopping = false;
+
+/** Every country's stores (stock/reminders.ts claims every reminder before sending, so a restart never repeats one). */
+async function reminderLoop(): Promise<void> {
+  let lastErrorLog = 0;
+  let lastMailErrorLog = 0;
+  for (;;) {
+    await new Promise((r) => setTimeout(r, REMINDER_TICK_MS));
+    if (stopping) continue;
+    try {
+      await sendStockReminders({ us: true, intl: true });
+    } catch (e) {
+      if (Date.now() - lastErrorLog >= 10 * 60_000) {
+        lastErrorLog = Date.now();
+        await recordError("poller", `still-listed reminder round failed: ${errorMessage(e)}`, { host: HOST }).catch(() => undefined);
+      }
+    }
+    // The merged alert emails of members whose phones confirm no pushes (stock/quietPhoneMail.ts).
+    try {
+      await flushQuietPhoneMail();
+    } catch (e) {
+      if (Date.now() - lastMailErrorLog >= 10 * 60_000) {
+        lastMailErrorLog = Date.now();
+        await recordError("poller", `quiet-phone email round failed: ${errorMessage(e)}`, { host: HOST }).catch(() => undefined);
+      }
+    }
+  }
+}
+
 async function heartbeat(): Promise<void> {
   const lagSec = stats.lastStatusAt ? Math.round((Date.now() - new Date(stats.lastStatusAt).getTime()) / 1000) : null;
   await writeState("relay:alive", {
@@ -282,9 +325,9 @@ async function main(): Promise<void> {
   loop("sweeps", SWEEPS_EVERY_MS, mirrorSweeps);
   loop("heartbeat", STATE_EVERY_MS, heartbeat);
   if (process.env.FAST_TARGETS_EXPORT === "1") loop("fast-targets", FAST_EXPORT_EVERY_MS, exportFastTargets);
+  void reminderLoop();
 
   // Stop only after the alerts being sent have gone out (PickupChecker 11-10: a restart mid-send lost three alerts).
-  let stopping = false;
   for (const sig of ["SIGTERM", "SIGINT"] as const) {
     process.on(sig, () => {
       if (stopping) return;

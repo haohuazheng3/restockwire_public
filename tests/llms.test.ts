@@ -15,7 +15,7 @@ const facts = {
 vi.mock("@/lib/content/siteFacts", async (orig) => ({ ...(await orig<typeof import("@/lib/content/siteFacts")>()), siteFacts: async () => facts }));
 
 const { llmsTxt, llmsFullTxt } = await import("@/lib/content/llms");
-const { localHourDay, patternSentence, patternsFrom } = await import("@/lib/content/siteFacts");
+const { localHourDay, patternSentence, patternsFrom, totalsFrom } = await import("@/lib/content/siteFacts");
 const { ALL_STORES } = await import("@/lib/apple/catalog");
 
 describe("llms.txt — what an answer engine reads first", () => {
@@ -80,5 +80,13 @@ describe("site facts at full size (11-16: the hourly recompute ran 11–25 s and
     expect(Object.values(out).reduce((a, p) => a + p.restocks, 0)).toBe(80_000);
     // the cached per-zone formatter gives the same answer on repeat calls
     expect(localHourDay("2026-11-02T13:00:00.000Z", "America/New_York")).toEqual(localHourDay("2026-11-02T13:00:00.000Z", "America/New_York"));
+  });
+});
+
+describe("recorded totals", () => {
+  it("count only catalogue stores, never the extra ones the relay mirrors", () => {
+    const known = new Set(ALL_STORES.map((s) => s.storeNumber));
+    const rows = [{ store_number: "R095", restocks: 4, soldouts: 3 }, { store_number: "R313", restocks: 0, soldouts: 2 }, { store_number: "R583", restocks: 7, soldouts: 9 }];
+    expect(totalsFrom(rows, (n) => known.has(n))).toEqual({ restocks: 4, soldouts: 5, stores: 1 });
   });
 });

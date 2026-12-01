@@ -20,6 +20,7 @@ export const account: CDict["account"] = {
     lastAlert: " · última alerta {when}",
     stopped: "detenido: vuelve a activarlo desde ese dispositivo",
     remove: "Quitar",
+    thisDevice: "Este dispositivo",
   },
 
   push: {
@@ -114,5 +115,18 @@ export const account: CDict["account"] = {
     help: "Los avisos, los correos de alerta y el pago de Stripe usan este idioma; los precios siguen en la moneda de cada tienda y las horas, en la zona horaria de cada tienda.",
     alertsIn: "Por ahora tus alertas se envían en {lang}.",
     saving: "Guardando…",
+  },
+  del: {
+    title: "Cerrar la cuenta",
+    summary: "Borra la cuenta y todo lo que guarda",
+    lead: "Desaparecen para siempre: la cuenta, sus avisos, los dispositivos apuntados a las notificaciones y el registro de avisos enviados. No hay vuelta atrás.",
+    plan: "El plan {plan} se detiene en cuanto borras la cuenta. No se hace ningún cobro más y los días sin usar no se devuelven.",
+    planEnding: "El plan {plan} está pagado hasta el {date}. Se detiene en cuanto borras la cuenta y los días sin usar no se devuelven.",
+    kept: "Stripe guarda los justificantes de pago que exige la ley fiscal.",
+    start: "Borrar esta cuenta",
+    confirmQ: "¿Borrar {email} definitivamente?",
+    confirm: "Borrar",
+    keep: "Seguir con la cuenta",
+    failed: "No se ha borrado nada. Prueba otra vez en un minuto o escribe a contact@restockwire.com.",
   },
 };

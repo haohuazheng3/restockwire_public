@@ -7,6 +7,7 @@ import type { NotifyText } from "./en";
 export const notifyEs: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? ` — ${quote}` : ""}. Abre apple.com para reservarlo.`,
+  stillInStock: "Aún disponible",
   testTitle: "Prueba de RestockWire: las notificaciones funcionan",
   testBody: (time: string, device: string) => `Enviada a las ${time} a tu ${device}. Una alerta de reposición real llega exactamente así, segundos después de confirmarse.`,
   device: {
@@ -54,5 +55,12 @@ export const notifyEs: NotifyText = {
     reopenIos: "Para arreglarlo, abre RestockWire desde tu pantalla de inicio, no desde Safari, y toca «Activar notificaciones» en la página Cuenta.",
     reopenOther: "Para arreglarlo, abre RestockWire, ve a Cuenta y toca «Activar notificaciones».",
     causes: "Suele pasar cuando se borra la app de la pantalla de inicio, se desactivan las notificaciones en Ajustes o se restaura el móvil desde una copia de seguridad.",
+  },
+  cancelled: {
+    subject: (plan: string) => `RestockWire ${plan}: cancelación confirmada`,
+    intro: (plan: string) => `Tu suscripción RestockWire ${plan} está cancelada. No se renovará y no se hará ningún cobro más.`,
+    until: (date: string) => `Las alertas siguen activas hasta el ${date}, el final del periodo ya pagado. Después se detienen solas; no tienes que hacer nada más.`,
+    resume: (url: string) => `¿Quieres que las alertas sigan? Antes de esa fecha, abre tu cuenta y toca «Reactivar la suscripción»: ${url}`,
+    confirm: "Este correo es tu confirmación por escrito de la cancelación.",
   },
 };

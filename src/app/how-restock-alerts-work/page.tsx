@@ -14,7 +14,7 @@ import { getFacts, type Facts } from "@/lib/content/facts";
 import type { Block, Faq, Source } from "@/lib/content/types";
 import { ALL_STORES, STORES, storePath, appleName } from "@/lib/apple/catalog";
 import { INTL_CODES } from "@/lib/apple/countries";
-import { PLANS, SPEED, OTHER_TRACKERS } from "@/lib/plans";
+import { PLANS, REMIND_NOTE, SPEED, OTHER_TRACKERS } from "@/lib/plans";
 import { PATTERN_DAYS, TRACKING_SINCE_INTL, TRACKING_SINCE_US, WEEKDAYS, hourLabel, siteFacts, type SiteFacts } from "@/lib/content/siteFacts";
 import { medianBand } from "@/lib/stock/sellouts";
 import { Chips, Measured, Points, Stat, StatGrid, StepStrip } from "@/components/ui/Viz";
@@ -190,7 +190,7 @@ export default async function HowItWorks() {
           <Points className="mt-5" size="base" items={[
             { text: <><b className="text-ink">Errors never read as sold out</b> · a failed or timed-out request changes nothing · it is re-asked from a fresh address</> },
             { text: <><b className="text-ink">Two matching answers</b> · ~1 s apart · a single odd response is discarded</> },
-            { text: <><b className="text-ink">One push per restock</b> · no repeats while it stays listed · none for a store&apos;s first sighting</> },
+            { text: <><b className="text-ink">One alert per restock</b> · then, {REMIND_NOTE} · none for a store&apos;s first sighting</> },
             { text: <><b className="text-ink">Sell-outs get confirmed as well</b> · a vanished listing is re-checked on the next round ({SPEED.checkSec} s)</> },
           ]} />
         </Section>

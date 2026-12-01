@@ -3,7 +3,7 @@ import { Page } from "@/components/site/Page";
 export const metadata: Metadata = { title: "Privacy Policy", description: "What RestockWire keeps about you, who processes it (Clerk, Stripe, FlowGlance, Resend, Cloudflare), how analytics capture works, and how to switch it off.", alternates: { canonical: "/privacy" } };
 export default function Privacy() {
   return (
-    <Page title="Privacy Policy" lead="Last updated November 6, 2026.">
+    <Page title="Privacy Policy" lead="Last updated December 1, 2026.">
       <h2>The short version</h2>
       <p>We keep what it takes to run your alerts and bill your plan. We do not sell or rent personal data, and we run no advertising trackers.</p>
       <h2>What we keep, and why</h2>
@@ -37,7 +37,7 @@ export default function Privacy() {
       <h2>Cookies</h2>
       <p>Clerk&apos;s session cookies keep you signed in. Ours are <code>rw_consent</code> (your analytics choice) and <code>rw_region</code> (whether the consent banner applies). FlowGlance sets a first-party cookie only while it runs. No third-party advertising cookies.</p>
       <h2>How long we keep it</h2>
-      <p>Account data and alerts stay while your account exists. To delete your account, write from your account address; it is gone within 7 days, except the payment records tax law makes us keep.</p>
+      <p>Account data and alerts stay while your account exists. You can delete the account yourself: sign in, open your alerts page and use Delete this account at the bottom. It is erased on the spot, with its alerts, devices and alert log, and a plan still running stops with it. Prefer email? Write from your account address and it is gone within 7 days. In both cases the payment records tax law makes us keep remain.</p>
       <h2>Your rights</h2>
       <p>Ask <a href="mailto:contact@restockwire.com">contact@restockwire.com</a> to see, correct or delete your data, or to object to its use. Where analytics rests on your consent (EU, EEA, UK, Switzerland), you can withdraw it at any time; earlier collection is unaffected. EU and UK residents may also complain to their supervisory authority. California residents: we do not sell or share personal information as the CCPA defines it, and we honor Global Privacy Control.</p>
     </Page>

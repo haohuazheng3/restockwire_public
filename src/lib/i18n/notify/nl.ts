@@ -7,6 +7,7 @@ import type { NotifyText } from "./en";
 export const notifyNl: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? ` — ${quote}` : ""}. Reserveer hem op apple.com.`,
+  stillInStock: "Nog steeds beschikbaar",
   testTitle: "RestockWire-test: meldingen werken",
   testBody: (time: string, device: string) => `Verstuurd om ${time} naar je ${device}. Een echte voorraadalert komt precies zo binnen, seconden na de bevestiging.`,
   device: {
@@ -53,5 +54,12 @@ export const notifyNl: NotifyText = {
     reopenIos: 'Oplossen: start RestockWire vanaf je beginscherm, niet vanuit Safari, en tik op de accountpagina op "Zet meldingen aan".',
     reopenOther: 'Oplossen: open RestockWire, ga naar Account en tik op "Zet meldingen aan".',
     causes: "Meestal gebeurt dit als de app van het beginscherm is verwijderd, meldingen in Instellingen zijn uitgezet of de telefoon uit een reservekopie is hersteld.",
+  },
+  cancelled: {
+    subject: (plan: string) => `RestockWire ${plan}: opzegging bevestigd`,
+    intro: (plan: string) => `Je RestockWire ${plan}-abonnement is opgezegd. Het wordt niet verlengd en er wordt niets meer afgeschreven.`,
+    until: (date: string) => `Je alerts blijven lopen tot ${date}, het einde van de periode die al betaald is. Daarna stoppen ze vanzelf; je hoeft verder niets te doen.`,
+    resume: (url: string) => `Wil je dat de alerts doorlopen? Open vóór die datum je account en tik op "Abonnement hervatten": ${url}`,
+    confirm: "Deze e-mail is je schriftelijke bevestiging van de opzegging.",
   },
 };

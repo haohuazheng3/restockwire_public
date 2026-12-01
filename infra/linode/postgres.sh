@@ -204,7 +204,8 @@ fi
 
 ufw allow 5432/tcp >/dev/null
 
-# Nightly dump of production, one per weekday (seven kept), at a quiet hour for US stores.
+# Nightly dump of production, one per weekday (seven kept), at a quiet hour for US stores. The request log's rows
+# stay out (2026-11-27): they were 85% of each dump and nothing would be restored from them.
 install -d -o postgres -g postgres -m 700 /var/backups/restockwire
 cat > /etc/systemd/system/restockwire-pgdump.service <<'UNIT'
 [Unit]
@@ -212,7 +213,7 @@ Description=Dump the RestockWire database
 [Service]
 Type=oneshot
 User=postgres
-ExecStart=/bin/sh -c 'pg_dump -Fc restockwire > /var/backups/restockwire/restockwire-$(date +%%a).dump'
+ExecStart=/bin/sh -c 'pg_dump -Fc --exclude-table-data=poll_log restockwire > /var/backups/restockwire/restockwire-$(date +%%a).dump'
 UNIT
 cat > /etc/systemd/system/restockwire-pgdump.timer <<'UNIT'
 [Unit]
@@ -224,12 +225,12 @@ Persistent=true
 WantedBy=timers.target
 UNIT
 
-# Daily maintenance (db-maintenance.sh): trim the request logs, then the off-host copy to Neon.
+# Daily maintenance (db-maintenance.sh): trim the request logs (poll_log keeps 3 days).
 if [ -f "$HERE/db-maintenance.sh" ]; then
   install -m 755 "$HERE/db-maintenance.sh" /opt/restockwire/db-maintenance.sh
   cat > /etc/systemd/system/restockwire-db-maintenance.service <<'UNIT'
 [Unit]
-Description=Trim RestockWire request logs and copy the database off the host
+Description=RestockWire daily log trim (primary only)
 After=postgresql.service network-online.target
 [Service]
 Type=oneshot

@@ -7,6 +7,7 @@ import type { NotifyText } from "./en";
 export const notifySv: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? ` – ${quote}` : ""}. Reservera på apple.com.`,
+  stillInStock: "Finns kvar",
   testTitle: "RestockWire-test: notiserna når fram",
   testBody: (time: string, device: string) => `${time} · skickad till din ${device}. Så här ser en riktig påfyllningsnotis ut – den kommer sekunder efter bekräftelsen.`,
   device: {
@@ -54,4 +55,11 @@ export const notifySv: NotifyText = {
     deviceWord: { ios: "iPhone", android: "Android-telefon", desktop: "dator", other: "enhet" },
   },
   checkoutSubmit: (plan: string, limit: number, fastSec: number, checkSec: number, alertSec: number) => `${plan} · ${limit} bevakningar. Var ${fastSec}:e sekund för dina butiker, var ${checkSec}:e för övriga; bekräftad påfyllning till telefonen på cirka ${alertSec} s. Löper per månad, uppsägning när som helst.`,
+  cancelled: {
+    subject: (plan: string) => `RestockWire ${plan}: uppsägningen är bekräftad`,
+    intro: (plan: string) => `Ditt abonnemang RestockWire ${plan} är uppsagt. Det förnyas inte och inga fler dragningar görs.`,
+    until: (date: string) => `Bevakningarna fortsätter till ${date}, slutet på den period som redan är betald. Sedan slutar de av sig själva; du behöver inte göra något mer.`,
+    resume: (url: string) => `Vill du att bevakningarna fortsätter? Öppna ditt konto före det datumet och tryck på ”Starta abonnemanget igen”: ${url}`,
+    confirm: "Det här mejlet är din skriftliga bekräftelse på uppsägningen.",
+  },
 };

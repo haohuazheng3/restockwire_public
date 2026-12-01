@@ -4,6 +4,7 @@ import type { NotifyText } from "./en";
 export const notifyKo: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? ` — ${quote}` : ""}. apple.com을 열어 예약하세요.`,
+  stillInStock: "계속 재고 있음",
   testTitle: "RestockWire 테스트: 알림이 작동해요",
   testBody: (time: string, device: string) => `${time}에 내 ${device}(으)로 보냈어요. 실제 재입고 알림도 확인 후 몇 초 만에 똑같이 도착해요.`,
   device: {
@@ -50,5 +51,12 @@ export const notifyKo: NotifyText = {
     reopenIos: "해결하려면 Safari가 아니라 홈 화면에서 RestockWire를 실행하고, 계정 페이지에서 ‘알림 켜기’를 누르세요.",
     reopenOther: "해결하려면 RestockWire를 열고 계정으로 가서 ‘알림 켜기’를 누르세요.",
     causes: "보통 홈 화면에서 앱을 삭제했거나, 설정에서 알림을 껐거나, 휴대폰을 백업에서 복원했을 때 생겨요.",
+  },
+  cancelled: {
+    subject: (plan: string) => `RestockWire ${plan}: 해지가 확인됐어요`,
+    intro: (plan: string) => `RestockWire ${plan} 구독이 해지됐어요. 갱신되지 않고, 더 이상 청구되지 않아요.`,
+    until: (date: string) => `이미 결제한 기간이 끝나는 ${date}까지는 알림이 계속 와요. 그 뒤에는 저절로 멈추니 따로 할 일은 없어요.`,
+    resume: (url: string) => `알림을 계속 받고 싶나요? 그 날짜 전에 계정을 열고 ‘구독 다시 시작’을 누르세요: ${url}`,
+    confirm: "이 이메일이 해지에 대한 서면 확인이에요.",
   },
 };

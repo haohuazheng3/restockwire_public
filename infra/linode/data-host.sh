@@ -86,15 +86,32 @@ WantedBy=multi-user.target
 UNIT
 cat > /opt/restockwire/update.sh <<'SH'
 #!/bin/bash
-# Check out main (or the commit given), install, restart the relay. Run by root.
+# Check out main (or the commit given), install, restart the relay. Run by root (autoupdate.sh runs it on every deploy).
 set -euo pipefail
-APP=/opt/restockwire/app
+APP=/opt/restockwire/app; UNIT=restockwire-relay
+# The relay's own user (poller on a host provisioned by this script, rwrelay on linode-4).
+OWNER=$(systemctl show -p User --value "$UNIT" 2>/dev/null || true); OWNER=${OWNER:-poller}
 cd "$APP"
-git fetch -q origin main && git reset -q --hard "${1:-origin/main}"
-/usr/local/bin/npm ci --no-audit --no-fund --omit=dev --ignore-scripts >/dev/null
-/usr/local/bin/npm install --no-save --no-audit --no-fund tsx >/dev/null
-chown -R poller:poller "$APP"
-systemctl restart restockwire-relay
+# This host is the main cluster's hot standby too, and systemd shares CPU per unit: nice cannot keep npm ci from
+# slowing what else runs here (2026-11-22, same fix as the main site's update.sh). The heavy steps get a unit of their
+# own with the lowest weight, and run only when the dependencies changed (most deploys change code or pages alone).
+background() {
+  systemd-run --quiet --wait --pipe --collect -p CPUWeight=1 -p Nice=19 -p Environment=HOME=/root -p WorkingDirectory="$APP" "$@"
+}
+install() {
+  git fetch -q origin main && git reset -q --hard "$1"
+  # The mark lives in node_modules: npm ci deletes it first, so a failed install is never taken for a finished one.
+  local deps mark="$APP/node_modules/.poller-deps"
+  deps=$(echo $(git rev-parse HEAD:package.json HEAD:package-lock.json) $(/usr/local/bin/node -v))
+  if [ "$(cat "$mark" 2>/dev/null || true)" != "$deps" ]; then
+    background /usr/local/bin/npm ci --no-audit --no-fund --omit=dev --ignore-scripts >/dev/null
+    background /usr/local/bin/npm install --no-save --no-audit --no-fund tsx >/dev/null
+    echo "$deps" > "$mark"
+  fi
+  background /usr/bin/chown -R "$OWNER:$OWNER" "$APP"
+  systemctl restart "$UNIT"
+}
+install "${1:-origin/main}"
 echo "relay on $(git rev-parse --short HEAD)"
 SH
 chmod 755 /opt/restockwire/update.sh
@@ -134,10 +151,13 @@ UNIT
 install -d /var/backups/restockwire
 cat > /etc/systemd/system/restockwire-pgdump.service <<'UNIT'
 [Unit]
-Description=Nightly RestockWire database dump (7 rotating copies)
+Description=Nightly RestockWire database dump (7 rotating copies; everything but the request log rows)
 [Service]
 Type=oneshot
-ExecStart=/bin/bash -c 'sudo -u postgres pg_dump -Fc restockwire > /var/backups/restockwire/restockwire-$(date -u +%%u).dump'
+Environment=HOME=/root
+Nice=15
+IOSchedulingClass=idle
+ExecStart=/bin/bash -c 'sudo -u postgres pg_dump -Fc --exclude-table-data=poll_log restockwire > /var/backups/restockwire/restockwire.tmp && mv /var/backups/restockwire/restockwire.tmp /var/backups/restockwire/restockwire-$(date -u +%%u).dump'
 UNIT
 cat > /etc/systemd/system/restockwire-pgdump.timer <<'UNIT'
 [Unit]

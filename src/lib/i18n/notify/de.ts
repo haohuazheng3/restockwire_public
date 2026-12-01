@@ -7,6 +7,7 @@ import type { NotifyText } from "./en";
 export const notifyDe: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? ` – ${quote}` : ""}. Jetzt auf apple.com sichern.`,
+  stillInStock: "Weiterhin erhältlich",
   testTitle: "RestockWire-Test: Mitteilungen funktionieren",
   testBody: (time: string, device: string) => `Gesendet um ${time} an: ${device}. Ein echter Restock-Alarm kommt genau so an, Sekunden nach der Bestätigung.`,
   device: {
@@ -53,5 +54,12 @@ export const notifyDe: NotifyText = {
     reopenIos: "Zum Beheben starten Sie RestockWire vom Home-Bildschirm, nicht aus Safari, und tippen auf der Kontoseite auf „Mitteilungen einschalten“.",
     reopenOther: "Zum Beheben öffnen Sie RestockWire, gehen zu „Konto“ und tippen auf „Mitteilungen einschalten“.",
     causes: "Meist passiert das, wenn die App vom Home-Bildschirm gelöscht, Mitteilungen in den Einstellungen ausgeschaltet oder das Handy aus einem Backup wiederhergestellt wurde.",
+  },
+  cancelled: {
+    subject: (plan: string) => `RestockWire ${plan}: Kündigung bestätigt`,
+    intro: (plan: string) => `Ihr Abo RestockWire ${plan} ist gekündigt. Es verlängert sich nicht, und es wird nichts mehr abgebucht.`,
+    until: (date: string) => `Ihre Alarme laufen bis zum ${date} weiter, dem Ende des bereits bezahlten Zeitraums. Danach enden sie von selbst; Sie müssen nichts weiter tun.`,
+    resume: (url: string) => `Sollen die Alarme weiterlaufen? Öffnen Sie vor diesem Datum Ihr Konto und tippen Sie auf „Abo wieder aufnehmen“: ${url}`,
+    confirm: "Diese E-Mail ist Ihre schriftliche Bestätigung der Kündigung.",
   },
 };

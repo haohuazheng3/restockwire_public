@@ -10,6 +10,7 @@ const yourDevice = (d: string): string => `你的${/^[A-Za-z]/.test(d) ? " " : "
 export const notifyZhHK: NotifyText = {
   pushTitle: (cfg: string) => cfg,
   pushBody: (where: string, quote: string | null) => `${where}${quote ? `——${quote}` : ""}。到 apple.com 預訂。`,
+  stillInStock: "依然有貨",
   testTitle: "RestockWire 測試：通知正常",
   testBody: (time: string, device: string) => `已於 ${time} 發送到${yourDevice(device).trimEnd()}。真正的補貨提醒就會這樣，在確認後幾秒內送到。`,
   device: {
@@ -57,4 +58,11 @@ export const notifyZhHK: NotifyText = {
     cta: (url: string) => `圖解設定步驟：${url}`,
   },
   checkoutSubmit: (plan: string, limit: number, fastSec: number, checkSec: number, alertSec: number) => `${plan}：${limit} 個提醒。你的分店每 ${fastSec} 秒讀取一次，其他分店每 ${checkSec} 秒一次；補貨確認後約 ${alertSec} 秒送到你的手機。按月收費，隨時取消。`,
+  cancelled: {
+    subject: (plan: string) => `RestockWire ${plan}：已確認取消`,
+    intro: (plan: string) => `你的 RestockWire ${plan} 訂閱已取消：不會再續期，亦不會再收費。`,
+    until: (date: string) => `提醒會照常送到 ${date}，即已付費期間完結時；之後會自動停止，毋須再做任何操作。`,
+    resume: (url: string) => `想繼續收提醒？請在該日期前打開你的帳戶，按「重新啟用訂閱」：${url}`,
+    confirm: "這封電郵就是你取消訂閱的書面確認。",
+  },
 };

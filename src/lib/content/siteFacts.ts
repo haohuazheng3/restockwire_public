@@ -58,6 +58,22 @@ export interface SiteFacts {
 
 const EMPTY: SiteFacts = { at: new Date(0).toISOString(), restocks: 0, soldouts: 0, restockStores: 0, duoSellout: null, patterns: {} };
 
+/**
+ * Pure: the recorded totals over the stores this site has in its catalogue. The relay mirrors every store the
+ * cluster polls, which can be more than this site covers (Mexico and Turkey from 2026-11-21: "restocks at 469
+ * stores" was published by a site with 468), so a store the catalogue does not know is left out.
+ */
+export function totalsFrom(rows: { store_number: string; restocks: number; soldouts: number }[], known: (store: string) => boolean) {
+  const out = { restocks: 0, soldouts: 0, stores: 0 };
+  for (const r of rows) {
+    if (!known(r.store_number)) continue;
+    out.restocks += Number(r.restocks);
+    out.soldouts += Number(r.soldouts);
+    if (Number(r.restocks) > 0) out.stores++;
+  }
+  return out;
+}
+
 /** Pure: the Duo sell-out facts from restock lifetimes (seconds); null under 20. */
 export function duoSelloutFrom(secs: number[]): SiteFacts["duoSellout"] {
   if (secs.length < 20) return null;
@@ -120,10 +136,10 @@ const tzOfStore = (n: string) => { const s = STORE_BY_NUMBER.get(n); return s ? 
 const cached = unstable_cache(
   async (): Promise<SiteFacts> => {
     const d = db();
-    const [totals] = (await d.execute(sql`
-      select count(*) filter (where kind = 'restock')::int as restocks, count(*) filter (where kind = 'soldout')::int as soldouts,
-             count(distinct store_number) filter (where kind = 'restock')::int as stores
-      from availability_events where not first_seen`)).rows as { restocks: number; soldouts: number; stores: number }[];
+    const perStore = (await d.execute(sql`
+      select store_number, count(*) filter (where kind = 'restock')::int as restocks, count(*) filter (where kind = 'soldout')::int as soldouts
+      from availability_events where not first_seen group by store_number`)).rows as { store_number: string; restocks: number; soldouts: number }[];
+    const totals = totalsFrom(perStore, (n) => STORE_BY_NUMBER.has(n));
     const recent = (await d.execute(sql`
       select store_number, at from availability_events
       where not first_seen and kind = 'restock' and at > now() - make_interval(days => ${PATTERN_DAYS})`)).rows as { store_number: string; at: string | Date }[];
@@ -144,14 +160,14 @@ const cached = unstable_cache(
     const iso = (v: string | Date) => new Date(v).toISOString();
     return {
       at: new Date().toISOString(),
-      restocks: totals?.restocks ?? 0,
-      soldouts: totals?.soldouts ?? 0,
-      restockStores: totals?.stores ?? 0,
+      restocks: totals.restocks,
+      soldouts: totals.soldouts,
+      restockStores: totals.stores,
       duoSellout: duoSelloutFrom(duo.map((p) => Number(p.secs))),
       patterns: patternsFrom(recent.map((r) => ({ storeNumber: r.store_number, at: iso(r.at) })), stays, tzOfStore),
     };
   },
-  ["site-facts-v3"],
+  ["site-facts-v4"],
   { revalidate: 3600 },
 );
 
