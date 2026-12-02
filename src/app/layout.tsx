@@ -89,7 +89,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <AlertLightbox />
           <FreshOnReturn />
           <ErrorReporter />
-          <VersionWatch id={process.env.VERCEL_DEPLOYMENT_ID ?? ""} />
+          <VersionWatch id={process.env.SITE_BUILD ?? ""} />
         </ClerkProvider>
         <Consent />
         <PwaBoot />
