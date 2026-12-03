@@ -191,3 +191,19 @@ describe("what it says", () => {
     expect(relay).toMatch(/if \(stopping\) continue;/);
   });
 });
+
+describe("the reminder by email, for a member with no device", () => {
+  it("opens with the reminder's own words in the subject, the text and the heading, in the reader's language", async () => {
+    const { alertSubject, alertText, alertHtml } = await import("@/lib/mail/resend");
+    const line = { item: PART_INDEX.get("MK1H4LL/A")!, store: STORE_INDEX.get("R055")!, quote: null };
+    const again = { ...line, store: STORE_INDEX.get("R041")! };
+    const word = notifyText("en").stillInStock;
+    expect(alertSubject([line], "en", { still: true }).startsWith(`${word}: `)).toBe(true);
+    expect(alertSubject([line, again], "en", { still: true })).toMatch(/ \+1$/);
+    expect(alertSubject([line], "en").startsWith(`${word}: `)).toBe(false); // the alert itself is unchanged
+    expect(alertText([line], "https://restockwire.com/account?watch=w1", "en", { still: true }).startsWith(`${word}:\n\n`)).toBe(true);
+    expect(alertHtml([line], "https://restockwire.com/account?watch=w1", "en", { still: true })).toContain(`>${word}</td>`);
+    expect(alertHtml([line], "https://restockwire.com/account?watch=w1", "en")).not.toContain(`>${word}</td>`);
+    for (const lang of ["ja", "de"] as Lang[]) expect(alertSubject([line], lang, { still: true }).startsWith(`${notifyText(lang).stillInStock}: `), lang).toBe(true);
+  });
+});
