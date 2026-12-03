@@ -38,8 +38,6 @@ export const account: CDict["account"] = {
       readyBrowser: "這個瀏覽器開啟通知之前，提醒會寄到你的電郵。按**開啟通知**，幾秒內便會送到這裏。",
       on: "無論 App 開着或關閉，補貨都會在幾秒內送到這裏。",
       onComputer: "電腦只會在未睡眠時彈出提醒，記得把手機也加進來。",
-      onEmail: "只要有手機或平板開啟通知，電郵提醒便會暫停。",
-      onEmailToo: "在手機或平板開啟通知前，電郵提醒會繼續同時寄出。",
     },
     elsewhere: {
       needsInstall: "你的{label}會收到提醒。在 iPhone 上只有主畫面 App 能顯示通知，Safari 不行。",
@@ -109,6 +107,15 @@ export const account: CDict["account"] = {
     reportMark: "虛線圈",
   },
 
+  channels: {
+    title: "提醒怎樣送到你手上",
+    email: "電郵提醒",
+    offer: "額外功能：開啟後，每次補貨提醒除了推送，亦會同時寄一份到 {email}。",
+    on: "每次補貨提醒除了推送，亦會同時寄一份到 {email}。",
+    only: "暫時未有裝置接收通知，補貨提醒會寄到 {email}。",
+    computer: "電腦只會在未睡眠時顯示推送，所以每次補貨提醒亦會寄到 {email}。",
+    failed: "更改未能儲存，請再按一次。",
+  },
   language: {
     title: "語言",
     label: "這個頁面、你的提醒及電郵的語言",

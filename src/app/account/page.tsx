@@ -11,7 +11,9 @@ import { Identify } from "@/components/account/Identify";
 import { SignOutButton } from "@/components/account/SignOutButton";
 import { OtherEmailHint } from "@/components/account/OtherEmailHint";
 import { DeviceList } from "@/components/account/DeviceList";
-import { PushSetup, type EmailMode } from "@/components/push/PushSetup";
+import { PushSetup } from "@/components/push/PushSetup";
+import { EmailAlerts } from "@/components/account/EmailAlerts";
+import { emailAlertState } from "@/lib/account/emailAlerts";
 import { hasMobileDevice } from "@/lib/push/platform";
 import { env } from "@/lib/env";
 import { summarizeDevices } from "@/lib/devices";
@@ -41,7 +43,7 @@ export async function generateMetadata() {
 }
 
 /**
- * The dashboard, one page of sections: alerts (phones × stores, ticked in place), plan, notifications,
+ * The dashboard, one page of sections: how alerts reach you (devices and email), alerts (phones × stores, ticked in place), plan,
  * restock patterns, alerts sent. Nothing opens a dialog or another page except Stripe's own checkout, and once
  * per account the one-tap "where did you hear about us" (SourceSurvey; answers go to Neon).
  * Written in the person's language whatever countries their stores are in; times in each store's own zone.
@@ -65,8 +67,10 @@ export default async function Account() {
   const active = watches.filter((w) => w.active).length;
   const renews = sub?.currentPeriodEnd ? day(lang, sub.currentPeriodEnd, "UTC") : null;
   const deviceInfo = summarizeDevices(devices, lang);
-  // Email goes quiet only once a phone or tablet has notifications on (computers only: every alert also by email).
-  const emailMode: EmailMode = hasMobileDevice(devices.filter((x) => !x.disabledAt)) ? "pause" : "too";
+  // The email part of the card: on by the rule while no phone or tablet takes the pushes, otherwise the member's own
+  // switch (users.email_with_push; lib/account/emailAlerts.ts).
+  const pushing = devices.filter((x) => !x.disabledAt);
+  const mailState = emailAlertState(pushing, Boolean(row[0]?.emailWithPush));
   const fit = PAID_PLANS.find((k) => PLANS[k].limit >= active) ?? "max";
   // An account may watch stores in several countries: the picker opens on the country most of them are in,
   // and every chosen store keeps its name (grouped by country) whatever list is showing.
@@ -89,15 +93,16 @@ export default async function Account() {
         <SignOutButton />
       </div>
 
-      {/* First thing on the dashboard (owner 2026-11-05): are phone notifications on? If not, the one button that turns them on. */}
-      <div>
-        {/* While a paid plan renews, "Turn off" also says that turning notifications off does not end it (2026-11-22). */}
-        <PushSetup refresh vapidPublicKey={env.vapidPublicKey()} account={deviceInfo} email={emailMode}
-          renewing={plan.key !== "free" && sub?.currentPeriodEnd && !sub.cancelAtPeriodEnd ? { plan: PLANS[plan.key].name, renewsAt: sub.currentPeriodEnd.toISOString() } : null} />
+      {/* First thing on the dashboard (owner 2026-11-05): are phone notifications on? If not, the one button that turns
+          them on. Since 2026-12-02 the same card holds the device list and, under it, the email switch (EmailAlerts). */}
+      {/* While a paid plan renews, "Turn off" also says that turning notifications off does not end it (2026-11-22). */}
+      <PushSetup refresh vapidPublicKey={env.vapidPublicKey()} account={deviceInfo} hasPhone={hasMobileDevice(pushing)}
+        mail={<EmailAlerts state={mailState} email={u.email} />}
+        renewing={plan.key !== "free" && sub?.currentPeriodEnd && !sub.cancelAtPeriodEnd ? { plan: PLANS[plan.key].name, renewsAt: sub.currentPeriodEnd.toISOString() } : null}>
         {devices.length > 0 && (
           <DeviceList devices={devices.map((x) => ({ id: x.id, hash: endpointHash(x.endpoint), platform: x.platform, standalone: x.standalone, added: ago(lang, x.createdAt), lastAlert: x.lastSentAt ? ago(lang, x.lastSentAt) : null, disabledAt: x.disabledAt?.toISOString() ?? null, lastError: x.lastError }))} />
         )}
-      </div>
+      </PushSetup>
 
       <AlertEditor variant="page" catalog={buildPhoneCatalog(home, lang)} known={chosen} account={{ set, plan: { key: plan.key, limit: plan.limit, used: active } }} />
 

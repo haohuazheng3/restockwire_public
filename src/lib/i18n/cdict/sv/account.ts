@@ -42,8 +42,6 @@ export const account: CDict["account"] = {
       readyBrowser: "Notiserna kommer via mejl tills den här webbläsaren är påslagen. Tryck på **Aktivera notiser**, så landar de här inom några sekunder.",
       on: "En påfyllning landar här inom några sekunder, med appen öppen eller stängd.",
       onComputer: "På en dator syns de bara när den är vaken – lägg till mobilen också.",
-      onEmail: "Mejlnotiserna pausas så länge en mobil eller surfplatta har notiser på.",
-      onEmailToo: "Tills en mobil eller surfplatta har notiser på fortsätter mejlnotiserna också.",
     },
     elsewhere: {
       needsInstall: "Notiser skickas till {label}. Safari på iPhone visar inga notiser – det gör bara hemskärmsappen.",
@@ -112,6 +110,15 @@ export const account: CDict["account"] = {
     oftenReported: { one: "{days} dagar bakåt: {n} påfyllning kring det här klockslaget, enligt externa lagerbevakare", other: "{days} dagar bakåt: {n} påfyllningar kring det här klockslaget, enligt externa lagerbevakare" },
     hidden: { one: "Bara dina toppar visas; {n} påfyllning vid en lugnare tid är utelämnad.", other: "Bara dina toppar visas; {n} påfyllningar vid lugnare tider är utelämnade." },
     reportMark: "Streckade cirklar",
+  },
+  channels: {
+    title: "Så når notiserna dig",
+    email: "Notiser via mejl",
+    offer: "Ett valfritt tillägg: slå på det här så får {email} en kopia av varje påfyllningsnotis, utöver pushnotisen.",
+    on: "{email} får en kopia av varje påfyllningsnotis, utöver pushnotisen.",
+    only: "Så länge ingen enhet tar emot notiser kommer dina påfyllningsnotiser till {email}.",
+    computer: "En dator visar en pushnotis bara när den är vaken, så varje påfyllningsnotis går också till {email}.",
+    failed: "Ändringen sparades inte. Tryck en gång till.",
   },
   language: {
     title: "Språk",

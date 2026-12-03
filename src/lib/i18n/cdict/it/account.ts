@@ -38,8 +38,6 @@ export const account: CDict["account"] = {
       readyBrowser: "Finché questo browser non è attivo, gli avvisi ti arrivano per email. Tocca **Accendi le notifiche** e arriveranno qui in pochi secondi.",
       on: "Notifiche accese: ogni rifornimento ti raggiunge qui in pochi secondi, app aperta o no.",
       onComputer: "Su un computer compaiono solo quando è attivo: aggiungi anche il telefono.",
-      onEmail: "Gli avvisi via email si fermano finché un telefono o un tablet ha le notifiche accese.",
-      onEmailToo: "Finché non accendi le notifiche su un telefono o un tablet, gli avvisi via email continuano ad arrivare.",
     },
     elsewhere: {
       needsInstall: "I tuoi avvisi arrivano su: {label}. Su iPhone può mostrarli solo l'app nella schermata Home, non Safari.",
@@ -107,6 +105,15 @@ export const account: CDict["account"] = {
     oftenReported: { one: "In {days} giorni, {n} rifornimento a quest'ora (fonte: tracker esterni)", other: "In {days} giorni, {n} rifornimenti a quest'ora (fonte: tracker esterni)" },
     hidden: { one: "Sono mostrati solo i tuoi orari di punta; {n} rifornimento in un orario più tranquillo è escluso.", other: "Sono mostrati solo i tuoi orari di punta; {n} rifornimenti in orari più tranquilli sono esclusi." },
     reportMark: "Cerchio a tratteggio",
+  },
+  channels: {
+    title: "Come ti arrivano gli avvisi",
+    email: "Avvisi via email",
+    offer: "Un extra facoltativo: accendilo e {email} riceve una copia di ogni avviso di rifornimento, oltre alla notifica.",
+    on: "{email} riceve una copia di ogni avviso di rifornimento, oltre alla notifica.",
+    only: "Nessun dispositivo riceve le notifiche, quindi gli avvisi di rifornimento arrivano a {email}.",
+    computer: "Un computer mostra la notifica solo quando è attivo, perciò ogni avviso di rifornimento arriva anche a {email}.",
+    failed: "La modifica non è stata salvata. Tocca di nuovo.",
   },
   language: {
     title: "Lingua",

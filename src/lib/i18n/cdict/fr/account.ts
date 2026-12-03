@@ -38,8 +38,6 @@ export const account: CDict["account"] = {
       readyBrowser: "Vos alertes arrivent par e-mail tant que ce navigateur n’est pas activé. Touchez **Activer les notifications** et elles arrivent ici en quelques secondes.",
       on: "Prêt. Chaque remise en stock s’affiche ici en quelques secondes, même app fermée.",
       onComputer: "Sur un ordinateur, elles n’apparaissent que s’il n’est pas en veille : ajoutez aussi votre téléphone.",
-      onEmail: "Les alertes par e-mail sont en pause tant qu’un téléphone ou une tablette a les notifications activées.",
-      onEmailToo: "Tant qu’aucun téléphone ni aucune tablette n’a les notifications activées, les alertes par e-mail continuent.",
     },
     elsewhere: {
       needsInstall: "Appareils servis : {label}. Sur iPhone, Safari ne peut pas les afficher : il faut l’icône de l’écran d’accueil.",
@@ -107,6 +105,15 @@ export const account: CDict["account"] = {
     oftenReported: { one: "Créneau vu {n} fois en {days} jours, d’après des sites de suivi tiers", other: "Créneau vu {n} fois en {days} jours, d’après des sites de suivi tiers" },
     hidden: { one: "Seules vos heures de pointe sont affichées ; {n} retour en stock à une heure plus calme est laissé de côté.", other: "Seules vos heures de pointe sont affichées ; {n} retours en stock à des heures plus calmes sont laissés de côté." },
     reportMark: "Points cerclés de tirets",
+  },
+  channels: {
+    title: "Comment vos alertes vous parviennent",
+    email: "Alertes par e-mail",
+    offer: "En option : activez ce réglage et {email} reçoit une copie de chaque alerte de remise en stock, en plus de la notification.",
+    on: "{email} reçoit une copie de chaque alerte de remise en stock, en plus de la notification.",
+    only: "Aucun appareil ne reçoit les notifications : vos alertes de remise en stock arrivent à {email}.",
+    computer: "Un ordinateur n’affiche une notification que s’il n’est pas en veille ; chaque alerte de remise en stock part donc aussi vers {email}.",
+    failed: "Le changement n’a pas été enregistré. Touchez à nouveau.",
   },
   language: {
     title: "Langue",

@@ -16,6 +16,14 @@ function client(): Resend {
   return _client;
 }
 
+/**
+ * Where a member's reply to one of our emails goes: contact@, which Cloudflare Email Routing forwards to the support
+ * mailbox. alerts@ itself receives nothing: until 2026-12-02 a reply to an alert email came back as undeliverable
+ * (550), so a member who answered the alert to ask something never reached us (owner 2026-12-02: user mail must
+ * reach the support mailbox).
+ */
+export const SUPPORT_REPLY_TO = "contact@restockwire.com";
+
 export interface AlertLine {
   item: CatalogItem;
   store: Store;
@@ -87,6 +95,7 @@ export async function sendAlertEmail(to: string, lines: AlertLine[], watchId: st
     client().emails.send({
       from: env.alertsFrom(),
       to,
+      replyTo: SUPPORT_REPLY_TO,
       subject: alertSubject(lines, lang),
       text: alertText(lines, manageUrl, lang),
       html: alertHtml(lines, manageUrl, lang),
@@ -96,7 +105,7 @@ export async function sendAlertEmail(to: string, lines: AlertLine[], watchId: st
   );
 }
 
-/** `replyTo`: where a reply goes instead of alerts@ (the cancellation confirmation replies to contact@). */
+/** `replyTo`: where a reply goes instead of alerts@ (every email to a member replies to contact@: SUPPORT_REPLY_TO). */
 export async function sendPlainEmail(to: string, subject: string, text: string, replyTo?: string): Promise<string> {
   return withRateLimitRetry(() => client().emails.send({ from: env.alertsFrom(), to, subject, text, ...(replyTo ? { replyTo } : {}) }));
 }

@@ -39,8 +39,6 @@ export const account: CDict["account"] = {
       readyBrowser: "Las alertas te llegan por correo hasta que actives este navegador. Toca **Activar notificaciones** y te llegarán aquí en segundos.",
       on: "Una reposición llega aquí en segundos, con la app abierta o cerrada.",
       onComputer: "En un ordenador solo aparecen si está activo: añade también tu móvil.",
-      onEmail: "Las alertas por correo se pausan mientras un móvil o una tablet las tenga activadas.",
-      onEmailToo: "Hasta que las actives en un móvil o una tablet, las alertas por correo siguen llegando.",
     },
     elsewhere: {
       needsInstall: "Tus alertas llegan a {label}. En el iPhone solo puede mostrarlas la app de la pantalla de inicio, no Safari.",
@@ -108,6 +106,15 @@ export const account: CDict["account"] = {
     oftenReported: { one: "{days} días de historial: {n} reposición en torno a esta hora, publicada por otros rastreadores", other: "{days} días de historial: {n} reposiciones en torno a esta hora, publicadas por otros rastreadores" },
     hidden: { one: "Solo se muestran tus horas punta; queda fuera {n} reposición en una hora más tranquila.", other: "Solo se muestran tus horas punta; quedan fuera {n} reposiciones en horas más tranquilas." },
     reportMark: "Anillos discontinuos",
+  },
+  channels: {
+    title: "Cómo te llegan las alertas",
+    email: "Alertas por correo",
+    offer: "Un extra opcional: actívalo y {email} recibe una copia de cada alerta de reposición, además de la notificación.",
+    on: "{email} recibe una copia de cada alerta de reposición, además de la notificación.",
+    only: "Sin ningún dispositivo con notificaciones activadas, tus alertas de reposición llegan a {email}.",
+    computer: "Un ordenador solo muestra la notificación si está activo, así que cada alerta de reposición llega también a {email}.",
+    failed: "El cambio no se ha guardado. Toca otra vez.",
   },
   language: {
     title: "Idioma",

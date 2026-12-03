@@ -40,6 +40,8 @@ export const users = pgTable("users", {
   quietPhoneEmailAt: ts("quiet_phone_email_at"),
   /** The person's language version ("ja-jp", "de-ch"…; null = English): pushes, emails, Stripe and the dashboard follow it (docs/i18n.md §6). */
   locale: text("locale"),
+  /** Email every restock alert even when a device gets the push: the member's own switch on the dashboard (account/emailAlerts.ts; migration 0025, default off). */
+  emailWithPush: boolean("email_with_push").notNull().default(false),
 });
 
 export const subscriptions = pgTable(

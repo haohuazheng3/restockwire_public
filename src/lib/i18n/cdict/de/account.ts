@@ -38,8 +38,6 @@ export const account: CDict["account"] = {
       readyBrowser: "Bis dieser Browser eingeschaltet ist, kommen Alarme per E-Mail. Tippen Sie auf **Mitteilungen einschalten**, und sie landen binnen Sekunden hier.",
       on: "Ein Restock landet binnen Sekunden hier, ob die App offen ist oder nicht.",
       onComputer: "Auf einem Computer erscheinen sie nur, solange er wach ist – richten Sie zusätzlich Ihr Handy ein.",
-      onEmail: "Solange ein Handy oder Tablet eingeschaltet ist, pausieren E-Mail-Alarme.",
-      onEmailToo: "Bis ein Handy oder Tablet eingeschaltet ist, kommen E-Mail-Alarme weiterhin.",
     },
     elsewhere: {
       needsInstall: "Ihre Alarme gehen an: {label}. Auf dem iPhone kann nur die Home-Bildschirm-App sie anzeigen, nicht Safari.",
@@ -107,6 +105,15 @@ export const account: CDict["account"] = {
     oftenReported: { one: "Zu dieser Uhrzeit: {n} Restock binnen {days} Tagen, laut Meldungen Dritter", other: "Zu dieser Uhrzeit: {n} Restocks binnen {days} Tagen, laut Meldungen Dritter" },
     hidden: { one: "Nur Ihre Spitzenzeiten sind zu sehen; {n} Restock zu einer ruhigeren Zeit fehlt hier.", other: "Nur Ihre Spitzenzeiten sind zu sehen; {n} Restocks zu ruhigeren Zeiten fehlen hier." },
     reportMark: "Gestrichelte Ringe",
+  },
+  channels: {
+    title: "So kommen Ihre Alarme an",
+    email: "Alarme per E-Mail",
+    offer: "Als Extra: Einschalten, und {email} erhält zu jedem Restock-Alarm eine Kopie – zusätzlich zum Push.",
+    on: "{email} erhält zu jedem Restock-Alarm eine Kopie – zusätzlich zum Push.",
+    only: "Solange kein Gerät Mitteilungen empfängt, kommen Ihre Restock-Alarme bei {email} an.",
+    computer: "Ein Computer zeigt einen Push nur, solange er wach ist – deshalb geht jeder Restock-Alarm auch an {email}.",
+    failed: "Die Änderung wurde nicht gespeichert. Tippen Sie noch einmal.",
   },
   language: {
     title: "Sprache",

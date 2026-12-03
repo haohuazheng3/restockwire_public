@@ -44,10 +44,8 @@ export const account = {
       readyDevice: "Alerts reach you by email until this device is on. Tap **Turn on notifications** and they land here within seconds.",
       readyBrowser: "Alerts reach you by email until this browser is on. Tap **Turn on notifications** and they land here within seconds.",
       on: "A restock lands here within seconds, app open or closed.",
-      /** Added after "on": a computer only shows pushes while awake; email pauses only once a phone or tablet has them on, and with computers only every alert also goes by email (a member read the silence as broken, 2026-11-18). */
+      /** Added after "on" on a computer when no phone or tablet of the account takes notifications: a computer only shows pushes while awake. What email does is said by `channels` below. */
       onComputer: "On a computer they only appear while it's awake — add your phone too.",
-      onEmail: "Email alerts pause while a phone or tablet has these on.",
-      onEmailToo: "Until a phone or tablet has these on, email alerts keep coming too.",
     },
     /** Another device on the account already gets the alerts; {label} is a device name ("iPhone app", "2 devices"). */
     elsewhere: {
@@ -127,6 +125,16 @@ export const account = {
     hidden: { one: "Only your peak times are shown; {n} restock at a quieter time is left out.", other: "Only your peak times are shown; {n} restocks at quieter times are left out." },
     /** First words of the footnote that credits restocks taken from other trackers' public logs. */
     reportMark: "Dashed rings",
+  },
+  /** The dashboard's alert card: its title there, and the email part under the device part (EmailAlerts). {email} is the account's address; the pill reuses push.pill on/ready. */
+  channels: {
+    title: "How alerts reach you",
+    email: "Alerts by email",
+    offer: "Optional extra: turn this on and {email} gets a copy of each restock alert, alongside the push.",
+    on: "{email} gets a copy of each restock alert, alongside the push.",
+    only: "With no device taking notifications, {email} is where your restock alerts arrive.",
+    computer: "A computer shows a push only while awake, so {email} gets each restock alert as well.",
+    failed: "The change was not saved. Tap again.",
   },
   /** The dashboard's language setting. */
   language: {

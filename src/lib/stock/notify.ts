@@ -1,6 +1,7 @@
 /**
  * Turn restock transitions into alerts: a push notification to every device the user turned on,
- * or an email when no device has (email is the fallback, not the default).
+ * or an email when no device has (email is the fallback, not the default). A member who switched "Alerts by email"
+ * on (users.email_with_push, the dashboard, 2026-12-02) gets the email as well as the push (see emailPlan).
  *
  *  match: active, unpaused rules of the same store × exact configuration (model, storage, colour)
  *  dedupe: one notification per (watch, event) — unique index, and checked before sending
@@ -162,9 +163,10 @@ export function storeFilter(storeNumbers: string[]) {
 
 /**
  * Which of a member's alerts go out by email, and which of those are recorded as email notifications. Email is the
- * fallback (no device, or every push to that store failed). A member whose devices are all computers (`emailToo`, see
- * hasMobileDevice) gets every alert by email as well, but only the fallback ones are recorded: a pushed alert already
- * owns that rule × event's notification row.
+ * fallback (no device, or every push to that store failed). A member whose devices are all computers (see
+ * hasMobileDevice), or who switched the email copy on themselves (users.email_with_push), is `emailToo`: every alert
+ * goes by email as well, but only the fallback ones are recorded: a pushed alert already owns that rule × event's
+ * notification row.
  */
 export function emailPlan<T>(all: T[], fallback: T[], hasDevices: boolean, emailToo: boolean): { send: T[]; record: T[] } {
   return { send: hasDevices && emailToo ? all : fallback, record: fallback };
@@ -186,7 +188,7 @@ async function sendRestockAlerts(transitions: Transition[], eventIds: number[], 
 
   const models = [...new Set(restocks.map((x) => modelKeyFor(PART_INDEX.get(x.t.partNumber)?.model ?? "")))];
   const candidates = await d
-    .select({ watch: schema.watches, email: schema.users.email, locale: schema.users.locale })
+    .select({ watch: schema.watches, email: schema.users.email, locale: schema.users.locale, emailWithPush: schema.users.emailWithPush })
     .from(schema.watches)
     .innerJoin(schema.users, eq(schema.users.id, schema.watches.userId))
     .where(and(eq(schema.watches.active, true), eq(schema.watches.paused, false), inArray(schema.watches.model, models), storeFilter([...new Set(restocks.map((x) => x.t.storeNumber))])));
@@ -384,7 +386,8 @@ async function sendRestockAlerts(transitions: Transition[], eventIds: number[], 
       }));
     }
     // Computers only (no phone or tablet among the live devices): every alert also goes by email (owner, 2026-11-18).
-    const emailToo = !hasMobileDevice(devices);
+    // So does every alert of a member who switched "Alerts by email" on in the dashboard (owner, 2026-12-02).
+    const emailToo = g.c.emailWithPush || !hasMobileDevice(devices);
     // Phones that confirmed no push for a week (platform.ts phonesQuiet): the push service still answers 201 for an
     // app that was deleted or silenced, so the member got nothing at all. The alerts that were pushed are queued for
     // one merged "in stock" email, sent a few minutes later and only for a new store (quietPhoneMail.ts, owner

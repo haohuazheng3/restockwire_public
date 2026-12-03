@@ -41,8 +41,6 @@ export const account: CDict["account"] = {
       readyBrowser: "Tot deze browser aanstaat, komen alerts per e-mail. Tik op **Zet meldingen aan** en ze staan hier binnen seconden.",
       on: "Een aanvulling staat hier binnen seconden, of de app nu open of dicht is.",
       onComputer: "Op een computer verschijnen ze alleen als hij wakker is – voeg je telefoon ook toe.",
-      onEmail: "E-mailalerts staan op pauze zolang een telefoon of tablet meldingen aan heeft.",
-      onEmailToo: "Tot een telefoon of tablet meldingen aan heeft, blijven e-mailalerts ook komen.",
     },
     elsewhere: {
       needsInstall: "Je {label} krijgt je alerts. Op de iPhone kan alleen de app op het beginscherm ze tonen, Safari niet.",
@@ -110,6 +108,15 @@ export const account: CDict["account"] = {
     oftenReported: { one: "Rond dit uur {n} keer terug in {days} dagen, volgens andere trackers", other: "Rond dit uur {n} keer terug in {days} dagen, volgens andere trackers" },
     hidden: { one: "Alleen je drukste tijden staan erbij; {n} aanvulling op een rustiger tijdstip is weggelaten.", other: "Alleen je drukste tijden staan erbij; {n} aanvullingen op rustigere tijdstippen zijn weggelaten." },
     reportMark: "Gestreepte ringen",
+  },
+  channels: {
+    title: "Zo komen je alerts binnen",
+    email: "Alerts per e-mail",
+    offer: "Extra optie: zet dit aan en {email} krijgt bij elke aanvulling een kopie van de alert, naast de push.",
+    on: "{email} krijgt bij elke aanvulling een kopie van de alert, naast de push.",
+    only: "Zolang geen apparaat meldingen ontvangt, komen je alerts bij een aanvulling binnen op {email}.",
+    computer: "Een computer toont een push alleen als hij wakker is, dus elke alert bij een aanvulling gaat ook naar {email}.",
+    failed: "De wijziging is niet opgeslagen. Tik nog een keer.",
   },
   language: {
     title: "Taal",
