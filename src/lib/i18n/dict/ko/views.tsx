@@ -269,7 +269,7 @@ export const views: Dict["views"] = {
     metaDescription: (c: Country) => `확인된 재입고만 한 줄씩. ${dom(c)} Apple Store에 iPhone Duo·18 Pro·Pro Max 픽업 재고가 들어온 시각과 구성, 위치를 지도와 함께 바로 남겨요.`,
     h1: (c: Country) => `${dom(c)} iPhone 재입고 속보`,
     summary: (day: number, week: number, model?: string, region?: string) => <>재입고 {n(day)}번(24시간) · {n(week)}번(7일){model ? ` · ${model}` : ""}{region ? ` · ${region}` : ""}. 시각은 보는 사람의 시간대로 바뀌어요.</>,
-    allModels: "모델 무관",
+    allModels: "iPhone 전체",
     restocks: "재입고만",
     withSoldOut: "재입고·품절 모두",
     regionLabel: (c: Country) => rw(c),

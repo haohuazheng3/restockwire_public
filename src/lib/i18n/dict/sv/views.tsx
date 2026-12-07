@@ -259,7 +259,7 @@ export const views: Dict["views"] = {
     metaDescription: (c: Country, k: number): string => `Logg över varje bekräftad påfyllning för hämtning i butik – iPhone Duo, 18 Pro och Pro Max – i ${k === 1 ? "landets Apple Store" : "alla Apple Store-butiker"} ${inLand(c)}: klockslag, exakt konfiguration, karta.`,
     h1: (c: Country): string => `iPhone-påfyllningar ${inLand(c)}, i realtid`,
     summary: (day: number, week: number, model?: string, region?: string) => <>Senaste dygnet: {restocksN(day)} · 7 dagar: {n(week)}{model ? ` · ${model}` : ""}{region ? ` · ${region}` : ""}. Klockslagen visas i din tidszon.</>,
-    allModels: "Samtliga modeller",
+    allModels: "Samtliga iPhone",
     restocks: "Påfyllningar",
     withSoldOut: "Påfyllningar + slutsålt",
     regionLabel: (c: Country) => cap(noun(c)),

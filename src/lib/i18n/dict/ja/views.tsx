@@ -278,7 +278,7 @@ export const views: Dict["views"] = {
     metaDescription: (c: Country, n: number) => `${country(c)}の${n === 1 ? "アップルストア" : "各アップルストア"}で確認したiPhone Duo・18 Pro・Pro Maxの店頭受け取りの入荷をすべて記録。時刻、正確な構成、地図つき。`,
     h1: (c: Country) => `${country(c)}のiPhone入荷、リアルタイム`,
     summary: (day: number, week: number, model?: string, region?: string) => <>過去24時間の入荷{N(day)}回 · 7日間で{N(week)}回{model ? ` · ${model}` : ""}{region ? ` · ${region}` : ""}。時刻はお使いのタイムゾーンで表示しています。</>,
-    allModels: "全機種",
+    allModels: "iPhone全機種",
     restocks: "入荷のみ",
     withSoldOut: "入荷と完売",
     regionLabel: (c: Country) => noun(c),

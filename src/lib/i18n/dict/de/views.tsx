@@ -272,7 +272,7 @@ export const views: Dict["views"] = {
     metaDescription: (c: Country, k: number) => `Jeder bestätigte Restock von iPhone Duo, 18 Pro und Pro Max zur Abholung ${inStores(k === 1)} ${where(c)}: Uhrzeit, genaue Konfiguration, Karte.`,
     h1: (c: Country) => `iPhone-Restocks ${where(c)}, in Echtzeit`,
     summary: (day: number, week: number, model?: string, region?: string) => <>{restocks(day)} in den letzten 24 Stunden · {n(week)} in 7 Tagen{model ? ` · ${modelDe(model)}` : ""}{region ? ` · ${region}` : ""}. Alle Zeiten in Ihrer eigenen Zeitzone.</>,
-    allModels: "Alle Modelle",
+    allModels: "Jedes iPhone",
     restocks: "Restocks",
     withSoldOut: "Restocks und Ausverkäufe",
     regionLabel: (c: Country) => cap(regionWord(c)),

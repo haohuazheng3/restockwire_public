@@ -10,7 +10,7 @@ export const map: CDict["map"] = {
   inCountry: "in {country}",
   updated: "Aggiornata {ago}",
   waiting: "Primo giro in arrivo",
-  allModels: "Tutti i modelli",
+  allModels: "Ogni iPhone",
   storage: "Capacità",
   anyStorage: "Ogni capacità",
   color: "Colore",

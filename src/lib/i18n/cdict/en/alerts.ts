@@ -13,7 +13,7 @@ export const alerts = {
   /** The home page's block (AlertSetup). */
   setup: {
     title: "Set up alerts",
-    lead: "Choose your phones, then the stores within reach. Each phone gets watched at each store you pick.",
+    lead: "Choose your products, then the stores within reach. Each product gets watched at each store you pick.",
   },
   /** The lightbox's steps (phones → stores → turn on): the progress line and the buttons. */
   steps: { of: "Step {n} of {total}", next: "Next", back: "Back", finish: "Turn on" },
@@ -22,22 +22,22 @@ export const alerts = {
   editor: {
     /** Joins the two or three names a folded section lists. */
     listSep: ", ",
-    phonesTitle: "Phones",
+    phonesTitle: "Products",
     storesTitle: "Stores",
     phonesNone: "Nothing picked: tick a configuration",
     storesNone: "Nothing picked: tick the stores within reach",
-    phones: { one: "# phone", other: "# phones" } as Forms,
+    phones: { one: "# product", other: "# products" } as Forms,
     stores: { one: "# store", other: "# stores" } as Forms,
     alerts: { one: "# alert", other: "# alerts" } as Forms,
     /** "1 phone × 3 stores = 3 alerts" ({phones}, {stores}, {alerts}: the three forms above). */
     sum: "{phones} × {stores} = {alerts}",
-    pickBoth: "Choose one phone and one store at minimum.",
+    pickBoth: "Choose one product and one store at minimum.",
     /** {price}: "$5". */
     fits: "{plan} covers it: {limit} alerts for {price}/month.",
     overAny: "Beyond the largest plan ({most}).",
-    tickStore: "Next, a store: every phone is watched at every store you tick.",
-    tickPhone: "Next, a phone: it gets watched at every store you ticked.",
-    tickEach: "Pick a phone and a store; every phone is watched at every store.",
+    tickStore: "Next, a store: every product is watched at every store you tick.",
+    tickPhone: "Next, a product: it gets watched at every store you ticked.",
+    tickEach: "Pick a product and a store; every product is watched at every store.",
     offUntilPlan: "Saved. Alerts stay paused until a plan is active.",
     onWith: "{plan}: {on} of {limit} running",
     /** After onWith: " · {n} off". */

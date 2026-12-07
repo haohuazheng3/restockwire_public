@@ -35,8 +35,8 @@ export const notifyEn = {
     htmlTip: "Pickup listings rarely last long. In the Apple Store app or on apple.com, choose <b>Pick up</b> and then this store.",
     htmlManage: "Change or pause this alert",
     /** Footer line of each alert e-mail; `url` points at /account/cancel, which opens straight on the cancel step. */
-    cancel: (url: string) => `Have your iPhone now? Cancel anytime: ${url}`,
-    htmlGotIt: "Have your iPhone now?",
+    cancel: (url: string) => `Got what you were after? Cancel anytime: ${url}`,
+    htmlGotIt: "Got what you were after?",
     htmlCancel: "Cancel anytime",
     /** Footer of each e-mailed alert, pointing to push as the quicker channel; `url` is the phone-alerts guide. */
     nudge: (url: string) => `Email is the fallback: no phone on your account has notifications on. A push lands about 3 seconds after a confirmed restock. To switch, open RestockWire from your Home Screen and tap "Turn on notifications": ${url}`,

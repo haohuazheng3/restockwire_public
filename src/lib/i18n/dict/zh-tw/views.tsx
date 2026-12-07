@@ -246,7 +246,7 @@ export const views: Dict["views"] = {
     metaDescription: (c: Country, k: number) => zs(`${C(c)}${k === 1 ? "這家" : "各家"} Apple 直營店每一次經確認的 iPhone Duo、18 Pro 與 Pro Max 門市取貨補貨：時間、確切規格、地圖。`),
     h1: (c: Country) => `${C(c)} iPhone 補貨，即時記錄`,
     summary: (day: number, week: number, model?: string, region?: string) => <>過去 24 小時補貨 {num(L, day)} 次 · 7 天 {num(L, week)} 次{model ? ` · ${model}` : ""}{region ? ` · ${region}` : ""}。時間以你自己的時區顯示。</>,
-    allModels: "所有機型",
+    allModels: "全部 iPhone",
     restocks: "補貨",
     withSoldOut: "補貨與售完",
     regionLabel: (c: Country) => regionZh(c),

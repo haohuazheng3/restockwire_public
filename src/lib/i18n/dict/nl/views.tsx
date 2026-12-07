@@ -295,7 +295,7 @@ export const views: Dict["views"] = {
     metaDescription: (c: Country, n: number) => `Logboek van ${n === 1 ? "de Apple Store" : "alle Apple Stores"} ${inC(c)}: elke bevestigde terugkeer van iPhone Duo, 18 Pro en Pro Max voor ophalen, met tijdstip, exacte configuratie en kaart.`,
     h1: (c: Country) => `iPhone-aanvullingen ${inC(c)}, live gelogd`,
     summary: (day: number, week: number, model?: string, region?: string) => <>{cnt(day, "aanvulling", "aanvullingen")} in de afgelopen 24 uur · {n$(week)} in 7 dagen{model ? ` · ${model}` : ""}{region ? ` · ${region}` : ""}. Tijden staan in je eigen tijdzone.</>,
-    allModels: "Alle modellen",
+    allModels: "Elke iPhone",
     restocks: "Aanvullingen",
     withSoldOut: "Aanvullingen en uitverkocht",
     regionLabel: (c: Country) => cap(noun(c)),

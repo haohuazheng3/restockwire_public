@@ -267,7 +267,7 @@ export const views: Dict["views"] = {
     metaDescription: (c: Country, k: number) => `Cada reposición confirmada para recogida en tienda del iPhone Duo, 18 Pro y Pro Max en ${k === 1 ? "el Apple Store" : "los Apple Store"} ${dePais(c.cc)}: hora, configuración exacta y mapa.`,
     h1: (c: Country) => `Reposiciones de iPhone ${enPais(c.cc)}, en el momento en que ocurren`,
     summary: (day: number, week: number, model?: string, region?: string) => <>{reposiciones(day)} en las últimas 24 horas · {n(week)} en 7 días{model ? ` · ${model}` : ""}{region ? ` · ${region}` : ""}. Las horas se muestran en tu propia zona horaria.</>,
-    allModels: "Todos los modelos",
+    allModels: "Cualquier iPhone",
     restocks: "Reposiciones",
     withSoldOut: "Reposiciones y agotamientos",
     regionLabel: (c: Country) => cap(noun(c).one),

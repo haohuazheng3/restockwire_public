@@ -18,15 +18,16 @@ import type { PlaceStats, RestockStats } from "@/lib/stock/queries";
 import { hourShare, type DayRow, type SelloutFacts } from "@/lib/content/restockTimes";
 import { PATTERN_MIN, PATTERN_MIN_DAYS, WEEKDAY_MIN_SPAN, localStamp } from "@/lib/content/siteFacts";
 import { distance, fitTitleW, hour, list, num, pct, plural, price, stamp, weekdays } from "@/lib/i18n/format";
-import { appleStoreLabel, cityLabel, colorLabel, countryLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
+import { appleStoreLabel, cityLabel, colorLabel, configLabel, countryLabel, regionLabel, storageLabel, storeLabel } from "@/lib/i18n/places";
 import { IN, NAME, L, cap, dans, noun } from "./util";
 import { taxNote } from "./place";
 
 /* ---------------------------------------------------------------- French names for English data */
 
-const COLORS = ["Night Sky", "Star White", "Black", "Burgundy", "Glacier", "Silver"];
-/** Coloris anglais remplacés par leur nom français officiel. */
-const fx = (s: string) => COLORS.reduce((a, c) => a.replace(new RegExp(`\\b${c}\\b`, "g"), colorLabel(c, "fr")), s);
+const COLORS = ["Night Sky", "Star White", "Black", "Burgundy", "Glacier", "Silver", "Starlight", "Rose Pink", "Space Gray"];
+const STYLES = ["Tabletop", "Wall-mounted"];
+/** Coloris anglais remplacés par leur nom français officiel ; les deux styles de l’Apple HomeView aussi. */
+const fx = (s: string) => STYLES.reduce((a, x) => a.replace(new RegExp(`\\b${x}\\b`, "g"), storageLabel(x, "fr")), COLORS.reduce((a, c) => a.replace(new RegExp(`\\b${c}\\b`, "g"), colorLabel(c, "fr")), s));
 const ccOf = (p: { country?: CountryCode }) => p.country ?? "us";
 const apple = (s: Store) => appleStoreLabel(s, L(s.country));
 /** A place's French name: "France", "Rhône", "Paris", "Apple Opéra". */
@@ -118,7 +119,7 @@ function productFaq(product: Product, place: Place, lines: StoreLine[], stats: P
     out.push({
       q: `${cap(at)}, l’${name} est-il disponible à l’instant ?`,
       a: l && l.available.length > 0
-        ? `Retrait ouvert au dernier contrôle${product.parts.length > 1 ? ` — ${list("fr", l.available.map((i) => `${i.storage} ${colorLabel(i.color, "fr")}`), 4)}` : ""}.`
+        ? `Retrait ouvert au dernier contrôle${product.parts.length > 1 ? ` — ${list("fr", l.available.map((i) => configLabel(i, "fr")), 4)}` : ""}.`
         : `Non, rien au dernier contrôle${near}.`,
     });
   } else {
@@ -274,7 +275,7 @@ export const views: Dict["views"] = {
     metaDescription: (c, n) => `Le fil des remises en stock confirmées ${IN[c.cc]} (${n === 1 ? "1 Apple Store" : `${num(L(c.cc), n)} Apple Store`}) : iPhone Duo, 18 Pro et Pro Max en retrait, avec l’heure, la variante exacte et le magasin sur la carte.`,
     h1: (c) => `${cap(IN[c.cc])}, le fil des remises en stock iPhone`,
     summary: (day, week, model, region) => <>24 h : {nRestocks(day)} · 7 j : {num("fr", week)}{model ? ` · ${fx(model)}` : ""}{region ? ` · ${region}` : ""}. Heures données dans votre fuseau.</>,
-    allModels: "Modèle : tous",
+    allModels: "iPhone : tous",
     restocks: "Remises en stock",
     withSoldOut: "Remises en stock + ruptures",
     regionLabel: (c) => cap(noun(c).one),

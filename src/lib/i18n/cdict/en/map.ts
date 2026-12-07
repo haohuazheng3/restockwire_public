@@ -12,7 +12,7 @@ export const map = {
   /** "Updated 7s ago": {ago} is the live counter. */
   updated: "Read {ago}",
   waiting: "First sweep on its way",
-  allModels: "Every model",
+  allModels: "Every iPhone",
   storage: "Storage",
   anyStorage: "Every size",
   color: "Color",
