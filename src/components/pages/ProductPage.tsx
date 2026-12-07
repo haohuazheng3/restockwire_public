@@ -361,8 +361,8 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
           <h2 className="text-lg font-semibold">{V.howFast}</h2>
           <div className="mt-3"><SellOutTimes data={sell} label={label} showStore={place.stores.length > 1} definition={gear ? GEAR_LISTING_TIME : isGear ? "" : undefined} /></div>
         </section>
-        <RestockHeatmap data={heat} label={inCountry} what={product.name} stores={t.root.stores} heading="h2" />
-        <RestockLeaderboard data={leaders} label={inCountry} what={modelByKey(product.model)?.name ?? product.name} country={c.cc} />
+        <RestockHeatmap data={heat} label={inCountry} what={productLabel(product.name, lang)} stores={t.root.stores} heading="h2" />
+        <RestockLeaderboard data={leaders} label={inCountry} what={productLabel(modelByKey(product.model)?.name ?? product.name, lang)} country={c.cc} />
         {stats.month > 0 && (
           <section className="pane p-5">
             <h2 className="text-lg font-semibold">{C.lastDays(stats.days)}</h2>
