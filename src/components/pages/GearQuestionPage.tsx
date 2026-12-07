@@ -452,7 +452,7 @@ function timesSections(x: Ctx): Section[] {
         <>
           <p><b>{rt.unknown ? x.history : x.n === 0 ? `No hour can be named yet. ${x.history}` : x.hasPattern ? x.windowLine(`the ${n(rt.n)} confirmed restocks since ${longDate(x.since)}`) : `${x.history} ${x.pattern}`}</b></p>
           {total > 0 && (
-            <Table caption={`${n(total)} confirmed ${x.name} restocks ${x.c.inName} since ${longDate(x.since)}, split by the hour on each store's clock`} head={["Store time", "Confirmed restocks", "Share of all"]} min="18rem">
+            <Table caption={`${n(total)} confirmed ${x.name} ${total === 1 ? "restock" : "restocks"} ${x.c.inName} since ${longDate(x.since)}, split by the hour on each store's clock`} head={["Store time", "Confirmed restocks", "Share of all"]} min="18rem">
               {blocks.map(([a, b]) => { const k = rt.byHour.slice(a, b).reduce((p, v) => p + v, 0); return (
                 <tr key={a} className="border-b border-line">
                   <th scope="row" className={rowTh}>{hourLabel(a)}–{hourLabel(b % 24)}</th>
@@ -948,7 +948,7 @@ export async function GearQuestionPage({ product, kind, country = US }: { produc
       <p className="mt-3 text-sm text-ink-3">Read {asOf} · on the log since {longDate(x.since)} · {w.stores.replace(/^the /, "")} · checks {CHECK_NOTE}</p>
       <StatGrid cols={3} className="mt-6">
         <Stat value={snap.unknown ? DASH : `${x.count}/${w.total}`} label={`${w.total === 1 ? "Apple Store" : "Apple Stores"} ${c.inName} with it available for pickup, read ${asOf}`} tone={x.count > 0 ? "ok" : "muted"} live={!snap.unknown} />
-        <Stat value={rt.unknown ? DASH : n(x.n)} label={`restocks confirmed since ${longDate(x.since)}${restocks24 > 0 && restocks24 < FEED_LIMIT ? ` · ${restocks24} of them inside the last 24 hours` : ""}`} tone={x.n > 0 ? "plain" : "muted"} />
+        <Stat value={rt.unknown ? DASH : n(x.n)} label={`${x.n === 1 ? "restock" : "restocks"} confirmed since ${longDate(x.since)}${restocks24 > 0 && restocks24 < FEED_LIMIT ? (restocks24 >= x.n ? (x.n === 1 ? " · inside the last 24 hours" : " · all inside the last 24 hours") : ` · ${restocks24} of them inside the last 24 hours`) : ""}`} tone={x.n > 0 ? "plain" : "muted"} />
         <Stat value={x.money} label={`Apple's price ${c.inName}${x.many && x.onePrice ? " · same for each version" : ""}`} size="sm" />
       </StatGrid>
       {kind === "near-me" && <div className="mt-6"><NearMeFinder data={finderData(x)} /></div>}
