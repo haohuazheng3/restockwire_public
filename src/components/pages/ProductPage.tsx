@@ -4,6 +4,10 @@
  * statistics, the restock-hour histogram and the latest changes. The place's country (seo/tree.ts) decides
  * the catalogue, stores and links. Every product page is indexable since 2026-11-18 (owner: "全部开放并提交"); before
  * that only the US national model/storage/colour pages and each other country's three model pages were.
+ *
+ * Two more products share the template: Apple TV 4K (every country) and Apple HomeView (US, CA, UK, AU, SG), the GEAR
+ * list of catalog-core. Their pages read their own two status sets, not the phones' three; the model row flips between
+ * the two of them; English pages take their sentences from content/gear-pages.ts, native pages from the dictionary.
  */
 import type { Metadata } from "next";
 import { STATS_DAYS } from "@/lib/stock/window";
@@ -11,8 +15,8 @@ import { LiveChecked } from "@/components/site/LiveChecked";
 import { cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
-import { STORE_INDEX, modelByKey, appleBuyUrl, cityPath, statePath, storePath, appleName, itemFor, placeTarget, mapPath, restocksPath, storesIndexPath } from "@/lib/apple/catalog";
-import { prefixOf, theName, type Country } from "@/lib/apple/countries";
+import { GEAR, STORE_INDEX, modelByKey, appleBuyUrl, catalogFor, cityPath, isGearKey, statePath, storePath, appleName, itemFor, placeTarget, mapPath, restocksPath, storesIndexPath, type ModelKey } from "@/lib/apple/catalog";
+import { ALL_CODES, COUNTRIES, formatPrice, prefixOf, theName, type Country } from "@/lib/apple/countries";
 import { productPath, storePlace, type Place, type Product } from "@/lib/seo/products";
 import { treeOf } from "@/lib/seo/tree";
 import { childPlaces, configGrid, facetsFor, indexStock, lastChecked, nearestWithStock, siblingPlaces, storeLines } from "@/lib/seo/productData";
@@ -41,6 +45,8 @@ import { LiveAgo } from "@/components/site/LiveAgo";
 import { Dot } from "@/components/stock/StatusBits";
 import { PRODUCT_TITLES } from "@/content/titles";
 import { PRODUCT_COPY } from "@/content/product-pages";
+import { GEAR_CHECKS, GEAR_FACETS, GEAR_FACETS_FR, GEAR_LISTING_TIME, gearCopy, gearIntro } from "@/content/gear-pages";
+import { GEAR_COUNTRY_QUESTION_SLUGS, gearQuestionsOf } from "@/content/gear-questions";
 import { getFacts, emptyFacts } from "@/lib/content/facts";
 import { Inline } from "@/components/content/Inline";
 import { Figure } from "@/components/content/Figure";
@@ -51,7 +57,7 @@ import { AlertPanelFor } from "@/components/alerts/AlertPanelServer";
 import { TAX_SOURCES, pickupHelp } from "@/content/country-tax";
 import { INTL_PLACE_PHOTOS } from "@/content/place-photos-intl";
 import { hreflangFor } from "./shared";
-import { englishLocale, pathInLocale, type Lang, type Locale } from "@/lib/i18n/locales";
+import { NATIVE_LOCALES, englishLocale, pathInLocale, type Lang, type Locale } from "@/lib/i18n/locales";
 import { dict, type Dict } from "@/lib/i18n/dict";
 import { pageLocale, t as dictT } from "@/lib/i18n/server";
 import { distance, bidi } from "@/lib/i18n/format";
@@ -73,10 +79,11 @@ const load = cache(async (cc: Country["cc"], slug: string, path: string) => {
   // The iPhone Duo model page of a place opens with the bulletin (lib/content/wireNow.ts): it needs the place's live
   // stock per store and the alerts pushed; the clock, statistics and sell-outs are already the Duo's.
   const duoPage = product.model === "duo" && product.kind === "model";
+  const gear = isGearKey(product.model);
   const [duo, pro, max, stats, clock, feed, reports, sell, heat, leaders, stock, alerts] = await Promise.all([
-    modelStock("duo", cc),
-    modelStock("18-pro", cc),
-    modelStock("18-pro-max", cc),
+    gear ? modelStock(GEAR[0].key, cc) : modelStock("duo", cc),
+    gear ? modelStock(GEAR[1].key, cc) : modelStock("18-pro", cc),
+    gear ? Promise.resolve([]) : modelStock("18-pro-max", cc),
     placeStats({ storeNumbers: numbers, parts: product.parts, tz: place.tz, country: cc }),
     restockStats(numbers, place.tz, STATS_DAYS, undefined, product.parts, cc),
     restockFeed({ parts: product.parts, storeNumbers: numbers, kind: "all", limit: 8, country: cc }),
@@ -89,15 +96,30 @@ const load = cache(async (cc: Country["cc"], slug: string, path: string) => {
     duoPage ? alertsSentAt(numbers) : Promise.resolve(null),
   ]);
   const now = duoPage ? wireNowFrom({ stores: place.stores, stock, clock, stats, sell, alerts, configsTotal: product.parts.length }) : null;
-  const ix = indexStock({ duo, "18-pro": pro, "18-pro-max": max });
+  const ix = indexStock(gear ? { [GEAR[0].key]: duo, [GEAR[1].key]: pro } : { duo, "18-pro": pro, "18-pro-max": max });
   const lines = storeLines(ix, product, place.stores);
   const inStock = lines.filter((l) => l.available.length > 0).length;
   return { kind: "page" as const, product, place, ix, lines, inStock, stats, clock, feed, reports, sell, heat, leaders, now };
 });
 
+/** A bound-title page is always a phone's (neither intlBound nor the US title set knows the two other products). */
+const phone = (product: Product) => product.model as ModelKey;
+
 /** Another country's model page binds its own titles (the SEO plan §12). */
 function intlBound(c: Country, product: Product, place: Place, P: Dict["place"]) {
-  return c.cc !== "us" && place.level === "country" && product.kind === "model" ? P.modelPageTitles(c.cc, product.model) : undefined;
+  return c.cc !== "us" && place.level === "country" && product.kind === "model" && !isGearKey(product.model) ? P.modelPageTitles(c.cc, phone(product)) : undefined;
+}
+
+/**
+ * hreflang for the national Apple HomeView / Apple TV 4K page: only countries where the product is on sale get an
+ * entry (Germany has no HomeView page to point at). The English pages form one set with the US page as x-default;
+ * the native versions form their own, the way shared.ts hreflangFor does it for the phones.
+ */
+function gearHreflang(slug: string, loc: Locale): Record<string, string> {
+  const sold = (cc: Country["cc"]) => Boolean(treeOf(cc).productBySlug(slug));
+  const at = (cc: Country["cc"]) => productPath({ slug, country: cc }, treeOf(cc).root);
+  if (loc.native) return Object.fromEntries(NATIVE_LOCALES.filter((l) => sold(l.cc)).map((l) => [l.tag, pathInLocale(at(l.cc), l)]));
+  return { ...Object.fromEntries(ALL_CODES.filter(sold).map((cc) => [COUNTRIES[cc].hreflang, at(cc)])), "x-default": at("us") };
 }
 
 /** Place name for the page language; in English the tree name, or the breadcrumb label when `short`. */
@@ -120,12 +142,12 @@ export async function productMetadata(c: Country, p: ProductParams, loc: Locale 
   const bound = c.cc === "us" && d.place.level === "country" ? PRODUCT_TITLES[d.product.slug] : undefined;
   const ib = intlBound(c, d.product, d.place, D.place);
   const title = bound?.main.title ?? ib?.title ?? D.views.product.title(d.product, d.place, inStock);
-  const description = bound?.description ?? (ib ? D.place.modelDescription(c.cc, d.product.model, inStock) : D.views.product.description(d.product, d.place, inStock, d.stats));
+  const description = bound?.description ?? (ib ? D.place.modelDescription(c.cc, phone(d.product), inStock) : D.views.product.description(d.product, d.place, inStock, d.stats));
   const inLoc = (path: string) => (loc.native ? pathInLocale(path, loc) : path);
   const url = inLoc(productPath(d.product, d.place));
   const canonical = inLoc(productPath(d.product, t.canonicalPlace(d.place)));
   // The three model pages are the same page in every country (hreflang, x-default = the US one).
-  const languages = d.place.level === "country" && d.product.kind === "model" ? hreflangFor({ model: d.product.slug }, loc) : undefined;
+  const languages = d.place.level === "country" && d.product.kind === "model" ? (isGearKey(d.product.model) ? gearHreflang(d.product.slug, loc) : hreflangFor({ model: d.product.slug }, loc)) : undefined;
   return {
     title, description, alternates: { canonical, ...(languages ? { languages } : {}) },
     openGraph: { type: "website", siteName: "RestockWire", title, description, url },
@@ -161,6 +183,16 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
   const { product, place, ix, lines, inStock, stats, clock, feed, reports, sell, heat, leaders, now } = d;
   const top = place.level === "country";
   const atStore = place.level === "store";
+  // HomeView and Apple TV 4K pages in English swap the iPhone sentences for their own, with the local price and the
+  // country's name filled in. A native-language page prints the dictionary text and none of those sentences.
+  const gearKey = isGearKey(product.model) ? product.model : null;
+  const isGear = Boolean(gearKey);
+  const gearPrice = gearKey ? catalogFor(gearKey, c.cc)[0]?.price : undefined;
+  const gearWhere = { inName: c.inName, price: gearPrice != null ? formatPrice(c, gearPrice) : "" };
+  const gear = gearKey && lang === "en" ? gearCopy(gearKey, gearWhere) : null;
+  const gearFacets = !isGear ? undefined : lang === "en" ? GEAR_FACETS : lang === "fr" || lang === "fr-CA" ? GEAR_FACETS_FR : undefined;
+  const gearGrid = gear ? gear.gridTitle : isGear && (lang === "fr" || lang === "fr-CA") ? "Par modèle et finition" : null;
+  const manyConfigs = catalogFor(product.model, c.cc).length > 1;
   const line = lines[0];
   const chain = t.placeChain(place);
   const facets = facetsFor(ix, product, place);
@@ -182,7 +214,7 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
   // The whole country: the stores that have it, or — when none do — the ones that had it most recently.
   const usNone = top && inStock === 0;
   const shownLines = !top ? lines : usNone ? lines.filter((l) => l.lastAvailableAt).slice(0, 12) : lines.filter((l) => l.available.length > 0).slice(0, 40);
-  const faq = V.faq(product, place, lines, stats, clock, nearest ? { name: storeLabel(nearest.store, lang), city: cityLabel(c.cc, nearest.store.city, lang), distance: nearest.distance } : null);
+  const faq = [...V.faq(product, place, lines, stats, clock, nearest ? { name: storeLabel(nearest.store, lang), city: cityLabel(c.cc, nearest.store.city, lang), distance: nearest.distance } : null), ...(gear?.faq ?? [])];
   // Keyword-bound national pages (the SEO plan §3): entry titles, an Answer-First intro, one section per secondary keyword.
   const bound = us && top ? PRODUCT_TITLES[product.slug] : undefined;
   const copy = bound ? PRODUCT_COPY[product.slug] : undefined;
@@ -218,18 +250,20 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
 
       <h1 className="display mt-2 text-3xl sm:text-5xl">{h1}</h1>
       {copy && facts && <p className="mt-3 max-w-3xl text-lg leading-relaxed text-ink-2"><Inline text={copy.intro} facts={facts} /></p>}
-      {ib && <p className="mt-3 max-w-3xl text-lg leading-relaxed text-ink-2"><Inline text={D.place.modelIntro(c.cc, product.model, inStock)} facts={emptyFacts(c.cc)} /></p>}
-      <p className={`mt-2 items-center gap-2 text-lg text-ink-2 ${copy || ib ? "hidden" : "flex"}`}>
+      {gearKey && gear && top && <p className="mt-3 max-w-3xl text-lg leading-relaxed text-ink-2">{gearIntro(gearKey, product.name, inStock, place.stores.length, gearWhere)}</p>}
+      {ib && <p className="mt-3 max-w-3xl text-lg leading-relaxed text-ink-2"><Inline text={D.place.modelIntro(c.cc, phone(product), inStock)} facts={emptyFacts(c.cc)} /></p>}
+      <p className={`mt-2 items-center gap-2 text-lg text-ink-2 ${copy || ib || (gear && top) ? "hidden" : "flex"}`}>
         <Dot state={inStock ? "ok" : "idle"} live={inStock > 0} />
         {atStore
           ? (one ? <b className={inStock ? "text-ok" : "text-ink"}>{inStock ? V.inStockNow : V.notInStockNow}</b> : V.configsInStock(line?.available.length ?? 0, product.parts.length))
           : V.inStockAt(inStock, place.stores.length)}
       </p>
       <p className="mt-0.5 text-sm text-ink-3">{V.checked(<LiveChecked iso={checked} model={product.model} stores={top ? null : place.stores.map((s) => s.storeNumber)} country={us ? undefined : c.cc} />, V.priceLabel(product), !us && c.cc !== "ca" ? ` · ${V.taxNote(c)}` : c.cc === "ca" ? ` · ${V.beforeTax}` : "")}</p>
+      {gear && !top && <p className="mt-0.5 text-sm text-ink-3">{GEAR_CHECKS}</p>}
       <div className="mt-4 flex flex-wrap gap-2">
         <Link href={placeAlert(product, place)} className="btn btn-primary btn-sm">{C.alertMe}</Link>
         {configItem && !atStore && <a href={appleBuyUrl(configItem, c.cc)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">{V.buyOnApple}</a>}
-        <Link href={placePagePath(place)} className="btn btn-ghost btn-sm max-w-full truncate">{top ? (us ? "Every store" : V.allStoresIn(c)) : atStore ? V.everyIphoneHere : V.everyIphone(where)}</Link>
+        <Link href={placePagePath(place)} className="btn btn-ghost btn-sm max-w-full truncate">{top ? (us ? "Every store" : V.allStoresIn(c)) : gear ? (atStore ? "This store" : `Stores ${where}`) : atStore ? V.everyIphoneHere : V.everyIphone(where)}</Link>
       </div>
       <AlertPanelFor href={placeAlert(product, place)} summary={V.panel(product.name, top ? (us ? null : inCountry) : where)} country={c.cc} />
       {now && (
@@ -240,7 +274,7 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
 
       {us && top && <div className="mt-5 max-w-3xl"><QuickCheckServer model={product.model} product={product} /></div>}
 
-      <div className="mt-6"><ProductNav facets={facets} place={place} unit={atStore ? V.unitConfigs : V.unitStores} /></div>
+      <div className="mt-6"><ProductNav facets={facets} place={place} unit={atStore ? V.unitConfigs : V.unitStores} labels={gearFacets} /></div>
 
       <div className="mt-6"><StatStrip items={stat} cols={4} /></div>
 
@@ -248,10 +282,12 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
           <div className="space-y-6">
             {one && line && <StatusCard line={line} />}
-            <section className="pane p-5">
-              <h2 className="text-lg font-semibold">{one ? V.otherConfigsHere : V.byStorageColor}</h2>
-              <div className="mt-3"><ProductGrid grid={grid} place={place} current={product} /></div>
-            </section>
+            {manyConfigs && (
+              <section className="pane p-5">
+                <h2 className="text-lg font-semibold">{one ? V.otherConfigsHere : gearGrid ?? V.byStorageColor}</h2>
+                <div className="mt-3"><ProductGrid grid={grid} place={place} current={product} /></div>
+              </section>
+            )}
           </div>
           <aside className="pane p-5">
             <h2 className="text-lg font-semibold">{V.nearestStores}</h2>
@@ -271,10 +307,12 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
             {top && !usNone && inStock > shownLines.length && <p className="mt-3 text-sm text-ink-3">{V.moreStores(inStock - shownLines.length)}</p>}
           </section>
           <aside className="space-y-6">
-            <section className="pane p-5">
-              <h2 className="text-lg font-semibold">{V.byStorageColor}</h2>
-              <div className="mt-3"><ProductGrid grid={grid} place={place} current={product} /></div>
-            </section>
+            {manyConfigs && (
+              <section className="pane p-5">
+                <h2 className="text-lg font-semibold">{gearGrid ?? V.byStorageColor}</h2>
+                <div className="mt-3"><ProductGrid grid={grid} place={place} current={product} /></div>
+              </section>
+            )}
             {children.length > 0 && (
               <section className="pane p-5">
                 <h2 className="text-lg font-semibold">{top ? (us ? "State by state" : V.byRegion(c)) : V.byCity}</h2>
@@ -294,7 +332,7 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
       {facts && sections.length > 0 && (
         <div className="mx-auto mt-8 max-w-3xl">
           {copy?.photos[0] && <Figure id={copy.photos[0]} />}
-          <KeywordSections sections={sections} facts={facts} model={product.model} />
+          <KeywordSections sections={sections} facts={facts} model={phone(product)} />
         </div>
       )}
       {intlSections.length > 0 && (
@@ -304,7 +342,7 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
           <Figure id={product.model === "duo" ? "foldable-hands" : "apple-store-pickup-counter"} />
         </div>
       )}
-      {us && top && !copy && (
+      {us && top && !copy && !isGear && (
         <div className="mx-auto mt-8 grid max-w-3xl gap-4 sm:grid-cols-2">
           {(product.model === "duo" ? ["foldable-hands", "apple-store-pickup-counter"] : ["phone-hand-camera", "apple-store-pickup-counter"]).map((id) => <Figure key={id} id={id} className="my-0" />)}
         </div>
@@ -321,7 +359,7 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
         </section>
         <section className="pane p-5">
           <h2 className="text-lg font-semibold">{V.howFast}</h2>
-          <div className="mt-3"><SellOutTimes data={sell} label={label} showStore={place.stores.length > 1} /></div>
+          <div className="mt-3"><SellOutTimes data={sell} label={label} showStore={place.stores.length > 1} definition={gear ? GEAR_LISTING_TIME : isGear ? "" : undefined} /></div>
         </section>
         <RestockHeatmap data={heat} label={inCountry} what={product.name} stores={t.root.stores} heading="h2" />
         <RestockLeaderboard data={leaders} label={inCountry} what={modelByKey(product.model)?.name ?? product.name} country={c.cc} />
@@ -358,10 +396,17 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
         {(place.level === "city" || place.level === "store") && place.state && t.regionPlace(place.state) && (
           <LinkRow title={V.elsewhereIn(regionLabel(c.cc, place.state, lang))} links={[t.regionPlace(place.state)!, ...(place.level === "store" && place.city ? [t.cityPlace(place.state, place.city)].filter((x): x is Place => Boolean(x)) : [])].map((x) => ({ href: productPath(product, x), label: placeName(x, lang) }))} />
         )}
+        {/* English trees link the product's answer pages: all of them from a US page, the restock-hours one elsewhere. */}
+        {gearKey && gear && !loc.native && (
+          <LinkRow title={`Answers on the ${product.name}`} links={gearQuestionsOf(gearKey).filter((q) => us || GEAR_COUNTRY_QUESTION_SLUGS.includes(q.slug)).map((q) => ({ href: `${prefixOf(c.cc)}/${q.slug}`, label: q.label }))} />
+        )}
         <LinkRow title={C.more} links={[
-          { href: placePagePath(place), label: top ? (us ? "All US Apple Stores" : V.everyAppleStoreIn(c)) : V.everyIphone(where) },
-          { href: `${restocksPath(c.cc)}?model=${product.model}`, label: C.restockLog },
-          { href: `${mapPath(c.cc)}?model=${product.model}${place.store ? `&store=${place.store.storeNumber}` : ""}`, label: C.liveMap },
+          { href: placePagePath(place), label: top ? (us ? "All US Apple Stores" : V.everyAppleStoreIn(c)) : gear ? `Stores ${where}` : V.everyIphone(where) },
+          // The restock log and the live map filter by phone model only, so the two other products skip both links.
+          ...(isGear ? [] : [
+            { href: `${restocksPath(c.cc)}?model=${product.model}`, label: C.restockLog },
+            { href: `${mapPath(c.cc)}?model=${product.model}${place.store ? `&store=${place.store.storeNumber}` : ""}`, label: C.liveMap },
+          ]),
           ...(top ? [] : [{ href: productPath(product, t.root), label: V.across(bidi(product.short, lang), c) }]),
           ...(intlTop ? [{ href: prefixOf(c.cc), label: C.checker(c) }, ...(placeTarget(c.cc)?.indexable ? [{ href: storesIndexPath(c.cc), label: C.appleStoresIn(c) }] : [])] : []),
           // Native versions only (English pages keep their links): the Duo page leads to the restock-times page.
@@ -383,16 +428,16 @@ function modelSections(c: Country, product: Product, lines: ReturnType<typeof st
   const lead = V.nearLead(c, product.name, inStock, n, have.map((l) => ({ store: lang === "en" ? appleName(l.store) : appleStoreLabel(l.store, lang), city: cityLabel(c.cc, l.store.city, lang), configs: l.available.length })));
   const blocks: KeywordSection["blocks"] = [];
   if (regions.length > 1 && c.regionNoun) blocks.push({ t: "table", head: V.nearHead(c), rows: regions.map(([r, k]) => [regionLabel(c.cc, r, lang), String(k)]), caption: V.nearCaption(c, product.name) });
-  blocks.push({ t: "p", text: V.nearMe(c, product.name, alertHref({ model: product.model, country: c.cc })) });
+  blocks.push({ t: "p", text: V.nearMe(c, product.name, alertHref({ model: phone(product), country: c.cc })) });
   return [
     { id: "near-me", h2: nearH2, lead, blocks },
-    D.place.priceSection(c.cc, countryName, undefined, product.model),
+    D.place.priceSection(c.cc, countryName, undefined, phone(product)),
   ];
 }
 
 /** Two more questions for another country's model page, around the tax one: the price and whether it can be reserved. */
 function modelFaq(c: Country, product: Product, inStock: number, D: Dict, countryName: string): { q: string; a: string }[] {
-  const r = priceRange(c.cc, product.model);
+  const r = priceRange(c.cc, phone(product));
   const f = D.views.product.modelFaq(c, product.name, r.low, r.high, inStock);
   return [f.price, D.place.taxFaq(c.cc, countryName), f.reserve];
 }

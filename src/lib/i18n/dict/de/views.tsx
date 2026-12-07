@@ -9,7 +9,7 @@ import type { RestockTimesMeta, RestockTimesView, RestockTimesPlace } from "../e
 import { PendingLink as Link } from "@/components/ui/PendingLink";
 import type { Point } from "@/components/ui/Viz";
 import type { Faq } from "@/lib/content/types";
-import { catalogFor, modelByKey, storePath, type Store } from "@/lib/apple/catalog";
+import { catalogFor, productModelByKey, storePath, type Store } from "@/lib/apple/catalog";
 import { COUNTRIES, type Country, type CountryCode } from "@/lib/apple/countries";
 import { faq as placeFaq, fmtDuration, peakOf, type FaqContext, type FaqItem } from "@/lib/seo/enrich";
 import type { Place, PlaceLevel, Product } from "@/lib/seo/products";
@@ -52,8 +52,8 @@ const inStores = (one: boolean) => (one ? "im Apple Store" : "in den Apple Store
 
 const ccOf = (p: { country?: CountryCode }) => p.country ?? "us";
 /** "iPhone Duo 512GB Nachthimmel" / "Duo 512GB Nachthimmel": the product in German. */
-const prodName = (p: Product) => [modelByKey(p.model)!.name, p.storage, p.color ? colorLabel(p.color, LANG) : null].filter(Boolean).join(" ");
-const prodShort = (p: Product) => [modelByKey(p.model)!.short, p.storage, p.color ? colorLabel(p.color, LANG) : null].filter(Boolean).join(" ");
+const prodName = (p: Product) => [productModelByKey(p.model)!.name, p.storage, p.color ? colorLabel(p.color, LANG) : null].filter(Boolean).join(" ");
+const prodShort = (p: Product) => [productModelByKey(p.model)!.short, p.storage, p.color ? colorLabel(p.color, LANG) : null].filter(Boolean).join(" ");
 /** The place in German: the country, region, city or "Apple …" store. */
 function placeN(place: Place): string {
   const cc = ccOf(place);

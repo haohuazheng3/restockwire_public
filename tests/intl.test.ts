@@ -247,7 +247,8 @@ describe("country-scoped reads (pure part)", () => {
     expect(countryScope("us", ["R085", "R032"], duo)).toEqual({ stores: ["R085", "R032"], parts: duo });
   });
   it("a country whose part numbers others share is narrowed to its store list", () => {
-    expect(countryScope("de", null, null)).toEqual({ stores: countryStoreNumbers("de"), parts: null });
+    // Null parts now resolve to the country's phone parts, so Apple TV 4K rows at German stores stay out of phone figures.
+    expect(countryScope("de", null, null)).toEqual({ stores: countryStoreNumbers("de"), parts: partNumbersOf("de") });
     expect(countryStoreNumbers("de")).toHaveLength(16);
     const parts = partNumbersFor("duo", [], [], "de");
     expect(countryScope("de", null, parts)).toEqual({ stores: countryStoreNumbers("de"), parts });

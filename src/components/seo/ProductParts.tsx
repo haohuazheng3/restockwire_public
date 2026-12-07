@@ -47,7 +47,8 @@ function Count({ n }: { n: number }) {
 }
 
 /** Model segmented control + storage and color chips. Links keep the place and the scroll position. */
-export function ProductNav({ facets, place, unit }: { facets: Facets; place: Place; unit: string }) {
+/** `labels` gives the two chip rows other headings for a product without storage and color (a display has a style and a finish). An empty row is not rendered. */
+export function ProductNav({ facets, place, unit, labels }: { facets: Facets; place: Place; unit: string; labels?: { storage: string; color: string } }) {
   const d = t().content.product;
   const lang = pageLocale().lang;
   // Facet labels come in English ("All", colour names); other languages relabel them.
@@ -74,8 +75,8 @@ export function ProductNav({ facets, place, unit }: { facets: Facets; place: Pla
           </Link>
         ))}
       </div>
-      {row(d.storage, facets.storages, "storage")}
-      {row(d.color, facets.colors, "color")}
+      {facets.storages.length > 0 && row(labels?.storage ?? d.storage, facets.storages, "storage")}
+      {facets.colors.length > 0 && row(labels?.color ?? d.color, facets.colors, "color")}
       <p className="text-xs text-ink-3">{d.numbersAre(unit)}</p>
     </nav>
   );

@@ -15,9 +15,10 @@
 import { unstable_cache } from "next/cache";
 import { sql } from "drizzle-orm";
 import { db, hasDatabase } from "../db";
-import { PART_INDEX, modelKeyFor, storesOf, type ModelKey, type Store } from "../apple/catalog";
+import { PART_INDEX, isGearKey, modelKeyFor, storesOf, type ModelKey, type Store } from "../apple/catalog";
 import { COUNTRIES, type CountryCode } from "../apple/countries";
 import { countryScope } from "../stock/queries";
+import { notGear } from "../stock/phoneOnly";
 import { recordError, errorMessage } from "../errors";
 import { STATS_DAYS } from "../stock/window";
 import { TRACKING_SINCE_INTL, TRACKING_SINCE_US } from "./siteFacts";
@@ -235,7 +236,9 @@ const cachedWeek = unstable_cache(
     for (const e of ev) {
       const item = PART_INDEX.get(e.part_number);
       if (!item) continue;
-      byModel[modelKeyFor(item.model)]++;
+      const model = modelKeyFor(item.model);
+      if (isGearKey(model)) continue; // the scope is phone parts; this narrows the type
+      byModel[model]++;
       byDay[(Number(e.dow) + 6) % 7]++;
       perStore.set(e.store_number, (perStore.get(e.store_number) ?? 0) + 1);
       if (item.model === "iPhone Duo") perPart.set(e.part_number, (perPart.get(e.part_number) ?? 0) + 1);
@@ -351,6 +354,7 @@ const cachedWindows = unstable_cache(
       select store_number, part_number, count(*)::int as n, max(at) as last
       from availability_events
       where kind = 'restock' and not first_seen and at > now() - make_interval(days => ${STATS_DAYS}) and store_number in (${list(stores)})
+        and ${notGear()}
       group by 1, 2`)).rows as { store_number: string; part_number: string; n: number; last: string | Date }[];
     const by = new Map<string, StoreWindow>(stores.map((s) => [s, { storeNumber: s, restocks: 0, duoRestocks: 0, lastAt: null }]));
     for (const r of rows) {
@@ -363,7 +367,7 @@ const cachedWindows = unstable_cache(
     }
     return [...by.values()];
   },
-  ["insight-windows-v1"],
+  ["insight-windows-v2"],
   { revalidate: 300 },
 );
 

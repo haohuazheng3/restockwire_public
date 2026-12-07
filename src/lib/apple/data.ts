@@ -41,6 +41,7 @@ import atCatalog from "../../../data/apple/at/catalog.json";
 import atStores from "../../../data/apple/at/stores.json";
 import beCatalog from "../../../data/apple/be/catalog.json";
 import beStores from "../../../data/apple/be/stores.json";
+import otherGear from "../../../data/apple/gear-intl.json";
 import type { CountryCode } from "./countries";
 import type { RawCatalogItem, RawIntlStore } from "./catalog-core";
 
@@ -55,3 +56,10 @@ export const RAW_INTL_CATALOG: Record<Exclude<CountryCode, "us">, RawCatalogItem
   ca: caCatalog, uk: ukCatalog, au: auCatalog, de: deCatalog, fr: frCatalog, it: itCatalog, es: esCatalog, jp: jpCatalog, kr: krCatalog,
   hk: hkCatalog, sg: sgCatalog, ae: aeCatalog, ch: chCatalog, nl: nlCatalog, se: seCatalog, tw: twCatalog, at: atCatalog, be: beCatalog,
 };
+
+/**
+ * What each other country sells besides phones (the GEAR products of catalog-core), copied off apple.com's buy
+ * pages on 2026-12-06. Apple TV 4K: all 18. Apple HomeView: Canada, the UK, Australia, Singapore. A single file,
+ * 1 or 7 rows a country; the US list lives in data/apple/gear.json.
+ */
+export const RAW_INTL_GEAR: Record<Exclude<CountryCode, "us">, RawCatalogItem[]> = otherGear;

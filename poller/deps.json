@@ -19,6 +19,8 @@
   "data/apple/es/stores.json",
   "data/apple/fr/catalog.json",
   "data/apple/fr/stores.json",
+  "data/apple/gear-intl.json",
+  "data/apple/gear.json",
   "data/apple/hk/catalog.json",
   "data/apple/hk/stores.json",
   "data/apple/it/catalog.json",
@@ -81,6 +83,7 @@
   "src/lib/stock/ingest.ts",
   "src/lib/stock/notOffered.ts",
   "src/lib/stock/notify.ts",
+  "src/lib/stock/phoneOnly.ts",
   "src/lib/stock/quietPhoneMail.ts",
   "src/lib/stock/sweep.ts"
 ]

@@ -11,6 +11,20 @@
 import { COUNTRIES, ALL_CODES, appleShopUrl, prefixOf, type CountryCode } from "./countries";
 
 export type ModelKey = "18-pro" | "18-pro-max" | "duo";
+/**
+ * Two products on the wire are not iPhones (added 2026-12-06): Apple HomeView and Apple TV 4K. They sit beside the
+ * phone lists, never inside them. `ModelKey`, `MODELS` and a country's catalogue (`catalogOf`, `partNumbersOf`, CATALOG,
+ * ALL_PART_NUMBERS) go on naming three iPhones, which leaves phone pages and phone figures untouched. A caller
+ * that wants the two as well asks for them explicitly: `ProductKey`, `ALL_MODELS`, `gearOf`, `gearPartsOf`.
+ * Lookups keyed by part or model cover everything: PART_INDEX / itemFor (so an alert can name any part),
+ * catalogFor(model) and partNumbersFor(model) (so a "homeview" rule resolves to part numbers).
+ *
+ * Items reuse the three catalogue fields. `storage` holds the first choice a buyer makes. For the HomeView: its style,
+ * "Tabletop" or "Wall-mounted" (Apple writes "Apple HomeView" and "Apple HomeView (Wall Mounted)"). For the
+ * Apple TV 4K: its single capacity, "128GB". Checked against apple.com and Apple's pickup answers, 2026-12-06.
+ */
+export type GearKey = "homeview" | "apple-tv-4k";
+export type ProductKey = ModelKey | GearKey;
 
 export interface CatalogItem {
   model: string; // "iPhone 18 Pro"
@@ -91,12 +105,34 @@ export const MODELS: { key: ModelKey; name: string; short: string; slug: string;
 ];
 export const DEFAULT_MODEL: ModelKey = "duo";
 
-export function modelKeyFor(modelName: string): ModelKey {
+/** HomeView before Apple TV 4K: the harder one to find leads (tabletop HomeViews were gone from every store at launch). */
+export const GEAR: { key: GearKey; name: string; short: string; slug: string; blurb: string }[] = [
+  { key: "homeview", name: "Apple HomeView", short: "HomeView", slug: "apple-homeview", blurb: "The home display" },
+  { key: "apple-tv-4k", name: "Apple TV 4K", short: "Apple TV 4K", slug: "apple-tv-4k", blurb: "4th generation" },
+];
+/** The three phones, then the two GEAR entries. */
+export const ALL_MODELS: { key: ProductKey; name: string; short: string; slug: string; blurb: string }[] = [...MODELS, ...GEAR];
+
+export function isGearKey(key: string): key is GearKey {
+  return GEAR.some((g) => g.key === key);
+}
+
+/** Catalogue name in, product key out: "iPhone 18 Pro Max" gives "18-pro-max", "Apple HomeView" gives "homeview". */
+export function modelKeyFor(modelName: string): ProductKey {
+  if (/homeview/i.test(modelName)) return "homeview";
+  if (/apple tv/i.test(modelName)) return "apple-tv-4k";
   if (/pro max/i.test(modelName)) return "18-pro-max";
   if (/duo/i.test(modelName)) return "duo";
   return "18-pro";
 }
 
+/** The same lookup limited to phones; a HomeView or Apple TV 4K name returns null. */
+export function phoneKeyFor(modelName: string): ModelKey | null {
+  const k = modelKeyFor(modelName);
+  return isGearKey(k) ? null : k;
+}
+
+/** Finds a phone by its key, for callers that list phones. productModelByKey also finds the GEAR entries. */
 export function modelByKey(key: string) {
   return MODELS.find((m) => m.key === key);
 }
@@ -105,7 +141,17 @@ export function modelBySlug(slug: string) {
   return MODELS.find((m) => m.slug === slug);
 }
 
-export const STORAGE_ORDER = ["256GB", "512GB", "1TB", "2TB"];
+/** Finds a phone or a GEAR entry by its key. */
+export function productModelByKey(key: string) {
+  return ALL_MODELS.find((m) => m.key === key);
+}
+
+export function productModelBySlug(slug: string) {
+  return ALL_MODELS.find((m) => m.slug === slug);
+}
+
+/** Sort order of the first option: storage sizes ascending, the two HomeView styles after them. */
+export const STORAGE_ORDER = ["128GB", "256GB", "512GB", "1TB", "2TB", "Tabletop", "Wall-mounted"];
 export const COLOR_META: Record<string, { hex: string; label: string }> = {
   "Night Sky": { hex: "#1f2430", label: "Night Sky" },
   Black: { hex: "#15151a", label: "Black" },
@@ -113,6 +159,9 @@ export const COLOR_META: Record<string, { hex: string; label: string }> = {
   "Star White": { hex: "#ece9e2", label: "Star White" },
   Glacier: { hex: "#b9d6e8", label: "Glacier" },
   Burgundy: { hex: "#5a1f2b", label: "Burgundy" },
+  "Space Gray": { hex: "#5d5e62", label: "Space Gray" },
+  Starlight: { hex: "#efe6d6", label: "Starlight" },
+  "Rose Pink": { hex: "#e9c4c0", label: "Rose Pink" },
 };
 
 /* ------------------------------------------------------------------ stores: pure helpers */
@@ -242,7 +291,13 @@ export function storesIndexPath(cc: CountryCode = "us"): string {
 }
 
 /** apple.com buy page for a model family (the 18 Pro Max is a display option under iphone-18-pro). */
-export function appleFamilyUrl(model: ModelKey, cc: CountryCode = "us"): string {
+export function appleFamilyUrl(model: ProductKey, cc: CountryCode = "us"): string {
+  // Buy pages on apple.com; the path is identical in each country's store (all opened 2026-12-06).
+  if (isGearKey(model)) {
+    const c = COUNTRIES[cc];
+    const store = cc === "us" || !c?.shopPath ? "" : `/${c.shopPath}`;
+    return `https://www.apple.com${store}/shop/${model === "homeview" ? "buy-home/apple-homeview" : "buy-tv/apple-tv-4k"}`;
+  }
   const family = model === "duo" ? "iphone-duo" : "iphone-18-pro";
   if (cc !== "us") return appleShopUrl(COUNTRIES[cc], family);
   return `https://www.apple.com/shop/buy-iphone/${family}`;
@@ -263,7 +318,7 @@ export function appleBuyIphoneUrl(cc: CountryCode = "us"): string {
  */
 export function appleBuyUrl(item: Pick<CatalogItem, "model" | "storage" | "color">, cc: CountryCode = "us"): string {
   const key = modelKeyFor(item.model);
-  if (cc !== "us") return appleFamilyUrl(key, cc);
+  if (cc !== "us" || isGearKey(key)) return appleFamilyUrl(key, cc);
   const display = key === "duo" ? "7.6" : key === "18-pro-max" ? "6.9" : "6.3";
   const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   return `${appleFamilyUrl(key)}/${display}-inch-display-${slug(item.storage)}-${slug(item.color)}-unlocked`;
@@ -327,34 +382,45 @@ const own = <T,>(rec: Partial<Record<CountryCode, T>>, cc: string): T | undefine
  * Every lookup that reads stores or catalogues, over the countries given (catalog.ts: all 19; catalog-us.ts:
  * the US). A country that is not given has no stores and no catalogue here.
  */
-export function createCatalog(storesBy: Partial<Record<CountryCode, Store[]>>, catalogsBy: Partial<Record<CountryCode, CatalogItem[]>>) {
+export function createCatalog(
+  storesBy: Partial<Record<CountryCode, Store[]>>,
+  catalogsBy: Partial<Record<CountryCode, CatalogItem[]>>,
+  /** GEAR items by country. Every country has the Apple TV 4K; five have the Apple HomeView. */
+  gearBy: Partial<Record<CountryCode, CatalogItem[]>> = {},
+) {
   const codes = ALL_CODES.filter((cc) => Object.hasOwn(storesBy, cc) || Object.hasOwn(catalogsBy, cc));
 
   /* ---------------- catalogue */
 
-  /** One country's catalogue: 40 configurations, prices in its currency. */
+  /** A country's 40 phone configurations with local prices. HomeView and Apple TV 4K are in gearOf. */
   function catalogOf(cc: CountryCode = "us"): CatalogItem[] {
     return own(catalogsBy, cc) ?? [];
   }
 
-  function catalogFor(model: ModelKey, cc: CountryCode = "us"): CatalogItem[] {
-    return catalogOf(cc).filter((c) => modelKeyFor(c.model) === model).sort(
+  /** A country's GEAR items: the Apple TV 4K, plus the Apple HomeView in the US, CA, UK, AU and SG. */
+  function gearOf(cc: CountryCode = "us"): CatalogItem[] {
+    return own(gearBy, cc) ?? [];
+  }
+
+  /** Configurations of one model in one country, read from the phone catalogue or from gearOf as the key requires. */
+  function catalogFor(model: ProductKey, cc: CountryCode = "us"): CatalogItem[] {
+    return (isGearKey(model) ? gearOf(cc) : catalogOf(cc)).filter((c) => modelKeyFor(c.model) === model).sort(
       (a, b) => STORAGE_ORDER.indexOf(a.storage) - STORAGE_ORDER.indexOf(b.storage) || a.color.localeCompare(b.color),
     );
   }
 
-  function storagesFor(model: ModelKey, cc: CountryCode = "us"): string[] {
+  function storagesFor(model: ProductKey, cc: CountryCode = "us"): string[] {
     return [...new Set(catalogFor(model, cc).map((c) => c.storage))].sort(
       (a, b) => STORAGE_ORDER.indexOf(a) - STORAGE_ORDER.indexOf(b),
     );
   }
 
-  function colorsFor(model: ModelKey, storage?: string, cc: CountryCode = "us"): string[] {
+  function colorsFor(model: ProductKey, storage?: string, cc: CountryCode = "us"): string[] {
     return [...new Set(catalogFor(model, cc).filter((c) => !storage || c.storage === storage).map((c) => c.color))];
   }
 
   /** Part numbers of one model (optionally narrowed by storage / colour) in one country's catalogue. */
-  function partNumbersFor(model: ModelKey, storages: string[] = [], colors: string[] = [], cc: CountryCode = "us"): string[] {
+  function partNumbersFor(model: ProductKey, storages: string[] = [], colors: string[] = [], cc: CountryCode = "us"): string[] {
     return catalogFor(model, cc)
       .filter((c) => (storages.length === 0 || storages.includes(c.storage)) && (colors.length === 0 || colors.includes(c.color)))
       .map((c) => c.partNumber);
@@ -367,15 +433,23 @@ export function createCatalog(storesBy: Partial<Record<CountryCode, Store[]>>, c
    */
   const PART_INDEX: Map<string, CatalogItem> = new Map();
   for (const cc of codes) for (const c of catalogOf(cc)) if (!PART_INDEX.has(c.partNumber)) PART_INDEX.set(c.partNumber, c);
+  // GEAR parts are appended behind the phones; US entries 1 to 40 keep their old positions.
+  for (const cc of codes) for (const c of gearOf(cc)) if (!PART_INDEX.has(c.partNumber)) PART_INDEX.set(c.partNumber, c);
 
   const PARTS_OF = new Map<CountryCode, string[]>(codes.map((cc) => [cc, catalogOf(cc).map((c) => c.partNumber)]));
-  /** One country's part numbers, catalogue order. */
+  /** A country's phone part numbers in catalogue order, without GEAR parts. */
   function partNumbersOf(cc: CountryCode = "us"): string[] {
     return PARTS_OF.get(cc) ?? [];
   }
 
+  const GEAR_PARTS_OF = new Map<CountryCode, string[]>(codes.map((cc) => [cc, gearOf(cc).map((c) => c.partNumber)]));
+  /** A country's GEAR part numbers: seven with the HomeView on sale there, one without. */
+  function gearPartsOf(cc: CountryCode = "us"): string[] {
+    return GEAR_PARTS_OF.get(cc) ?? [];
+  }
+
   const ITEM = new Map<string, CatalogItem>();
-  for (const cc of codes) for (const c of catalogOf(cc)) ITEM.set(`${cc}|${c.partNumber}`, c);
+  for (const cc of codes) for (const c of [...catalogOf(cc), ...gearOf(cc)]) ITEM.set(`${cc}|${c.partNumber}`, c);
   /** A part's list price in one country's currency, or undefined when that country does not sell it. */
   function priceFor(partNumber: string, cc: CountryCode = "us"): number | undefined {
     return ITEM.get(`${cc}|${partNumber}`)?.price;
@@ -401,6 +475,16 @@ export function createCatalog(storesBy: Partial<Record<CountryCode, Store[]>>, c
   }
   function hasOwnPartNumbers(cc: CountryCode): boolean {
     return !SHARED.has(cc);
+  }
+  /** The GEAR counterpart. Countries can share a part: six sell the Apple TV 4K as MLFF4FD/A, two sell a HomeView as MDV64ZP/A. */
+  const SHARED_GEAR = new Set<CountryCode>();
+  {
+    const owners = new Map<string, Set<CountryCode>>();
+    for (const cc of codes) for (const p of gearPartsOf(cc)) owners.set(p, (owners.get(p) ?? new Set()).add(cc));
+    for (const set of owners.values()) if (set.size > 1) for (const cc of set) SHARED_GEAR.add(cc);
+  }
+  function hasOwnGearParts(cc: CountryCode): boolean {
+    return !SHARED_GEAR.has(cc);
   }
 
   /* ---------------- stores */
@@ -428,7 +512,7 @@ export function createCatalog(storesBy: Partial<Record<CountryCode, Store[]>>, c
   }
 
   /** Part numbers a store's country uses for a model (narrowed by storage / colour); [] for an unknown store. */
-  function partNumbersForStore(storeNumber: string, model: ModelKey, storages: string[] = [], colors: string[] = []): string[] {
+  function partNumbersForStore(storeNumber: string, model: ProductKey, storages: string[] = [], colors: string[] = []): string[] {
     const cc = countryOfStore(storeNumber);
     return cc ? partNumbersFor(model, storages, colors, cc) : [];
   }
@@ -568,7 +652,7 @@ export function createCatalog(storesBy: Partial<Record<CountryCode, Store[]>>, c
   }
 
   return {
-    catalogOf, catalogFor, storagesFor, colorsFor, partNumbersFor, PART_INDEX, partNumbersOf, priceFor, itemFor, hasOwnPartNumbers,
+    catalogOf, gearOf, catalogFor, storagesFor, colorsFor, partNumbersFor, PART_INDEX, partNumbersOf, gearPartsOf, priceFor, itemFor, hasOwnPartNumbers, hasOwnGearParts,
     storesOf, ALL_STORES, STORE_INDEX, countryOfStore, storeInCountry, partNumbersForStore, storeByNumber,
     statesWithStores, storesNear, citiesWithStores, cityBySlug,
     statePath, hasStatePage, isOneStoreState, cityPath, isOneStoreCity, placeTarget,

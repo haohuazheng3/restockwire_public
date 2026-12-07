@@ -1,10 +1,11 @@
-import { MODELS, STORES, citySlug, citiesWithStores, stateSlug, statesWithStores, storePath, statePath, hasStatePage, storesOf, placeTarget } from "@/lib/apple/catalog";
+import { MODELS, STORES, catalogFor, citySlug, citiesWithStores, stateSlug, statesWithStores, storePath, statePath, hasStatePage, storesOf, placeTarget } from "@/lib/apple/catalog";
 import { countryFromPrefix, type CountryCode } from "@/lib/apple/countries";
 import { nativeLocale, pathInLocale } from "@/lib/i18n/locales";
 import { productBySlug, productFor, productPath, resolvePlace } from "./products";
 import { treeOf } from "./tree";
 import { blogRouteCheck } from "@/lib/blog/routes";
 import { restockPlaceTarget } from "@/lib/content/restockPlaces";
+import { GEAR_COUNTRY_QUESTION_SLUGS, GEAR_QUESTION_SLUGS, gearQuestion } from "@/content/gear-questions";
 
 /**
  * First path segments that are not another country: the app's own top-level routes, metadata routes without an
@@ -18,6 +19,8 @@ export const TOP_LEVEL: ReadonlySet<string> = new Set([
   "when-does-iphone-duo-restock", "how-fast-does-iphone-duo-sell-out", "iphone-duo-restock-alerts", "iphone-duo-in-stock-near-me", "how-to-buy-an-iphone-duo-in-store", "iphone-duo-most-restocked-stores", "apple-store-pickup-explained", "iphone-duo-restock-checkout-guide",
   // The phrasing pages (docs/research.md §8.3 C): the words people type when they do not know a tracker exists.
   "is-iphone-duo-back-in-stock", "iphone-duo-availability-checker", "where-to-buy-iphone-duo-today",
+  // Apple HomeView and Apple TV 4K answer pages (2026-12-07), slugs from content/gear-questions.ts.
+  ...GEAR_QUESTION_SLUGS,
   // RestockWire's own page families (2026-11-07; components/pages/insight): status, reports, ranking, comparisons, guides.
   "apple-pickup-status", "restock-reports", "fastest-selling-apple-stores", "compare-apple-stores",
   "restock-alerts-on-apple-watch", "restock-alerts-in-focus-mode", "restock-alerts-on-android",
@@ -62,7 +65,7 @@ export function publicRouteCheck(pathname: string, search = ""): { notFound: tru
   if (parts[0] && /^[a-z]{2}-[a-z]{2}$/.test(parts[0])) {
     const loc = nativeLocale(parts[0]);
     if (!loc) return { notFound: true };
-    const r = countryRouteCheck(loc.cc, parts.slice(1), search);
+    const r = countryRouteCheck(loc.cc, parts.slice(1), search, true);
     return r && "redirect" in r ? { redirect: pathInLocale(r.redirect, loc) } : r;
   }
   // Two letters first: another country's tree (/ca, /uk/apple-stores/…). No top-level route of the site has two letters.
@@ -136,9 +139,14 @@ export function publicRouteCheck(pathname: string, search = ""): { notFound: tru
  * restock log and map. Anything else under the prefix is a 404; a place URL that is not its place's page 308s
  * to the one that is (Glasgow's region → its city, Austria's store index → its only store, Tokyo → Tokyo city…).
  */
-function countryRouteCheck(cc: CountryCode, rest: string[], search: string): { notFound: true } | { redirect: string } | null {
+function countryRouteCheck(cc: CountryCode, rest: string[], search: string, native = false): { notFound: true } | { redirect: string } | null {
   if (rest.length === 0) return null;
   const [head, ...tail] = rest;
+  // /{cc}/when-does-apple-tv-4k-restock and its HomeView twin: served on the English tree, and only where Apple sells the product.
+  if (GEAR_COUNTRY_QUESTION_SLUGS.includes(head)) {
+    const q = gearQuestion(head);
+    return tail.length === 0 && !native && q && catalogFor(q.key, cc).length > 0 ? null : { notFound: true };
+  }
   if (head === "apple-stores") {
     if (tail.length <= 2) {
       const t = placeTarget(cc, tail[0], tail[1]);

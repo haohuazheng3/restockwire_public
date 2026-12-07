@@ -14,7 +14,7 @@ import { unstable_cache } from "next/cache";
 import { STATS_DAYS } from "@/lib/stock/window";
 import { sql } from "drizzle-orm";
 import { db, hasDatabase } from "../db";
-import { countryOfStore, partNumbersFor, storeByNumber, storeTimeZone, type ModelKey } from "../apple/catalog";
+import { countryOfStore, partNumbersFor, storeByNumber, storeTimeZone, type ProductKey } from "../apple/catalog";
 import type { CountryCode } from "../apple/countries";
 import { countryScope } from "../stock/queries";
 import { recordError, errorMessage } from "../errors";
@@ -33,7 +33,7 @@ export const LEADERBOARD_SIZE = 10;
  * What a module is counted over: a country (default the US, or the stores' country), optionally a place (store
  * list) and a model or exact part numbers. No stores = the whole country.
  */
-export interface WireScope { storeNumbers?: string[] | null; country?: CountryCode; model?: ModelKey; parts?: string[] | null }
+export interface WireScope { storeNumbers?: string[] | null; country?: CountryCode; model?: ProductKey; parts?: string[] | null }
 
 /** Pure: the cache arguments of a scope (sorted lists, so the same place always hits the same entry); null when the scope is empty. */
 export function resolveScope(o: WireScope): { cc: CountryCode; stores: string[] | null; parts: string[] | null } | null {

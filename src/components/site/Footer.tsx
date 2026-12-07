@@ -9,6 +9,8 @@ import { cityPages, regionPages, storeRefs } from "@/lib/seo/countryLinks";
 import { cityLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
 import { comparePairs, hasRankingPage } from "@/lib/content/insight";
 import { EN_US } from "@/lib/i18n/locales";
+import { GEAR } from "@/lib/apple/catalog-core";
+import { gearQuestionsOf } from "@/content/gear-questions";
 
 /** English pages keep the US-wide footer; a native version gets its own country's links in its language. */
 export function Footer({ loc }: { loc: Locale }) {
@@ -82,6 +84,15 @@ export function Footer({ loc }: { loc: Locale }) {
             <li><Link href="/where-to-buy-iphone-duo-today" className="hover:text-ink">Where to buy it today</Link></li>
           </ul>
         </div>
+        {GEAR.map((g) => (
+          <div key={g.key} className="hairline mt-6 pt-5 text-sm">
+            <div className="eyebrow mb-3">Asked about the {g.name}</div>
+            <ul className="flex flex-wrap gap-x-4 gap-y-2 text-ink-2">
+              <li><Link href={`/in-stock/${g.slug}`} className="hover:text-ink">{g.name}: live stock</Link></li>
+              {gearQuestionsOf(g.key).map((q) => <li key={q.slug}><Link href={`/${q.slug}`} className="hover:text-ink">{q.label}</Link></li>)}
+            </ul>
+          </div>
+        ))}
         <OwnLinks loc={EN_US} />
         <div className="hairline mt-6 pt-5 text-sm">
           <div className="eyebrow mb-3">Other countries</div>

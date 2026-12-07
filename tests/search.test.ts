@@ -9,7 +9,11 @@ describe("site search", () => {
     expect(index.filter((e) => e.k === "store")).toHaveLength(269);
     expect(index.filter((e) => e.k === "state").length).toBeGreaterThan(40);
     expect(index.filter((e) => e.k === "city").length).toBeGreaterThan(200);
-    expect(index.filter((e) => e.k === "model")).toHaveLength(9 + 62); // 3 models × stock/restocks/map + every storage, color and configuration
+    // per phone: stock, restocks and map entries plus each storage, color and configuration. Per GEAR product: one
+    // stock entry; the HomeView adds two style and six finish entries.
+    expect(index.filter((e) => e.k === "model")).toHaveLength(9 + 62 + 2 + 8);
+    expect(top("homeview").h).toBe("/stock/apple-homeview");
+    expect(top("apple tv").h).toBe("/stock/apple-tv-4k");
     expect(new Set(index.map((e) => `${e.k}:${e.h}`)).size).toBe(index.length);
   });
   it("a state name or code goes to the state page before its cities and stores", () => {

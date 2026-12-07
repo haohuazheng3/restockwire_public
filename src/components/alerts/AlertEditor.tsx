@@ -7,7 +7,7 @@
 import { useApiError } from "@/components/i18n/useApiError";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { MODELS, STORE_INDEX, type ModelKey } from "@/lib/apple/catalog-us";
+import { MODELS, STORE_INDEX, type ProductKey } from "@/lib/apple/catalog-us";
 import { PAID_PLANS, PLANS, SPEED, type PaidPlanKey } from "@/lib/plans";
 import { alertSetOf, phoneKey, togglePhone, toggleStore, type AlertSet, type Phone } from "@/lib/alertSet";
 import { fetchMe, forgetMe } from "@/lib/me";
@@ -239,7 +239,7 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
     : live.state === "saved" ? <span className="text-ok">{d.saved}</span> : live.state === "error" ? <span className="text-bad">{d.notSaved}</span> : null;
   const onCount = plan ? Math.min(count, plan.limit) : 0;
   const fit = fitPlan(count);
-  const startModel = (start.model ?? set.phones[0]?.model) as ModelKey | undefined;
+  const startModel = (start.model ?? set.phones[0]?.model) as ProductKey | undefined;
   const storeRoom = Math.max(0, Math.floor(max / Math.max(1, set.phones.length)) - set.stores.length);
   const names = useMemo(() => new Map([...(catalog.stores ?? []), ...(known ?? [])].map((x) => [x.storeNumber, x.label ?? storeLabel(x, lang)])), [catalog.stores, known, lang]);
   const summaryLine = useMemo(() => fill(d.sum, { phones: plural(lang, set.phones.length, d.phones), stores: plural(lang, set.stores.length, d.stores), alerts: plural(lang, count, d.alerts) }), [set, count, d, lang]);

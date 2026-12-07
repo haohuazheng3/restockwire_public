@@ -1,9 +1,11 @@
 import { signalGuides, SIGNAL_HUB, SIGNAL_REVIEWED } from "@/content/signals/guides";
 import type { MetadataRoute } from "next";
-import { MODELS, STORES, statesWithStores, citiesWithStores, storePath, cityPath, hasStatePage, storesOf, placeTarget, mapPath, restocksPath } from "@/lib/apple/catalog";
+import { ALL_MODELS, MODELS, STORES, catalogFor, isGearKey, statesWithStores, citiesWithStores, storePath, cityPath, hasStatePage, storesOf, placeTarget, mapPath, restocksPath } from "@/lib/apple/catalog";
 import { INTL_CODES, prefixOf, type CountryCode } from "@/lib/apple/countries";
 import { latestEventPerStore } from "@/lib/stock/queries";
 import { PRODUCTS, US, productPath } from "@/lib/seo/products";
+import { treeOf } from "@/lib/seo/tree";
+import { GEAR_COUNTRY_QUESTION_SLUGS, GEAR_QUESTIONS, GEAR_QUESTION_SLUGS } from "@/content/gear-questions";
 import { NATIVE_LOCALES, pathInLocale } from "@/lib/i18n/locales";
 import { blogSitemapEntries } from "@/lib/blog/sitemap";
 import { GUIDE_SLUGS, comparePairs, hasRankingPage, reportWeeks } from "@/lib/content/insight";
@@ -19,7 +21,7 @@ type Entry = MetadataRoute.Sitemap[number];
  * store), every region and city page that is its place's page (placeTarget), every store, the three model
  * pages, the restock log and the map. Nothing that redirects or is noindex.
  */
-export function countryEntries(cc: Exclude<CountryCode, "us">, base: string, now: Date, latestOf: (storeNumbers: string[]) => Date): Entry[] {
+export function countryEntries(cc: Exclude<CountryCode, "us">, base: string, now: Date, latestOf: (storeNumbers: string[]) => Date, english = true): Entry[] {
   const p = prefixOf(cc);
   const stores = storesOf(cc);
   const out: Entry[] = [{ url: `${base}${p}`, lastModified: latestOf(stores.map((s) => s.storeNumber)), changeFrequency: "hourly", priority: 0.9 }];
@@ -34,10 +36,18 @@ export function countryEntries(cc: Exclude<CountryCode, "us">, base: string, now
   }
   for (const s of stores) out.push({ url: `${base}${storePath(s)}`, lastModified: latestOf([s.storeNumber]), changeFrequency: "hourly", priority: 0.8 });
   for (const m of MODELS) out.push({ url: `${base}${p}/in-stock/${m.slug}`, lastModified: now, changeFrequency: "always", priority: 0.75 });
+  // Then whichever of the two other products the country sells: the Apple TV 4K always, the Apple HomeView in four.
+  const t = treeOf(cc);
+  for (const pr of t.products.filter((x) => x.kind === "model" && isGearKey(x.model))) out.push({ url: `${base}${productPath(pr, t.root)}`, lastModified: now, changeFrequency: "always", priority: 0.7 });
   out.push({ url: `${base}${restocksPath(cc)}`, lastModified: now, changeFrequency: "hourly", priority: 0.5 });
   out.push({ url: `${base}${mapPath(cc)}`, lastModified: now, changeFrequency: "hourly", priority: 0.5 });
   // The country's restock-times question page (the SEO plan §13): its numbers change with every restock.
   out.push({ url: `${base}${p}/when-does-iphone-duo-restock`, lastModified: latestOf(stores.map((s) => s.storeNumber)), changeFrequency: "hourly", priority: 0.7 });
+  // The restock-hours answer page of each of those products (content/gear-questions.ts). It exists on the English
+  // tree alone, so a native-language tree of the same country leaves it out.
+  for (const q of !english ? [] : GEAR_QUESTIONS.filter((x) => GEAR_COUNTRY_QUESTION_SLUGS.includes(x.slug) && catalogFor(x.key, cc).length > 0)) {
+    out.push({ url: `${base}${p}/${q.slug}`, lastModified: now, changeFrequency: "hourly", priority: 0.65 });
+  }
   return out;
 }
 
@@ -64,13 +74,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const statics = ["", "/how-restock-alerts-work", "/pricing", "/phone-alerts", "/live-map", "/restock-log", "/about", "/contact", "/privacy", "/terms", "/refunds", "/apple-stores"].map((p) => ({ url: `${base}${p}`, lastModified: now, changeFrequency: "weekly" as const, priority: p === "" ? 1 : 0.6 }));
   const signalPages: MetadataRoute.Sitemap = [SIGNAL_HUB, ...signalGuides.map((g) => `/${g.slug}`)].map((path) => ({ url: `${base}${path}`, lastModified: new Date(SIGNAL_REVIEWED), changeFrequency: "weekly", priority: 0.7 }));
   const questions = QUESTION_PAGES.map((p) => ({ url: `${base}${p}`, lastModified: now, changeFrequency: "hourly" as const, priority: 0.8 }));
+  // The Apple HomeView and Apple TV 4K answer pages, all drawn by components/pages/GearQuestionPage.tsx.
+  const gearQuestions = GEAR_QUESTION_SLUGS.map((slug) => ({ url: `${base}/${slug}`, lastModified: now, changeFrequency: "hourly" as const, priority: 0.75 }));
   // "When does the iPhone Duo restock in {state / city}?" (docs/research.md §8.3 B): one page per US state with a page of
   // its own and per two-plus-store city, under the national restock-times page; its numbers change with every restock.
   const restockPlaces = [
     ...statesWithStores().filter((s) => hasStatePage(s.name)).map((s) => ({ url: `${base}/when-does-iphone-duo-restock/${s.slug}`, lastModified: latestOf(STORES.filter((x) => x.state === s.name).map((x) => x.storeNumber)), changeFrequency: "hourly" as const, priority: 0.75 })),
     ...citiesWithStores().filter((c) => c.stores.length > 1).map((c) => ({ url: `${base}/when-does-iphone-duo-restock/${c.stateSlug}/${c.slug}`, lastModified: latestOf(c.stores.map((x) => x.storeNumber)), changeFrequency: "hourly" as const, priority: 0.75 })),
   ];
-  const models = MODELS.map((m) => ({ url: `${base}/in-stock/${m.slug}`, lastModified: now, changeFrequency: "always" as const, priority: 0.8 }));
+  // Phones first, the two other products after them.
+  const models = ALL_MODELS.map((m) => ({ url: `${base}/in-stock/${m.slug}`, lastModified: now, changeFrequency: "always" as const, priority: 0.8 }));
   const states = statesWithStores().filter((s) => hasStatePage(s.name)).map((s) => ({ url: `${base}/apple-stores/${s.slug}`, lastModified: latestOf(STORES.filter((x) => x.state === s.name).map((x) => x.storeNumber)), changeFrequency: "hourly" as const, priority: 0.9 }));
   const cities = citiesWithStores().filter((c) => c.stores.length > 1).map((c) => ({ url: `${base}${cityPath(c.state, c.name)}`, lastModified: latestOf(c.stores.map((x) => x.storeNumber)), changeFrequency: "hourly" as const, priority: 0.85 }));
   const stores = STORES.map((s) => ({ url: `${base}${storePath(s)}`, lastModified: latestOf([s.storeNumber]), changeFrequency: "hourly" as const, priority: 0.8 }));
@@ -79,7 +92,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const products: MetadataRoute.Sitemap = PRODUCTS.filter((p) => p.kind === "storage" || p.kind === "color").map((p) => ({ url: `${base}${productPath(p, US)}`, lastModified: now, changeFrequency: "hourly" as const, priority: 0.5 }));
   const countries = INTL_CODES.flatMap((cc) => countryEntries(cc, base, now, latestOf));
   // Each country's pages in its own languages (docs/i18n.md §6): the same set under /{lang}-{cc}.
-  const natives = NATIVE_LOCALES.flatMap((loc) => countryEntries(loc.cc as Exclude<CountryCode, "us">, base, now, latestOf).map((e) => ({ ...e, url: `${base}${pathInLocale(e.url.slice(base.length), loc)}` })));
+  const natives = NATIVE_LOCALES.flatMap((loc) => countryEntries(loc.cc as Exclude<CountryCode, "us">, base, now, latestOf, false).map((e) => ({ ...e, url: `${base}${pathInLocale(e.url.slice(base.length), loc)}` })));
   // The blog (lib/blog/sitemap.ts): /blog from its first post, categories with a post, every post; nothing while it is empty.
   const blog = blogSitemapEntries(base);
   // RestockWire's own families (components/pages/insight): every country, English tree and native versions alike.
@@ -103,5 +116,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...INTL_CODES.flatMap((cc) => ownFor(cc, prefixOf(cc))),
     ...NATIVE_LOCALES.flatMap((loc) => [...ownFor(loc.cc, `/${loc.id}`), ...guides.map((g) => ({ url: `${base}/${loc.id}/${g}`, lastModified: now, changeFrequency: "monthly" as const, priority: 0.6 }))]),
   ];
-  return [{ url: `${base}/stock-check-timing`, lastModified: new Date("2026-11-07T22:30:00Z"), changeFrequency: "monthly" as const, priority: 0.7 }, ...signalPages, ...statics, ...questions, ...restockPlaces, ...models, ...states, ...cities, ...stores, ...products, ...blog, ...countries, ...natives, ...own];
+  return [{ url: `${base}/stock-check-timing`, lastModified: new Date("2026-11-07T22:30:00Z"), changeFrequency: "monthly" as const, priority: 0.7 }, ...signalPages, ...statics, ...questions, ...gearQuestions, ...restockPlaces, ...models, ...states, ...cities, ...stores, ...products, ...blog, ...countries, ...natives, ...own];
 }
