@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { ClerkAPIResponseError } from "@clerk/shared/error";
 import { CDICTS } from "@/lib/i18n/cdict/all";
-import { clerkCode, clerkMessage, clerkSentence, isUnknownAddress } from "@/lib/clerkError";
+import { clerkCode, clerkMessage, clerkSentence, isAlreadyVerified, isUnknownAddress } from "@/lib/clerkError";
 
 const fromClerk = (code: string, message: string, long?: string) =>
   new ClerkAPIResponseError(message, { data: [{ code, message, long_message: long ?? message }], status: 422 });
@@ -69,5 +69,18 @@ describe("EmailSignIn", () => {
 
   it("sends the cause with both signin_error events", () => {
     expect(src.match(/track\("signin_error", \{ stage: "(send|verify)", code: clerkCode\(e\) \?\? "other"/g)).toHaveLength(2);
+  });
+});
+
+describe("a code already used", () => {
+  const src = readFileSync("src/components/alerts/EmailSignIn.tsx", "utf8");
+  it("is told apart from other causes", () => {
+    expect(isAlreadyVerified({ errors: [{ code: "verification_already_verified" }] })).toBe(true);
+    expect(isAlreadyVerified({ errors: [{ code: "form_code_incorrect" }] })).toBe(false);
+    expect(isAlreadyVerified(undefined)).toBe(false);
+  });
+  it("lets sign-in and sign-up go on to the status check", () => {
+    expect(src.match(/if \(r\.error && !isAlreadyVerified\(r\.error\)\) throw r\.error;/g)).toHaveLength(2);
+    expect(src).toMatch(/missing: mode === "signup" \? signUp\.missingFields/);
   });
 });

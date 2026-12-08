@@ -14,7 +14,7 @@ import { Rich } from "@/components/i18n/Rich";
 import { fill } from "@/lib/i18n/format";
 import { clearPendingSignIn, readPendingSignIn, savePendingSignIn, type PendingSignIn } from "@/lib/signInResume";
 import { lastAlertHref } from "@/lib/alertLightbox";
-import { clerkCode, clerkMessage, isUnknownAddress } from "@/lib/clerkError";
+import { clerkCode, clerkMessage, isAlreadyVerified, isUnknownAddress } from "@/lib/clerkError";
 
 /**
  * Codes this page has requested, per address: each new one cancels the one before. It lives outside the component
@@ -106,13 +106,14 @@ export function EmailSignIn({ onSignedIn, onVerifying, cta, carry }: {
     try {
       if (mode === "signin") {
         const r = await signIn.emailCode.verifyCode({ code: c });
-        if (r.error) throw r.error;
+        // A code already used means the attempt is past it: read its status instead of failing on every press.
+        if (r.error && !isAlreadyVerified(r.error)) throw r.error;
         if (signIn.status !== "complete") throw new Error(fill(d.incomplete, { status: `${signIn.status}` }));
         const f = await signIn.finalize();
         if (f.error) throw f.error;
       } else {
         const r = await signUp.verifications.verifyEmailCode({ code: c });
-        if (r.error) throw r.error;
+        if (r.error && !isAlreadyVerified(r.error)) throw r.error;
         if (signUp.status !== "complete") throw new Error(fill(d.incomplete, { status: `${signUp.status}` }));
         const f = await signUp.finalize();
         if (f.error) throw f.error;
@@ -124,7 +125,9 @@ export function EmailSignIn({ onSignedIn, onVerifying, cta, carry }: {
     } catch (e) {
       // The error and the number of codes behind it: otherwise a sign-in that never finishes reads the same
       // whether the code was wrong, stale, or one request too many.
-      track("signin_error", { stage: "verify", code: clerkCode(e) ?? "other", mode, sent });
+      // Plus the attempt's status and what Clerk still asks for: a verified sign-up that never completes says why.
+      track("signin_error", { stage: "verify", code: clerkCode(e) ?? "other", mode, sent,
+        status: `${mode === "signin" ? signIn.status : signUp.status}`, missing: mode === "signup" ? signUp.missingFields.join(",") : "" });
       setError(clerkMessage(e, d.clerk, lang === "en", d.failed));
     }
     finally { setBusy(false); }

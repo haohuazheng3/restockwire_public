@@ -38,3 +38,12 @@ export function isUnknownAddress(e: unknown): boolean {
   if (clerkCode(e) === "form_identifier_not_found") return true;
   return /not found|couldn't find|no account/i.test([clerkSentence(e), err?.longMessage, err?.message].filter(Boolean).join(" "));
 }
+
+/**
+ * "verification_already_verified": the code went through on an earlier press. Repeating the answer helps nobody, so
+ * the form moves on to the attempt's status (PickupChecker FlowGlance 2026-12-08: a sign-up stuck on this answer until
+ * Clerk said too_many_requests, and the visitor left with no account; same form here).
+ */
+export function isAlreadyVerified(e: unknown): boolean {
+  return clerkCode(e) === "verification_already_verified";
+}
