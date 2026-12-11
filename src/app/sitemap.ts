@@ -1,10 +1,11 @@
 import { signalGuides, SIGNAL_HUB, SIGNAL_REVIEWED } from "@/content/signals/guides";
 import type { MetadataRoute } from "next";
-import { ALL_MODELS, MODELS, STORES, catalogFor, isGearKey, statesWithStores, citiesWithStores, storePath, cityPath, hasStatePage, storesOf, placeTarget, mapPath, restocksPath } from "@/lib/apple/catalog";
+import { MODELS, STORES, catalogFor, isGearKey, statesWithStores, citiesWithStores, storePath, cityPath, hasStatePage, storesOf, placeTarget, mapPath, restocksPath } from "@/lib/apple/catalog";
 import { INTL_CODES, prefixOf, type CountryCode } from "@/lib/apple/countries";
 import { latestEventPerStore } from "@/lib/stock/queries";
 import { PRODUCTS, US, productPath } from "@/lib/seo/products";
 import { treeOf } from "@/lib/seo/tree";
+import { OFFERED_MODELS } from "@/lib/apple/offered";
 import { GEAR_COUNTRY_QUESTION_SLUGS, GEAR_QUESTIONS, GEAR_QUESTION_SLUGS } from "@/content/gear-questions";
 import { NATIVE_LOCALES, pathInLocale } from "@/lib/i18n/locales";
 import { blogSitemapEntries } from "@/lib/blog/sitemap";
@@ -36,7 +37,7 @@ export function countryEntries(cc: Exclude<CountryCode, "us">, base: string, now
   }
   for (const s of stores) out.push({ url: `${base}${storePath(s)}`, lastModified: latestOf([s.storeNumber]), changeFrequency: "hourly", priority: 0.8 });
   for (const m of MODELS) out.push({ url: `${base}${p}/in-stock/${m.slug}`, lastModified: now, changeFrequency: "always", priority: 0.75 });
-  // Then whichever of the two other products the country sells: the Apple TV 4K always, the Apple HomeView in four.
+  // Then the model page of any other product the site carries and the country sells (lib/apple/offered.ts): none now.
   const t = treeOf(cc);
   for (const pr of t.products.filter((x) => x.kind === "model" && isGearKey(x.model))) out.push({ url: `${base}${productPath(pr, t.root)}`, lastModified: now, changeFrequency: "always", priority: 0.7 });
   out.push({ url: `${base}${restocksPath(cc)}`, lastModified: now, changeFrequency: "hourly", priority: 0.5 });
@@ -74,7 +75,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const statics = ["", "/how-restock-alerts-work", "/pricing", "/phone-alerts", "/live-map", "/restock-log", "/about", "/contact", "/privacy", "/terms", "/refunds", "/apple-stores"].map((p) => ({ url: `${base}${p}`, lastModified: now, changeFrequency: "weekly" as const, priority: p === "" ? 1 : 0.6 }));
   const signalPages: MetadataRoute.Sitemap = [SIGNAL_HUB, ...signalGuides.map((g) => `/${g.slug}`)].map((path) => ({ url: `${base}${path}`, lastModified: new Date(SIGNAL_REVIEWED), changeFrequency: "weekly", priority: 0.7 }));
   const questions = QUESTION_PAGES.map((p) => ({ url: `${base}${p}`, lastModified: now, changeFrequency: "hourly" as const, priority: 0.8 }));
-  // The Apple HomeView and Apple TV 4K answer pages, all drawn by components/pages/GearQuestionPage.tsx.
+  // Answer pages of the other products the site carries (content/gear-questions.ts): an empty list now.
   const gearQuestions = GEAR_QUESTION_SLUGS.map((slug) => ({ url: `${base}/${slug}`, lastModified: now, changeFrequency: "hourly" as const, priority: 0.75 }));
   // "When does the iPhone Duo restock in {state / city}?" (docs/research.md §8.3 B): one page per US state with a page of
   // its own and per two-plus-store city, under the national restock-times page; its numbers change with every restock.
@@ -83,7 +84,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...citiesWithStores().filter((c) => c.stores.length > 1).map((c) => ({ url: `${base}/when-does-iphone-duo-restock/${c.stateSlug}/${c.slug}`, lastModified: latestOf(c.stores.map((x) => x.storeNumber)), changeFrequency: "hourly" as const, priority: 0.75 })),
   ];
   // Phones first, the two other products after them.
-  const models = ALL_MODELS.map((m) => ({ url: `${base}/in-stock/${m.slug}`, lastModified: now, changeFrequency: "always" as const, priority: 0.8 }));
+  const models = OFFERED_MODELS.map((m) => ({ url: `${base}/in-stock/${m.slug}`, lastModified: now, changeFrequency: "always" as const, priority: 0.8 }));
   const states = statesWithStores().filter((s) => hasStatePage(s.name)).map((s) => ({ url: `${base}/apple-stores/${s.slug}`, lastModified: latestOf(STORES.filter((x) => x.state === s.name).map((x) => x.storeNumber)), changeFrequency: "hourly" as const, priority: 0.9 }));
   const cities = citiesWithStores().filter((c) => c.stores.length > 1).map((c) => ({ url: `${base}${cityPath(c.state, c.name)}`, lastModified: latestOf(c.stores.map((x) => x.storeNumber)), changeFrequency: "hourly" as const, priority: 0.85 }));
   const stores = STORES.map((s) => ({ url: `${base}${storePath(s)}`, lastModified: latestOf([s.storeNumber]), changeFrequency: "hourly" as const, priority: 0.8 }));

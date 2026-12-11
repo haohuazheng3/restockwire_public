@@ -1,5 +1,6 @@
 /** Where an alert setup starts: from an "Alert me" link's query (?model ?storage ?color ?store ?state ?city). */
-import { ALL_MODELS, DEFAULT_MODEL, slugify, stateCodeOf, type ProductKey, type Store } from "./apple/catalog-us";
+import { DEFAULT_MODEL, slugify, stateCodeOf, type ProductKey, type Store } from "./apple/catalog-us";
+import { OFFERED_MODELS } from "./apple/offered";
 import { wizardStartFrom } from "./wizardStart";
 
 export interface AlertStart { model?: ProductKey; storage?: string; color?: string; store?: string; state?: string; city?: string }
@@ -18,7 +19,7 @@ type PoolStore = Pick<Store, "storeNumber" | "name" | "city" | "state"> & { slug
  */
 export function startFromPool(get: (k: string) => string | null | undefined, stores: PoolStore[], configs: Partial<Record<ProductKey, { storage: string; color: string }[]>>): AlertStart {
   const m = get("model");
-  const requested = Boolean(m && ALL_MODELS.some((x) => x.key === m));
+  const requested = Boolean(m && OFFERED_MODELS.some((x) => x.key === m));
   const model = (requested ? m : DEFAULT_MODEL) as ProductKey;
   const list = configs[model] ?? [];
   const st = get("storage");

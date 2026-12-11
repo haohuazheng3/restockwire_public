@@ -8,7 +8,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type * as maplibregl from "maplibre-gl";
-import { MODELS, GEAR, ALL_MODELS, PART_INDEX, modelKeyFor, isGearKey, storagesFor, colorsFor, STORAGE_ORDER, COLOR_META, type ModelKey, type ProductKey } from "@/lib/apple/catalog-us";
+import { MODELS, ALL_MODELS, PART_INDEX, modelKeyFor, isGearKey, storagesFor, colorsFor, STORAGE_ORDER, COLOR_META, type ModelKey, type ProductKey } from "@/lib/apple/catalog-us";
+import { OFFERED_GEAR } from "@/lib/apple/offered";
 import type { MapSnapshot } from "@/lib/stock/queries";
 import { LiveAgo } from "@/components/site/LiveAgo";
 import { MAP_INK, MAP_WORKER_URL as WORKER_URL, mapStyleFor } from "@/lib/map";
@@ -263,8 +264,8 @@ export function StockMap({ stores, initial, focus, country }: { stores: MapStore
 
   const sel = selected ? views.find((v) => v.n === selected) ?? null : null;
   const modelMeta = filter.model === "all" ? null : ALL_MODELS.find((m) => m.key === filter.model)!;
-  // Chips for the two other products: both in the US, elsewhere the ones this country's catalogue has.
-  const gear = country ? GEAR.filter((g) => Object.values(country.parts).some((x) => x.model === g.key)) : GEAR;
+  // Chips for the other products the site carries (lib/apple/offered.ts): in another country, those its catalogue has.
+  const gear = country ? OFFERED_GEAR.filter((g) => Object.values(country.parts).some((x) => x.model === g.key)) : OFFERED_GEAR;
   // Storage and colour menus belong to an iPhone; the other products are a single pick.
   const phoneMeta = modelMeta && !isGearKey(modelMeta.key) ? modelMeta : null;
   const own = country ? Object.values(country.parts).filter((x) => x.model === filter.model) : [];

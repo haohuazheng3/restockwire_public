@@ -1,11 +1,12 @@
 /**
  * The restock log of a country (/restock-log, /{cc}/restock-log): filter by model, region and sold-outs; paged; times
- * in the reader's zone. The "all" chip keeps to the iPhones; the Apple HomeView and the Apple TV 4K each get a chip of
- * their own in a country that sells them.
+ * in the reader's zone. The "all" chip keeps to the iPhones; another product the site carries (lib/apple/offered.ts,
+ * none now) gets a chip of its own in a country that sells it.
  */
 import type { Metadata } from "next";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
-import { MODELS, GEAR, DEFAULT_MODEL, modelByKey, productModelByKey, isGearKey, catalogFor, statesWithStores, storesOf, mapPath, restocksPath, type ProductKey } from "@/lib/apple/catalog";
+import { MODELS, DEFAULT_MODEL, modelByKey, productModelByKey, isGearKey, catalogFor, statesWithStores, storesOf, mapPath, restocksPath, type ProductKey } from "@/lib/apple/catalog";
+import { OFFERED_GEAR } from "@/lib/apple/offered";
 import { prefixOf, type Country } from "@/lib/apple/countries";
 import { restockFeed, restockCounts } from "@/lib/stock/queries";
 import { RestockFeed } from "@/components/restocks/RestockFeed";
@@ -46,7 +47,7 @@ export async function RestocksPage({ country: c, searchParams: sp }: { country: 
   const D = t().views;
   const V = D.restocks;
   const modelParam = typeof sp.model === "string" ? sp.model : DEFAULT_MODEL;
-  const gear = GEAR.filter((g) => catalogFor(g.key, cc).length > 0);
+  const gear = OFFERED_GEAR.filter((g) => catalogFor(g.key, cc).length > 0);
   const known = modelByKey(modelParam) || gear.some((g) => g.key === modelParam);
   const model: ProductKey | undefined = modelParam === "all" ? undefined : known ? (modelParam as ProductKey) : DEFAULT_MODEL;
   const phone = model && !isGearKey(model) ? model : undefined;

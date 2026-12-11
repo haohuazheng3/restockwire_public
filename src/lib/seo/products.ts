@@ -16,7 +16,8 @@
  * style (held in `storage`: "apple-homeview-tabletop", "apple-homeview-wall-mounted") and a page for each of six
  * finishes ("apple-homeview-tabletop-silver"). The Apple TV 4K has one configuration, so one model page.
  */
-import { ALL_MODELS, GEAR, MODELS, STORES, STATE_CODES, catalogFor, citiesWithStores, citySlug, colorsFor, stateSlug, stateCodeOf, storagesFor, storeTimeZone, type ProductKey, type Store, appleName } from "../apple/catalog-us";
+import { ALL_MODELS, MODELS, STORES, STATE_CODES, catalogFor, citiesWithStores, citySlug, colorsFor, stateSlug, stateCodeOf, storagesFor, storeTimeZone, type ProductKey, type Store, appleName } from "../apple/catalog-us";
+import { OFFERED_GEAR } from "../apple/offered";
 import { prefixOf, type CountryCode } from "../apple/countries";
 
 export type ProductKind = "model" | "storage" | "color" | "config";
@@ -70,13 +71,13 @@ export const PHONE_PRODUCTS: Product[] = MODELS.flatMap((m) => [
  * configuration. A finish gets no page across styles, since a silver tabletop and a silver wall display are
  * different purchases.
  */
-export const GEAR_PRODUCTS: Product[] = GEAR.flatMap((m) => {
+export const GEAR_PRODUCTS: Product[] = OFFERED_GEAR.flatMap((m) => {
   const configs = catalogFor(m.key);
   if (configs.length < 2) return [make(m.key)];
   const styles = storagesFor(m.key);
   return [make(m.key), ...(styles.length > 1 ? styles.map((s) => make(m.key, s)) : []), ...configs.map((c) => make(m.key, c.storage, c.color))];
 });
-/** All US product pages: the phones' pages, then the GEAR pages. */
+/** All US product pages: the phones' pages, then the pages of any GEAR product the site carries (apple/offered.ts). */
 export const PRODUCTS: Product[] = [...PHONE_PRODUCTS, ...GEAR_PRODUCTS];
 const BY_SLUG = new Map(PRODUCTS.map((p) => [p.slug, p]));
 
@@ -86,6 +87,8 @@ export function productBySlug(slug: string): Product | undefined {
 
 /** The product for a model and (optional) storage / color; an option the model does not have is dropped. */
 export function productFor(model: ProductKey, storage?: string, color?: string): Product {
+  // A product without pages here (a GEAR product the site does not carry) falls back to the first phone, as the other countries' trees do.
+  if (!BY_SLUG.has(productSlug(model))) return BY_SLUG.get(productSlug(MODELS[0].key))!;
   const s = storage && storagesFor(model).includes(storage) ? storage : undefined;
   const c = color && colorsFor(model).includes(color) ? color : undefined;
   return BY_SLUG.get(productSlug(model, s, c)) ?? BY_SLUG.get(productSlug(model, s)) ?? BY_SLUG.get(productSlug(model))!;

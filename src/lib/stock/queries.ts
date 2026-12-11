@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache";
 import { db, hasDatabase, schema } from "../db";
 import { PART_INDEX, STORE_INDEX, MODELS, gearPartsOf, itemFor, modelKeyFor, phoneKeyFor, partNumbersFor, partNumbersOf, storesOf, countryOfStore, hasOwnPartNumbers, hasOwnGearParts, type ModelKey, type ProductKey, type CatalogItem, type Store } from "../apple/catalog";
 import type { CountryCode } from "../apple/countries";
+import { OFFERED_GEAR } from "../apple/offered";
 import { recordError, errorMessage } from "../errors";
 import { reportSeries, type ReportInput, type ReportSeries } from "../restockReports";
 import { NOT_OFFERED_KEY, parseNotOffered, type PickupOffEntry } from "./notOffered";
@@ -186,13 +187,13 @@ export interface MapSnapshot {
 }
 
 /**
- * One aggregated row per store for the map: cheap enough to poll every 15 s from every open tab. The two other products
- * ride along so their chips have data; with an iPhone or "all" picked the map counts iPhones only.
+ * One aggregated row per store for the map: cheap enough to poll every 15 s from every open tab. Another product the
+ * site carries (lib/apple/offered.ts) rides along so its chip has data; with an iPhone or "all" picked the map counts iPhones only.
  */
 export async function mapSnapshot(country: CountryCode = "us"): Promise<MapSnapshot> {
   const at = new Date().toISOString();
   if (!hasDatabase()) return { at, stores: {} };
-  const gear = gearPartsOf(country);
+  const gear = OFFERED_GEAR.flatMap((g) => partNumbersFor(g.key, [], [], country));
   const scope = scopeConds(countryScope(country, null, gear.length ? [...partNumbersOf(country), ...gear] : null), SSS);
   return safe("map snapshot", { at, stores: {} }, async () => {
   const rows = await db()

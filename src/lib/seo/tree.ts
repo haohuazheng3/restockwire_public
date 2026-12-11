@@ -4,7 +4,8 @@
  * numbers and prices) and its own stores, with every Place and Product carrying `country`, so paths come out
  * as /{cc}/in-stock/{product}/{region}/{city}/{store} and no link ever crosses into another country's stores.
  */
-import { ALL_MODELS, GEAR, MODELS, catalogFor, colorsFor, storagesFor, storesOf, citiesWithStores, stateSlug, citySlug, stateCodeOf, storeTimeZone, distanceMiles, type CityEntry, type ProductKey, type Store } from "../apple/catalog";
+import { ALL_MODELS, MODELS, catalogFor, colorsFor, storagesFor, storesOf, citiesWithStores, stateSlug, citySlug, stateCodeOf, storeTimeZone, distanceMiles, type CityEntry, type ProductKey, type Store } from "../apple/catalog";
+import { OFFERED_GEAR } from "../apple/offered";
 import { COUNTRIES, theName, type CountryCode } from "../apple/countries";
 import * as usTree from "./products";
 import { neighborStates } from "./links";
@@ -68,9 +69,9 @@ function intlTree(cc: Exclude<CountryCode, "us">): Tree {
     ...colorsFor(m.key, undefined, cc).map((x) => make(m.key, undefined, x)),
     ...catalogFor(m.key, cc).map((x) => make(m.key, x.storage, x.color)),
   ]);
-  // GEAR pages for what this country carries (always the Apple TV 4K; the Apple HomeView in CA, UK, AU, SG). Same
+  // GEAR pages for what the site carries (lib/apple/offered.ts) and this country sells. Same
   // layout as the US: a model page, plus style and configuration pages for a product with several configurations.
-  const gear = GEAR.flatMap((m) => {
+  const gear = OFFERED_GEAR.flatMap((m) => {
     const configs = catalogFor(m.key, cc);
     if (configs.length === 0) return [];
     if (configs.length < 2) return [make(m.key)];

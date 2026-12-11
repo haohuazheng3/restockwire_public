@@ -2,7 +2,7 @@
  * Scopes for live "checked … ago" figures (/api/live, src/components/site/LiveChecked.tsx): a model across
  * the US, one or more stores, or a model at some stores. One string per scope keeps the request URL — and
  * so the CDN cache key — stable for every visitor of the same page.
- *   "m:duo"                  latest read of any US iPhone Duo configuration ("m:homeview" does this for the Apple HomeView)
+ *   "m:duo"                  latest read of any US iPhone Duo configuration
  *   "c:uk|m:duo"             the same across another country (its own part numbers and stores)
  *   "s:R085.R123"            newest check at these stores (store numbers are unique worldwide)
  *   "m:duo|s:R085"           newest check of the Duo at R085 (in that store's country's part numbers)
@@ -10,10 +10,12 @@
  */
 import type { ProductKey } from "./apple/catalog";
 import { isCountryCode, type CountryCode } from "./apple/countries";
+import { OFFERED_MODELS } from "./apple/offered";
 
 export interface LiveScope { model: ProductKey | null; stores: string[]; country?: Exclude<CountryCode, "us"> }
 
-const MODEL_KEYS = new Set<string>(["duo", "18-pro", "18-pro-max", "homeview", "apple-tv-4k"]);
+/** The products the site carries (apple/offered.ts): a scope naming any other model is refused. */
+const MODEL_KEYS = new Set<string>(OFFERED_MODELS.map((m) => m.key));
 
 export function liveKey(scope: { model?: ProductKey | null; stores?: string[] | null; country?: CountryCode | null }): string | null {
   const stores = [...new Set(scope.stores ?? [])].filter((s) => /^R\d{3,4}$/.test(s)).sort();

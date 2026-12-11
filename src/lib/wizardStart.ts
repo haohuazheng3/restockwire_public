@@ -2,7 +2,8 @@
  * Where the wizard starts when opened from an alert link's query: ?model ?storage ?color ?store ?state ?city.
  * Used by the home page (deep links) and by the alert dialog (every in-site "Alert me" opens it).
  */
-import { DEFAULT_MODEL, STORES, cityBySlug, colorsFor, productModelByKey, statesWithStores, storagesFor, storeInCountry, type ProductKey } from "./apple/catalog-us";
+import { DEFAULT_MODEL, STORES, cityBySlug, colorsFor, statesWithStores, storagesFor, storeInCountry, type ProductKey } from "./apple/catalog-us";
+import { OFFERED_MODELS } from "./apple/offered";
 
 export interface StartParams {
   initialModel: ProductKey;
@@ -15,7 +16,7 @@ export interface StartParams {
 
 export function wizardStartFrom(get: (key: string) => string | null | undefined): StartParams & { requested: boolean } {
   const m = get("model");
-  const requested = Boolean(m && productModelByKey(m));
+  const requested = Boolean(m && OFFERED_MODELS.some((x) => x.key === m));
   const model = (requested ? m : DEFAULT_MODEL) as ProductKey;
   const s = get("store");
   // A store number (R123) or the store slug the floating button reads off a store page URL (US stores only).

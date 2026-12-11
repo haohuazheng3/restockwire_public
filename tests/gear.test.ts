@@ -1,10 +1,12 @@
 /**
- * Apple HomeView and Apple TV 4K on the wire (2026-12-06). The contract: phone lists and phone figures do not move;
- * each country gets the products its Apple Stores carry; a statistic that names no parts counts phones; an alert
- * rule on either product behaves as a phone rule does, down to the 5-second lane.
+ * Apple HomeView and Apple TV 4K. Both came onto the site on 2026-12-07 and left it on 2026-12-11
+ * (lib/apple/offered.ts): no stock page, no answer page, no alert option, no chip. Their rows still arrive through
+ * the relay, so the catalogue keeps their part numbers and the contract of the first half of this file holds as
+ * before: phone lists and phone figures do not move, and a statistic that names no parts counts phones. The
+ * low-level helpers still turn a rule on either product into parts; the save request no longer accepts one.
  */
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { PgDialect } from "drizzle-orm/pg-core";
 import {
@@ -13,11 +15,12 @@ import {
   phoneKeyFor, priceFor, productModelByKey, storagesFor, storesOf,
 } from "@/lib/apple/catalog";
 import { COUNTRIES, INTL_CODES, formatPrice } from "@/lib/apple/countries";
-import { GEAR_PRODUCTS, PHONE_PRODUCTS, US, productBySlug, productFor } from "@/lib/seo/products";
+import { GEAR_PRODUCTS, PHONE_PRODUCTS, PRODUCTS, productBySlug, productFor } from "@/lib/seo/products";
+import { publicRouteCheck } from "@/lib/seo/routes";
+import { OFFERED_GEAR, OFFERED_MODELS, isOfferedGear } from "@/lib/apple/offered";
+import { GEAR_COUNTRY_QUESTION_SLUGS, GEAR_QUESTIONS, GEAR_QUESTION_SLUGS } from "@/content/gear-questions";
 import { treeOf } from "@/lib/seo/tree";
-import { facetsFor, indexStock, storeLines } from "@/lib/seo/productData";
-import { productDescription, productJsonLdFor, productTitle } from "@/lib/seo/productCopy";
-import { countryScope, countryStoreNumbers, type PartStatus } from "@/lib/stock/queries";
+import { countryScope, countryStoreNumbers } from "@/lib/stock/queries";
 import { notGear } from "@/lib/stock/phoneOnly";
 import { targetsFromRules, type RuleRow, type SubRow } from "@/lib/stock/fastlane";
 import { ruleMatches } from "@/lib/stock/notify";
@@ -129,75 +132,55 @@ describe("a figure that names no parts is a phone figure", () => {
   });
 });
 
-describe("product pages under /in-stock", () => {
-  it("lists ten pages: nine for the HomeView, one for the Apple TV 4K", () => {
-    expect(GEAR_PRODUCTS.map((p) => p.slug)).toEqual([
-      "apple-homeview", "apple-homeview-tabletop", "apple-homeview-wall-mounted",
-      "apple-homeview-tabletop-rose-pink", "apple-homeview-tabletop-silver", "apple-homeview-tabletop-space-gray", "apple-homeview-tabletop-starlight",
-      "apple-homeview-wall-mounted-silver", "apple-homeview-wall-mounted-space-gray",
-      "apple-tv-4k",
-    ]);
-    expect([...productBySlug("apple-homeview")!.parts].sort()).toEqual(HOMEVIEW);
-    expect(productBySlug("apple-homeview-wall-mounted-space-gray")).toMatchObject({ kind: "config", parts: ["MDV74LL/A"] });
-    expect(productBySlug("apple-tv-4k")).toMatchObject({ kind: "model", parts: [TV] });
-    expect(PHONE_PRODUCTS.filter((p) => isGearKey(p.model))).toEqual([]);
+describe("the site carries neither product", () => {
+  it("offers the three phones and nothing else", () => {
+    expect(OFFERED_GEAR).toEqual([]);
+    expect(OFFERED_MODELS.map((m) => m.key)).toEqual(["duo", "18-pro", "18-pro-max"]);
+    expect([isOfferedGear("homeview"), isOfferedGear("apple-tv-4k"), isOfferedGear("duo")]).toEqual([false, false, false]);
+    // The catalogue still knows both, which is what keeps their rows out of phone figures.
+    expect(GEAR.map((g) => g.key)).toEqual(["homeview", "apple-tv-4k"]);
+    expect(ALL_GEAR_PART_NUMBERS.length).toBeGreaterThan(7);
+  });
+  it("has no stock page for either one, in any country or language", () => {
+    expect(GEAR_PRODUCTS).toEqual([]);
+    expect(PRODUCTS).toEqual(PHONE_PRODUCTS);
     expect(PHONE_PRODUCTS).toHaveLength(65);
-  });
-  it("sends an option that has no page to the closest one that does", () => {
-    expect(productFor("apple-tv-4k", "128GB", "Black").slug).toBe("apple-tv-4k");
-    expect(productFor("homeview", undefined, "Starlight").slug).toBe("apple-homeview");
-    expect(productFor("homeview", "Wall-mounted", "Rose Pink").slug).toBe("apple-homeview-wall-mounted");
-    expect(productFor("homeview", "Wall-mounted", "Silver").slug).toBe("apple-homeview-wall-mounted-silver");
-  });
-  it("builds each country's tree from what that country sells", () => {
-    const au = treeOf("au");
-    expect(au.products.slice(65).map((x) => x.slug)).toEqual(GEAR_PRODUCTS.map((x) => x.slug));
-    expect(au.productBySlug("apple-homeview")?.parts).toHaveLength(6);
-    const kr = treeOf("kr");
-    expect(kr.products.slice(65).map((x) => x.slug)).toEqual(["apple-tv-4k"]);
-    expect(kr.productBySlug("apple-homeview")).toBeUndefined();
-    expect(isGearKey(kr.productFor("homeview").model)).toBe(false);
-    for (const cc of INTL_CODES) expect(treeOf(cc).products.slice(0, 65).some((x) => isGearKey(x.model)), cc).toBe(false);
-  });
-  it("offers chips for the two products, and only where a page exists", () => {
-    const row = (store: string, part: string, on: boolean): PartStatus => ({ storeNumber: store, partNumber: part, status: on ? "available" : "unavailable", quote: null, since: null, lastCheckedAt: "2026-12-06T12:00:00.000Z", lastAvailableAt: on ? "2026-12-06T12:00:00.000Z" : null });
-    const [a, b] = STORES;
-    const ix = indexStock({ homeview: [row(a.storeNumber, "MDH44LL/A", true), row(b.storeNumber, "MDH44LL/A", false)], "apple-tv-4k": [row(a.storeNumber, TV, true), row(b.storeNumber, TV, true)] });
-    const hv = facetsFor(ix, productBySlug("apple-homeview")!, US);
-    expect(hv.models.map((f) => f.label)).toEqual(GEAR.map((g) => g.short));
-    expect(hv.models.map((f) => f.count)).toEqual([1, 2]);
-    expect(hv.storages.map((f) => f.label)).toEqual(["All", "Tabletop", "Wall-mounted"]);
-    expect(hv.colors).toEqual([]);
-    expect(facetsFor(ix, productBySlug("apple-homeview-tabletop")!, US).colors).toHaveLength(5);
-    const tv = facetsFor(ix, productBySlug("apple-tv-4k")!, US);
-    expect([tv.storages, tv.colors]).toEqual([[], []]);
-    expect(facetsFor(ix, productBySlug("iphone-duo")!, US).models).toHaveLength(3);
-    expect(storeLines(ix, productBySlug("apple-homeview")!, [a, b]).map((l) => l.available.length)).toEqual([1, 0]);
-    const kr = treeOf("kr");
-    expect(facetsFor(indexStock({ homeview: [], "apple-tv-4k": [] }), kr.productBySlug("apple-tv-4k")!, kr.root).models).toHaveLength(1);
-  });
-  it("names the product in every native dictionary's title", async () => {
-    const { NATIVE_LOCALES } = await import("@/lib/i18n/locales");
-    const { dict } = await import("@/lib/i18n/dict");
-    for (const loc of NATIVE_LOCALES) {
-      const t = treeOf(loc.cc);
-      expect(String(dict(loc.lang).views.product.title(t.productBySlug("apple-tv-4k")!, t.root, 0)), loc.id).toContain("Apple TV 4K");
+    for (const slug of ["apple-homeview", "apple-homeview-tabletop", "apple-homeview-wall-mounted-space-gray", "apple-tv-4k"]) expect(productBySlug(slug), slug).toBeUndefined();
+    for (const cc of INTL_CODES) {
+      const t = treeOf(cc);
+      expect(t.products, cc).toHaveLength(65);
+      expect(t.products.some((x) => isGearKey(x.model)), cc).toBe(false);
+      expect([t.productBySlug("apple-homeview"), t.productBySlug("apple-tv-4k")], cc).toEqual([undefined, undefined]);
     }
+    for (const path of [
+      "/in-stock/apple-homeview", "/in-stock/apple-homeview-tabletop-silver", "/in-stock/apple-tv-4k", "/in-stock/apple-tv-4k/california",
+      "/uk/in-stock/apple-homeview", "/jp/in-stock/apple-tv-4k", "/ja-jp/in-stock/apple-tv-4k", "/fr-ca/in-stock/apple-homeview-tabletop",
+    ]) expect(publicRouteCheck(path), path).toEqual({ notFound: true });
+    expect(publicRouteCheck("/in-stock/iphone-duo")).toBeNull();
+    expect(publicRouteCheck("/uk/in-stock/iphone-duo")).toBeNull();
   });
-  it("writes head tags and structured data about the product, never about an iPhone", () => {
-    const hv = productBySlug("apple-homeview")!;
-    for (const text of [productTitle(hv, US, 12), productDescription(hv, US, 12, { week: 3 } as never)]) {
-      expect(text).toContain("Apple HomeView");
-      expect(text).not.toMatch(/iPhone/);
-    }
-    expect(productJsonLdFor(hv, US, 12)).toMatchObject({ name: "Apple HomeView", offers: { "@type": "AggregateOffer", lowPrice: 299, highPrice: 299, offerCount: 6 } });
-    expect(productJsonLdFor(productBySlug("apple-tv-4k")!, US, 0)).toMatchObject({ sku: TV, offers: { "@type": "Offer", price: 299, availability: "https://schema.org/OutOfStock" } });
+  it("sends a link that still names one of them to a phone page", () => {
+    expect(productFor("apple-tv-4k", "128GB", "Black").slug).toBe("iphone-duo");
+    expect(productFor("homeview", "Wall-mounted", "Silver").slug).toBe("iphone-duo");
+    expect(isGearKey(treeOf("au").productFor("homeview").model)).toBe(false);
+    expect(productFor("duo", "512GB").slug).toBe("iphone-duo-512gb");
   });
-  it("states the cadence from SPEED, the country and its price", () => {
+  it("has no answer page: empty registry, no route file, a 404 from the route check", () => {
+    expect([GEAR_QUESTIONS, GEAR_QUESTION_SLUGS, GEAR_COUNTRY_QUESTION_SLUGS]).toEqual([[], [], []]);
+    const app = join(process.cwd(), "src", "app");
+    const left = [...readdirSync(app), ...readdirSync(join(app, "[cc]"))].filter((d) => /apple-(homeview|tv-4k)/.test(d));
+    expect(left).toEqual([]);
+    expect(existsSync(join(process.cwd(), "src", "components", "pages", "GearQuestionPage.tsx"))).toBe(false);
+    for (const path of [
+      "/when-does-apple-homeview-restock", "/is-apple-tv-4k-back-in-stock", "/apple-homeview-most-restocked-versions", "/where-to-buy-apple-tv-4k-today",
+      "/uk/when-does-apple-homeview-restock", "/jp/when-does-apple-tv-4k-restock",
+    ]) expect(publicRouteCheck(path), path).toEqual({ notFound: true });
+    expect(publicRouteCheck("/when-does-iphone-duo-restock")).toBeNull();
+  });
+  it("keeps the two products' sentences honest for the day one comes back", () => {
     expect(GEAR_CHECKS).toContain(`${SPEED.checkSec}-second`);
     expect(GEAR_CHECKS).toContain(`${SPEED.fastSec}-second`);
     expect(gearIntro("apple-tv-4k", "Apple TV 4K", 7, 269)).toMatch(/^Right now the Apple TV 4K is listed for pickup at 7 of the 269 Apple Stores in the US\. /);
-    expect(gearIntro("homeview", "Apple HomeView", 0, 39, { inName: "in the UK", price: "£299" })).toMatch(/^Right now the Apple HomeView is listed for pickup at none of the 39 Apple Stores in the UK\. .*£299/);
     for (const g of GEAR) {
       expect(GEAR_COPY[g.key].faq.length).toBeGreaterThanOrEqual(3);
       const abroad = JSON.stringify(gearCopy(g.key, { inName: "in Japan", price: "¥49,800" }));
@@ -206,20 +189,28 @@ describe("product pages under /in-stock", () => {
     }
     expect(GEAR_LISTING_TIME).not.toMatch(/minute/);
   });
-  it("lets the live 'checked … ago' counter follow them", () => {
-    expect(parseLiveKey(liveKey({ model: "apple-tv-4k" })!)).toEqual({ model: "apple-tv-4k", stores: [] });
-    expect(parseLiveKey("m:homeview|s:R085")).toEqual({ model: "homeview", stores: ["R085"] });
+  it("gives the live 'checked … ago' counter to phones only", () => {
+    expect(parseLiveKey(liveKey({ model: "duo" })!)).toEqual({ model: "duo", stores: [] });
+    expect(parseLiveKey("m:apple-tv-4k")).toBeNull();
+    expect(parseLiveKey("m:homeview|s:R085")).toBeNull();
+    expect(parseLiveKey("c:uk|m:apple-tv-4k")).toBeNull();
+  });
+  it("leaves both out of the map's rows", () => {
+    const src = readFileSync(join(process.cwd(), "src", "lib", "stock", "queries.ts"), "utf8");
+    expect(src).toContain("const gear = OFFERED_GEAR.flatMap((g) => partNumbersFor(g.key, [], [], country));");
+    expect(readFileSync(join(process.cwd(), "src", "components", "pages", "MapPage.tsx"), "utf8")).not.toContain("gearOf(");
   });
 });
 
-describe("alert rules on the two products", () => {
+describe("alert rules: the helpers still resolve the two products, the site takes no such rule", () => {
   const us = STORES[0].storeNumber, uk = storesOf("uk")[0].storeNumber, de = storesOf("de")[0].storeNumber;
   const sub: SubRow = { userId: "m1", plan: "plus", status: "active", alertLimit: 10 };
   const rule = (o: Partial<RuleRow>): RuleRow => ({ id: "r", userId: "m1", active: true, paused: false, createdAt: new Date("2026-12-06T00:00:00Z"), model: "homeview", storages: ["Wall-mounted"], colors: ["Silver"], storeNumbers: [us], ...o });
-  it("are accepted by the save request; an unknown product is not", () => {
-    expect(Body.safeParse({ items: [{ model: "apple-tv-4k", storage: "128GB", color: "Black" }], storeNumbers: [us] }).success).toBe(true);
-    expect(Body.safeParse({ items: [{ model: "homeview", storage: "Tabletop", color: "Starlight" }], storeNumbers: [us] }).success).toBe(true);
+  it("are turned down by the save request, like any product the site does not carry", () => {
+    expect(Body.safeParse({ items: [{ model: "apple-tv-4k", storage: "128GB", color: "Black" }], storeNumbers: [us] }).success).toBe(false);
+    expect(Body.safeParse({ items: [{ model: "homeview", storage: "Tabletop", color: "Starlight" }], storeNumbers: [us] }).success).toBe(false);
     expect(Body.safeParse({ items: [{ model: "airtag", storage: "x", color: "y" }], storeNumbers: [us] }).success).toBe(false);
+    expect(Body.safeParse({ items: [{ model: "duo", storage: "512GB", color: "Black" }], storeNumbers: [us] }).success).toBe(true);
   });
   it("are refused for a store whose country has no such product", () => {
     const hv = [{ model: "homeview" as const, storage: "Tabletop", color: "Silver" }];
@@ -241,21 +232,21 @@ describe("alert rules on the two products", () => {
     expect(targets.get(de)).toEqual(["MLFF4FD/A"]);
     expect(targetsFromRules([rule({})], []).size).toBe(0);
   });
-  it("can be set up from the alert panel wherever the product is sold", () => {
-    const usCat = buildPhoneCatalog("us");
-    expect(usCat.configs.homeview?.map((c) => c.partNumber).sort()).toEqual(HOMEVIEW);
-    expect(usCat.configs["apple-tv-4k"]).toHaveLength(1);
-    expect(usCat.configs.duo.length).toBeGreaterThan(0);
-    expect(buildPhoneCatalog("uk").configs["apple-tv-4k"]).toMatchObject([{ partNumber: "MLFF4B/A", price: 299 }]);
-    const deCat = buildPhoneCatalog("de", "de");
-    expect("homeview" in deCat.configs).toBe(false);
-    expect(deCat.configs["apple-tv-4k"]).toHaveLength(1);
+  it("are absent from the alert panel in every country", () => {
+    for (const cc of ["us", "uk", "de", "jp"] as const) {
+      const cat = buildPhoneCatalog(cc);
+      expect(Object.keys(cat.configs).sort(), cc).toEqual(["18-pro", "18-pro-max", "duo"]);
+      expect(cat.configs.duo.length, cc).toBeGreaterThan(0);
+    }
   });
-  it("open preselected from a product page's alert link", () => {
+  it("open on the default phone when an old alert link still names one of them", () => {
     const q = (o: Record<string, string>) => (k: string) => o[k];
-    expect(wizardStartFrom(q({ model: "homeview", storage: "Tabletop", color: "Silver" }))).toMatchObject({ requested: true, initialModel: "homeview", initialStorage: "Tabletop", initialColor: "Silver" });
-    expect(wizardStartFrom(q({ model: "apple-tv-4k" }))).toMatchObject({ requested: true, initialModel: "apple-tv-4k" });
-    expect(startFromPool(q({ model: "homeview", storage: "Wall-mounted" }), [], buildPhoneCatalog("us").configs)).toMatchObject({ model: "homeview", storage: "Wall-mounted" });
-    expect(startFromPool(q({ model: "homeview", storage: "Wall-mounted" }), [], buildPhoneCatalog("de").configs)).toMatchObject({ model: "homeview", storage: undefined });
+    expect(wizardStartFrom(q({ model: "homeview", storage: "Tabletop", color: "Silver" }))).toMatchObject({ requested: false, initialModel: "duo" });
+    expect(wizardStartFrom(q({ model: "apple-tv-4k" }))).toMatchObject({ requested: false, initialModel: "duo" });
+    expect(wizardStartFrom(q({ model: "18-pro" }))).toMatchObject({ requested: true, initialModel: "18-pro" });
+    // No model is preselected, so the panel opens on its default phone.
+    expect(startFromPool(q({ model: "homeview", storage: "Wall-mounted" }), [], buildPhoneCatalog("us").configs)).toMatchObject({ model: undefined, storage: undefined });
+    expect(startFromPool(q({ model: "apple-tv-4k" }), [], buildPhoneCatalog("de").configs).model).toBeUndefined();
+    expect(startFromPool(q({ model: "18-pro" }), [], buildPhoneCatalog("us").configs).model).toBe("18-pro");
   });
 });

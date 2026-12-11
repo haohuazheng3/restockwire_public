@@ -19,7 +19,7 @@ export const TOP_LEVEL: ReadonlySet<string> = new Set([
   "when-does-iphone-duo-restock", "how-fast-does-iphone-duo-sell-out", "iphone-duo-restock-alerts", "iphone-duo-in-stock-near-me", "how-to-buy-an-iphone-duo-in-store", "iphone-duo-most-restocked-stores", "apple-store-pickup-explained", "iphone-duo-restock-checkout-guide",
   // The phrasing pages (docs/research.md §8.3 C): the words people type when they do not know a tracker exists.
   "is-iphone-duo-back-in-stock", "iphone-duo-availability-checker", "where-to-buy-iphone-duo-today",
-  // Apple HomeView and Apple TV 4K answer pages (2026-12-07), slugs from content/gear-questions.ts.
+  // Answer pages of the other products the site carries, slugs from content/gear-questions.ts (empty since 2026-12-11).
   ...GEAR_QUESTION_SLUGS,
   // RestockWire's own page families (2026-11-07; components/pages/insight): status, reports, ranking, comparisons, guides.
   "apple-pickup-status", "restock-reports", "fastest-selling-apple-stores", "compare-apple-stores",

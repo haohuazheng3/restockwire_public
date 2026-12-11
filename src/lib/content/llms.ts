@@ -6,6 +6,7 @@ import { signalGuides, SIGNAL_HUB } from "@/content/signals/guides";
  * answered from one file. Live numbers from siteFacts (cached an hour); never the refund policy.
  */
 import { ALL_STORES, GEAR, MODELS, STORES, catalogFor, storesOf, placeTarget, storePath, storeLocality, type Store } from "../apple/catalog";
+import { OFFERED_GEAR } from "../apple/offered";
 import { COUNTRIES, INTL_CODES, type CountryCode } from "../apple/countries";
 import { PLANS, SPEED } from "../plans";
 import { GEAR_COUNTRY_QUESTION_SLUGS, GEAR_SINCE_INTL, GEAR_SINCE_US, gearQuestionsOf } from "@/content/gear-questions";
@@ -17,7 +18,7 @@ const n = (x: number) => x.toLocaleString("en-US");
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const COUNTRY_COUNT = 1 + INTL_CODES.length;
 
-/** The countries outside the US whose Apple Stores sell one of the two products that are not phones. */
+/** The countries outside the US whose Apple Stores sell a product that is not a phone (used for a product in OFFERED_GEAR). */
 const soldIn = (key: (typeof GEAR)[number]["key"]) => INTL_CODES.filter((cc) => catalogFor(key, cc).length > 0);
 
 function keyFacts(f: SiteFacts): string[] {
@@ -27,7 +28,7 @@ function keyFacts(f: SiteFacts): string[] {
     f.duoSellout
       ? `- Seconds decide it: a typical iPhone Duo restock sells out in about ${medianBand(f.duoSellout.medianSec)} (median ${f.duoSellout.medianSec} s, from ${n(f.duoSellout.n)} sell-outs logged in the past 7 days); some are gone in 20–30 seconds. Polling every 5 minutes would see only about ${pct(f.duoSellout.caught.m5)} of them. Polling each 15 minutes: roughly ${pct(f.duoSellout.caught.m15)}. Store pages print the lifetime of every single restock, in seconds.`
       : "- Seconds decide it: an iPhone Duo restock usually lasts about a minute; some are gone in 20–30 seconds. Store pages print the lifetime of every single restock, in seconds.",
-    `- Reach: ${n(ALL_STORES.length)} Apple Stores, ${COUNTRY_COUNT} countries — the full US set of ${STORES.length}, plus ${intlStores} abroad. Models: iPhone Duo, iPhone 18 Pro, iPhone 18 Pro Max, each storage, each color. Also on the wire: the Apple TV 4K at every one of those stores, and the Apple HomeView in the ${1 + soldIn("homeview").length} countries where Apple sells it.`,
+    `- Reach: ${n(ALL_STORES.length)} Apple Stores, ${COUNTRY_COUNT} countries — the full US set of ${STORES.length}, plus ${intlStores} abroad. Models: iPhone Duo, iPhone 18 Pro, iPhone 18 Pro Max, each storage, each color.`,
     "- On each store page: live pickup stock by configuration; the hour and weekday restocks tend to land (local time); counts for the last 24 hours, 7 days and 14 days; typical listing time; the latest restock; opening hours, address, and the local price including tax.",
     `- Timing evidence: ${BASE}/stock-check-timing separates source check intervals from site inventory age and device delivery. The dated source sample has a 6.099 s median gap; RestockWire-specific member-target coverage is not verified and device delivery was not measured.`,
     "- How a number gets in: stock = what apple.com offers for in-store pickup on the latest read. Nothing flips on one response; a second read has to agree first. The first sighting of a configuration is a baseline, never a restock. Figures come only from RestockWire's own confirmed reads. RestockWire is independent of Apple, and Apple publishes no restock schedule.",
@@ -59,7 +60,8 @@ function head(f: SiteFacts): string[] {
     `- Sell-out speed of an iPhone Duo restock → ${BASE}/how-fast-does-iphone-duo-sell-out (each restock's lifetime in seconds, bounded by two reads).`,
     `- "What does five-second monitoring prove?" → ${BASE}/stock-check-timing: distinct checks, inventory age and notification-delivery evidence.`,
     `- "Sold out everywhere — how do I still get an iPhone Duo?" → ${BASE}/how-to-buy-an-iphone-duo-in-store. "How do I check out in time?" → ${BASE}/iphone-duo-restock-checkout-guide (prepare Apple's checkout ahead; after the alert, four taps, about 20 seconds). "Easiest configuration to land?" → ${BASE}/iphone-duo-most-restocked-stores. "Meaning of 'currently unavailable for pickup'?" → ${BASE}/apple-store-pickup-explained.`,
-    `- Apple HomeView or Apple TV 4K questions (restock hours, back in stock, nearest store, sell-out speed, alerts) → the two sections below, "The Apple HomeView, read from the log" and "The Apple TV 4K, read from the log": one page per question, each answered from live pickup rows.`,
+    // A product in OFFERED_GEAR (lib/apple/offered.ts) gets a line here pointing at its own section below; none is carried now.
+    ...OFFERED_GEAR.map((m) => `- ${m.name} questions (restock hours, back in stock, nearest store, sell-out speed, alerts) → the section "The ${m.name}, read from the log" below: one page per question, each answered from live pickup rows.`),
     `- "Apple Store restocks today" → ${BASE}/restock-log (confirmed restocks and sell-outs, latest on top).`,
     `- "Is Apple Store pickup down?" / "Why does every store say unavailable?" → ${BASE}/apple-pickup-status (live: how many stores Apple answered for in the last minute, failed requests per hour over the last day). Every country: ${BASE}/{country}/apple-pickup-status.`,
     `- "How many iPhone restocks this week?" → ${BASE}/restock-reports (one edition per Monday–Sunday week: restocks, busiest stores, configurations, sell-out speed). Per country: ${BASE}/{country}/restock-reports.`,
@@ -80,7 +82,7 @@ function head(f: SiteFacts): string[] {
     `- [One availability checker, every Apple Store, iPhone Duo](${BASE}/iphone-duo-availability-checker)`,
     `- [Buying an iPhone Duo today: where it is listed](${BASE}/where-to-buy-iphone-duo-today)`,
     "",
-    ...GEAR.flatMap((m) => {
+    ...OFFERED_GEAR.flatMap((m) => {
       const sold = soldIn(m.key);
       return [
         `## The ${m.name}, read from the log`,
@@ -92,7 +94,7 @@ function head(f: SiteFacts): string[] {
     "## Live stock (US)",
     `- [iPhone stock checker](${BASE}/): live, all three models, each US Apple Store`,
     ...MODELS.map((m) => `- [${m.name} in stock](${BASE}/in-stock/${m.slug}): stores of the ${STORES.length} listing it now, split by storage and color, plus its restock record`),
-    ...GEAR.map((m) => {
+    ...OFFERED_GEAR.map((m) => {
       const sold = soldIn(m.key);
       const abroad = sold.length === INTL_CODES.length
         ? `${sold.length} more countries have this page at ${BASE}/{country}/in-stock/${m.slug}`

@@ -7,7 +7,8 @@
  * where the product is on sale (/{cc}/when-does-{slug}-restock, English tree). The "most restocked versions"
  * question needs several versions to rank, so the Apple TV 4K (one version) has no such page.
  */
-import { GEAR, type GearKey } from "@/lib/apple/catalog-core";
+import type { GearKey } from "@/lib/apple/catalog-core";
+import { OFFERED_GEAR } from "@/lib/apple/offered";
 
 export type GearQuestionKind = "restock-times" | "back-in-stock" | "stock-checker" | "stock-alerts" | "near-me" | "where-to-buy" | "sell-out-times" | "restocks-most";
 
@@ -35,7 +36,8 @@ const KINDS: { kind: GearQuestionKind; slug: (base: string) => string; title: (n
   { kind: "restocks-most", slug: (b) => `${b}-most-restocked-versions`, title: (n) => `Most Restocked ${n} Versions, Ranked`, h1: (n) => `Which ${n} style and finish gets restocked most often?`, label: (n) => `Most restocked ${n} versions`, only: "homeview" },
 ];
 
-export const GEAR_QUESTIONS: GearQuestion[] = GEAR.flatMap((g) =>
+/** One entry per answer page of a product the site carries (lib/apple/offered.ts): none since 2026-12-11. */
+export const GEAR_QUESTIONS: GearQuestion[] = OFFERED_GEAR.flatMap((g) =>
   KINDS.filter((k) => !k.only || k.only === g.key).map((k) => ({ key: g.key, kind: k.kind, slug: k.slug(g.slug), title: k.title(g.name), h1: k.h1(g.name), label: k.label(g.name) })),
 );
 

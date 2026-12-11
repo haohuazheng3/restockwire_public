@@ -1,5 +1,6 @@
-import { ALL_MODELS, catalogFor, isGearKey, storesOf, storeByNumber, type Store } from "@/lib/apple/catalog";
+import { catalogFor, isGearKey, storesOf, storeByNumber, type Store } from "@/lib/apple/catalog";
 import { COUNTRIES, type CountryCode } from "@/lib/apple/countries";
+import { OFFERED_MODELS } from "@/lib/apple/offered";
 import type { Lang } from "@/lib/i18n/locales";
 import { price } from "@/lib/i18n/format";
 import { cityLabel, colorLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
@@ -33,7 +34,7 @@ export function pickerStoresFor(numbers: string[], lang: Lang = "en"): PickerSto
  */
 export function buildPhoneCatalog(cc: CountryCode = "us", lang: Lang = "en"): PhoneCatalog {
   const configs = {} as PhoneCatalog["configs"];
-  for (const m of ALL_MODELS) {
+  for (const m of OFFERED_MODELS) {
     const list = catalogFor(m.key, cc);
     // HomeView and Apple TV 4K join the list only for a country whose stores carry them, so nobody is shown a blank HomeView tab.
     if (isGearKey(m.key) && list.length === 0) continue;
