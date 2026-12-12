@@ -51,8 +51,11 @@ export function gearCopy(key: GearKey, w: GearWhere = US_WHERE): GearCopy {
   };
 }
 
-/** The US wording, for callers that have no country. */
-export const GEAR_COPY: Record<GearKey, GearCopy> = { homeview: gearCopy("homeview"), "apple-tv-4k": gearCopy("apple-tv-4k") };
+/**
+ * The US wording, for callers that have no country. Two entries: the Mac Studio (a GEAR key since 2026-12-12) has
+ * never had a page here, and nothing in this file speaks for it.
+ */
+export const GEAR_COPY: Record<Exclude<GearKey, "mac-studio">, GearCopy> = { homeview: gearCopy("homeview"), "apple-tv-4k": gearCopy("apple-tv-4k") };
 
 /** The line under a national page's H1: the live count first, then the versions, then the cadence. */
 export function gearIntro(key: GearKey, name: string, inStock: number, stores: number, w: GearWhere = US_WHERE): string {

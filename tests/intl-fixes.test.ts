@@ -67,9 +67,9 @@ describe("client bundles hold the US catalogue only", () => {
     expect(us.CATALOG).toBe(world.CATALOG);
     expect(us.ALL_PART_NUMBERS).toBe(world.ALL_PART_NUMBERS);
     expect(us.STORE_INDEX.size).toBe(269);
-    // 40 phone parts in the catalogue; PART_INDEX also resolves the 7 GEAR parts (Apple HomeView, Apple TV 4K).
+    // 40 phone parts in the catalogue; PART_INDEX also resolves the 9 GEAR parts (Apple HomeView, Apple TV 4K, Mac Studio).
     expect(us.ALL_PART_NUMBERS).toHaveLength(40);
-    expect(us.PART_INDEX.size).toBe(47);
+    expect(us.PART_INDEX.size).toBe(49);
     for (const s of us.STORES) {
       expect(us.STORE_INDEX.get(s.storeNumber)).toBe(world.STORE_INDEX.get(s.storeNumber));
       expect(us.storePath(s)).toBe(world.storePath(s));

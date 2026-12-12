@@ -15,6 +15,11 @@
  * seo/tree.ts), the answer-page registry (content/gear-questions.ts), the sitemap, the footer, llms.txt, site
  * search, the alert editor and its API, the restock log and the map. Putting a GEAR entry back in OFFERED_GEAR
  * brings its stock pages, alert option and chips back; the answer pages would need their route files again.
+ *
+ * The Mac Studio (GEAR's third entry, 2026-12-12) was never here at all. The cluster began reading it that day,
+ * so its rows arrive too, and it is in GEAR and in data/apple/gear*.json for the same reason the other two stayed:
+ * a part the catalogue knows is a part the phone reads leave out. It has no copy (content/gear-pages.ts speaks for
+ * two products), so listing it in OFFERED_GEAR would need its own words first.
  */
 import { GEAR, MODELS, type ProductKey } from "./catalog-core";
 

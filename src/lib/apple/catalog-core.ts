@@ -22,8 +22,13 @@ export type ModelKey = "18-pro" | "18-pro-max" | "duo";
  * Items reuse the three catalogue fields. `storage` holds the first choice a buyer makes. For the HomeView: its style,
  * "Tabletop" or "Wall-mounted" (Apple writes "Apple HomeView" and "Apple HomeView (Wall Mounted)"). For the
  * Apple TV 4K: its single capacity, "128GB". Checked against apple.com and Apple's pickup answers, 2026-12-06.
+ *
+ * A third one joined on 2026-12-12: the Mac Studio. The polling cluster reads it, so its rows arrive in this
+ * database like any other; this site has never offered it (apple/offered.ts). It is defined here for one reason:
+ * a part this file knows is a part the phone figures leave out (stock/phoneOnly.ts). Its `storage` is the chip,
+ * "M5 Max" or "M5 Ultra": the two configurations an Apple Store keeps on the shelf, both silver.
  */
-export type GearKey = "homeview" | "apple-tv-4k";
+export type GearKey = "homeview" | "apple-tv-4k" | "mac-studio";
 export type ProductKey = ModelKey | GearKey;
 
 export interface CatalogItem {
@@ -109,8 +114,9 @@ export const DEFAULT_MODEL: ModelKey = "duo";
 export const GEAR: { key: GearKey; name: string; short: string; slug: string; blurb: string }[] = [
   { key: "homeview", name: "Apple HomeView", short: "HomeView", slug: "apple-homeview", blurb: "The home display" },
   { key: "apple-tv-4k", name: "Apple TV 4K", short: "Apple TV 4K", slug: "apple-tv-4k", blurb: "4th generation" },
+  { key: "mac-studio", name: "Mac Studio", short: "Mac Studio", slug: "mac-studio", blurb: "M5 Max or M5 Ultra" },
 ];
-/** The three phones, then the two GEAR entries. */
+/** The three phones, then the GEAR entries. */
 export const ALL_MODELS: { key: ProductKey; name: string; short: string; slug: string; blurb: string }[] = [...MODELS, ...GEAR];
 
 export function isGearKey(key: string): key is GearKey {
@@ -121,6 +127,7 @@ export function isGearKey(key: string): key is GearKey {
 export function modelKeyFor(modelName: string): ProductKey {
   if (/homeview/i.test(modelName)) return "homeview";
   if (/apple tv/i.test(modelName)) return "apple-tv-4k";
+  if (/mac studio/i.test(modelName)) return "mac-studio";
   if (/pro max/i.test(modelName)) return "18-pro-max";
   if (/duo/i.test(modelName)) return "duo";
   return "18-pro";
@@ -150,8 +157,8 @@ export function productModelBySlug(slug: string) {
   return ALL_MODELS.find((m) => m.slug === slug);
 }
 
-/** Sort order of the first option: storage sizes ascending, the two HomeView styles after them. */
-export const STORAGE_ORDER = ["128GB", "256GB", "512GB", "1TB", "2TB", "Tabletop", "Wall-mounted"];
+/** Sort order of the first option: storage sizes ascending, the two HomeView styles after them, then the Mac Studio's two chips. */
+export const STORAGE_ORDER = ["128GB", "256GB", "512GB", "1TB", "2TB", "Tabletop", "Wall-mounted", "M5 Max", "M5 Ultra"];
 export const COLOR_META: Record<string, { hex: string; label: string }> = {
   "Night Sky": { hex: "#1f2430", label: "Night Sky" },
   Black: { hex: "#15151a", label: "Black" },
@@ -296,7 +303,8 @@ export function appleFamilyUrl(model: ProductKey, cc: CountryCode = "us"): strin
   if (isGearKey(model)) {
     const c = COUNTRIES[cc];
     const store = cc === "us" || !c?.shopPath ? "" : `/${c.shopPath}`;
-    return `https://www.apple.com${store}/shop/${model === "homeview" ? "buy-home/apple-homeview" : "buy-tv/apple-tv-4k"}`;
+    const page: Record<GearKey, string> = { homeview: "buy-home/apple-homeview", "apple-tv-4k": "buy-tv/apple-tv-4k", "mac-studio": "buy-mac/mac-studio" };
+    return `https://www.apple.com${store}/shop/${page[model]}`;
   }
   const family = model === "duo" ? "iphone-duo" : "iphone-18-pro";
   if (cc !== "us") return appleShopUrl(COUNTRIES[cc], family);
@@ -385,19 +393,19 @@ const own = <T,>(rec: Partial<Record<CountryCode, T>>, cc: string): T | undefine
 export function createCatalog(
   storesBy: Partial<Record<CountryCode, Store[]>>,
   catalogsBy: Partial<Record<CountryCode, CatalogItem[]>>,
-  /** GEAR items by country. Every country has the Apple TV 4K; five have the Apple HomeView. */
+  /** GEAR items by country. Every country has the Apple TV 4K and the Mac Studio; five have the Apple HomeView. */
   gearBy: Partial<Record<CountryCode, CatalogItem[]>> = {},
 ) {
   const codes = ALL_CODES.filter((cc) => Object.hasOwn(storesBy, cc) || Object.hasOwn(catalogsBy, cc));
 
   /* ---------------- catalogue */
 
-  /** A country's 40 phone configurations with local prices. HomeView and Apple TV 4K are in gearOf. */
+  /** A country's 40 phone configurations with local prices. HomeView, Apple TV 4K and Mac Studio are in gearOf. */
   function catalogOf(cc: CountryCode = "us"): CatalogItem[] {
     return own(catalogsBy, cc) ?? [];
   }
 
-  /** A country's GEAR items: the Apple TV 4K, plus the Apple HomeView in the US, CA, UK, AU and SG. */
+  /** A country's GEAR items: the Apple TV 4K and the Mac Studio's two, plus the Apple HomeView in the US, CA, UK, AU and SG. */
   function gearOf(cc: CountryCode = "us"): CatalogItem[] {
     return own(gearBy, cc) ?? [];
   }
@@ -443,7 +451,7 @@ export function createCatalog(
   }
 
   const GEAR_PARTS_OF = new Map<CountryCode, string[]>(codes.map((cc) => [cc, gearOf(cc).map((c) => c.partNumber)]));
-  /** A country's GEAR part numbers: seven with the HomeView on sale there, one without. */
+  /** A country's GEAR part numbers: nine with the HomeView on sale there, three without. */
   function gearPartsOf(cc: CountryCode = "us"): string[] {
     return GEAR_PARTS_OF.get(cc) ?? [];
   }

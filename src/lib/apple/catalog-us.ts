@@ -23,10 +23,10 @@ export const STORES: Store[] = (usStores as RawUsStore[]).map(usStoreFrom);
 /** The US part numbers (the sweep's default part list). */
 export const ALL_PART_NUMBERS: string[] = CATALOG.map((c) => c.partNumber);
 
-/** US GEAR items in USD: six Apple HomeView configurations and the one Apple TV 4K (GEAR is defined in catalog-core.ts). */
+/** US GEAR items in USD: six Apple HomeView configurations, the one Apple TV 4K and the Mac Studio's two (GEAR is defined in catalog-core.ts). */
 export const GEAR_CATALOG: CatalogItem[] = (usGear as RawCatalogItem[]).map((c) => ({ ...c }));
 
-/** The seven part numbers of those items. */
+/** The nine part numbers of those items. */
 export const GEAR_PART_NUMBERS: string[] = GEAR_CATALOG.map((c) => c.partNumber);
 
 const US_ONLY = createCatalog({ us: STORES }, { us: CATALOG }, { us: GEAR_CATALOG });
