@@ -53,7 +53,7 @@ export const alerts: CDict["alerts"] = {
     choosePlan: { one: "Elle part dès qu’une formule est choisie", other: "Elles partent dès qu’une formule est choisie" } as Forms,
     perMo: "/mois",
     fitsYour: " · de quoi couvrir vos {n}",
-    speedLine: "Vos magasins sont vérifiés toutes les {fast} et le reste du pays toutes les {all} ; un retour en stock confirmé arrive sur votre téléphone en {push} environ.",
+    speedLine: "Vos magasins sont vérifiés toutes les {fast} et le reste du pays toutes les {all} ; une fois le retour en stock confirmé, la notification part en {push} environ.",
     afterSpeed: " Facturé chaque mois, résiliable à tout moment. Paiement via Stripe par carte ou Link.",
     alertsOn: "✓ Alertes en service. ",
     goesTo: "Destination : votre {device}.",
@@ -61,6 +61,24 @@ export const alerts: CDict["alerts"] = {
     getOnPhone: "{link}.",
     getOnPhoneLink: "Les recevoir sur le téléphone",
     myAlerts: "Mes alertes",
+  },
+
+  windows: {
+    title: "Quel changement, un seul, capte le plus de mises en ligne ?",
+    had: "{windows} pour cette sélection ces {days} derniers",
+    windowsN: { one: "# mise en ligne", other: "# mises en ligne" } as Forms,
+    daysN: { one: "# jour", other: "# jours" } as Forms,
+    best: " · meilleur changement : {what}, {gain}",
+    noGain: " · aucun changement proche n’en ajoute",
+    gainN: { one: "+# mise en ligne", other: "+# mises en ligne" } as Forms,
+    tooFew: "Trop peu de mises en ligne ces {days} derniers pour classer les changements ({n} relevées)",
+    counting: "Lecture du journal…",
+    listed: "Sur la page d’Apple {time} au total ; les mises en ligne qui se chevauchent comptent une fois.",
+    storeAt: "{store}, ~{dist}",
+    cost: { one: "# alerte de plus", other: "# alertes de plus" } as Forms,
+    addButton: "Prendre",
+    add: "Prendre {what}",
+    note: "Tiré du journal RestockWire de la page de retrait d’Apple. Il compte ce qui a été en ligne, pas ce qui le sera, et ne dit rien de vos chances d’achat. Une mise en ligne court du retour en stock à la rupture, ou jusqu’à maintenant si elle tient encore.",
   },
 
   matrix: {

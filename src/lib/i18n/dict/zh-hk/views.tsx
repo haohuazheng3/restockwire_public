@@ -405,7 +405,7 @@ export const views: Dict["views"] = {
         { q: "為何每間 Apple Store 的 iPhone Duo 都「沒有貨」？", a: sell
           ? `因為補貨很短暫：${where}量度到的 ${n(sell.n)} 次售罄補貨中，${pct(sell.within2min)} 在 2 分鐘內售罄，${pct(sell.within20min)} 在 20 分鐘內。此刻 ${n(x.stores)} 間中有 ${n(x.duoNow)} 間上架，所以大部分時間 apple.com 顯示「沒有貨」是實情，即使當日補了幾十次也一樣（[「沒有貨」是甚麼意思](/apple-store-pickup-explained)）。`
           : `取貨現貨每次只出現幾分鐘；此刻${where} ${n(x.stores)} 間分店中有 ${n(x.duoNow)} 間上架（[「沒有貨」是甚麼意思](/apple-store-pickup-explained)）。` },
-        { q: "我的 Apple Store 補回 iPhone Duo 時，可以收到通知嗎？", a: `可以：為那間分店設一個提醒，指定容量及顏色，該分店便會改為每 ${SPEED.fastSec} 秒檢查一次；確認補貨後約 ${SPEED.alertSec} 秒，你的手機便知道（[設定提醒](${x.alert})；[運作原理](/how-restock-alerts-work)）。` },
+        { q: "我的 Apple Store 補回 iPhone Duo 時，可以收到通知嗎？", a: `可以：為那間分店設一個提醒，指定容量及顏色，該分店便會改為每 ${SPEED.fastSec} 秒檢查一次；確認補貨後約 ${SPEED.alertSec} 秒便發出推送（[設定提醒](${x.alert})；[運作原理](/how-restock-alerts-work)）。` },
       ];
     },
     sources: {
@@ -558,7 +558,7 @@ export const views: Dict["views"] = {
     methodLead: <b>一次補貨 = 某款配置在 apple.com 出現於一間原本沒有上架的分店、可供店舖取貨，並經兩次相符的檢查確認。</b>,
     methodKeys: (x: RestockTimesView): Point[] => [
       { text: <>有提醒的分店：每 <b className="text-ink">{SPEED.fastSec} 秒</b>；{x.one ? `${rtW(x)}的 Apple Store` : `${rtW(x)}每一間 Apple Store`}：每 <b className="text-ink">{SPEED.checkSec} 秒</b></> },
-      { text: <>其他追蹤網站公布的間隔：<b className="text-ink">8 秒至 15 分鐘</b>；我們只比較對方公布的數字</> },
+      { text: <>其他追蹤網站公布的間隔：<b className="text-ink">5 秒至 15 分鐘</b>；我們只比較對方公布的數字</> },
       { text: <>新出現的「有貨」：<b className="text-ink">約一秒後</b>重讀，一致才入帳</> },
       { text: <>貨消失：等<b className="text-ink">下一輪</b>讀數確認</> },
       { text: <>分店第一次被看到、請求失敗、逾時：<b className="text-ink">永不</b>當作補貨，也永不當作「沒有貨」</>, no: true },

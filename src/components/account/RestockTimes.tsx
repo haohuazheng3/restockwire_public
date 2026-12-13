@@ -1,11 +1,13 @@
 /**
- * The account page's two restock modules, both about the stores the user has alerts at (and their phones'
- * models): "When your stores restock" (hours and weekdays restocks land, last 30 days, in the stores' time
- * zone) and the restock timeline (each time of day they landed, earliest first, "now" placed among them).
+ * The account page's three restock rows, all about the stores the user has alerts at (and their phones' models),
+ * each folded into one line like every row of the dashboard: "Restock hours at your stores" (hours and weekdays
+ * restocks land, STATS_DAYS window, in the stores' time zone), the restock timeline (each time of day they landed,
+ * earliest first, "now" placed among them) and how long their restocks stay listed.
  * Adding or removing a store changes both. While the user's stores have had few restocks, every other store
  * in that time zone is drawn faintly underneath (grey bars, hollow timeline dots) so there is a shape to
  * read — never in place of the user's own. Other trackers' published reports at the user's stores, when there
- * are any, are drawn as their own dashed series (stacked over ours, legend + footnote) and never counted.
+ * are any, are drawn as their own dashed series on the hour and weekday bars (legend + footnote) and never
+ * counted; the timeline lists RestockWire's own confirmed restocks only.
  */
 import { MODELS, STORE_INDEX, partNumbersFor, storeTimeZone, storesOf } from "@/lib/apple/catalog";
 import { STATS_DAYS } from "@/lib/stock/window";
@@ -23,6 +25,11 @@ import type { Lang } from "@/lib/i18n/locales";
 import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { alertMarks } from "@/lib/alertMarks";
+import { Section } from "@/components/alerts/Section";
+import { ClockIcon, HourglassIcon } from "./icons";
+import { DASHBOARD_GROUP } from "@/lib/dashboard";
+import { num } from "@/lib/i18n/format";
+import { FoldedRowSkeleton } from "./FoldedRowSkeleton";
 
 type Rule = { userId: string; createdAt: Date | string; active: boolean; model: string; storages: string[]; colors: string[]; storeNumbers: string[] };
 /** Rows in the "Restock by restock" list (each marked against the member's alerts). */
@@ -78,7 +85,7 @@ export async function RestockTimes({ watches }: { watches: Rule[] }) {
   const zoneStores = countries.flatMap((cc) => storesOf(cc)).filter((s) => storeTimeZone(s) === tz).map((s) => s.storeNumber);
   const others = zoneStores.filter((n) => !own.includes(n));
 
-  const [mine, mineSlots, rep, sell] = await Promise.all([restockPattern(own, parts, [], tz), restockSlots(own, parts, tz), restockReportStats(own, tz, STATS_DAYS, undefined, parts), sellouts({ storeNumbers: own, parts , limit: LIST })]);
+  const [mine, mineSlots, rep, sell] = await Promise.all([restockPattern(own, parts, [], tz), restockSlots(own, parts, tz), restockReportStats(own, tz, STATS_DAYS, undefined, parts), sellouts({ storeNumbers: own, parts, limit: LIST })]);
   // Which listed restocks the member was alerted to, had no alert for, or predate their alert (lib/alertMarks.ts).
   const listed = sell.recent.slice(0, LIST);
   const notes = listed.length
@@ -110,22 +117,24 @@ export async function RestockTimes({ watches }: { watches: Rule[] }) {
   // The timeline: the user's own times, plus the zone's when theirs are few (marked, never merged).
   const ownLine = buildTimeline(mineSlots, 12);
   const areaLine = thin ? buildTimeline(areaSlots, Math.max(6, 12 - ownLine.points.length)) : null;
-  // Other trackers' reports at the user's stores: their own rows (dashed), never "next", never merged with ours.
-  const repLine = rep ? buildTimeline(rep.slots, 8) : null;
   const rows: TimelineRow[] = [
     ...ownLine.points.map((pt) => ({ min: pt.min, drops: pt.drops, mine: true, where: storeList(pt.stores.map((s) => s.storeNumber), w.store), whereAll: pt.stores.map((s) => `${w.store(s.storeNumber)} ${s.drops}×`).join(", ") })),
     ...(areaLine?.points ?? []).map((pt) => ({ min: pt.min, drops: pt.drops, mine: false, where: d.otherStores(pt.stores.length), whereAll: pt.stores.map((s) => `${w.store(s.storeNumber)} ${s.drops}×`).join(", ") })),
-    ...(repLine?.points ?? []).map((pt) => ({ min: pt.min, drops: pt.drops, mine: false, reported: true, where: storeList(pt.stores.map((s) => s.storeNumber), w.store), whereAll: pt.stores.map((s) => `${w.store(s.storeNumber)} ${s.drops}×`).join(", ") })),
   ];
-  rows.sort((a, b) => a.min - b.min || Number(b.mine) - Number(a.mine) || Number(Boolean(a.reported)) - Number(Boolean(b.reported)));
+  rows.sort((a, b) => a.min - b.min || Number(b.mine) - Number(a.mine));
+
+  // Each folded row's one line: the figure someone would open it for (the peak hour, the typical listing).
+  const lang = pageLocale().lang;
+  const timesLine = patterned ? `${w.hour(topMine[0])} · ${d.busiest(yours, null)}`
+    : area && area.total >= PATTERN ? `${w.hour(top[0])} · ${d.busiestArea(zoneStores.length, zone)}`
+    : d.countLine(yours, mine.total);
+  const typical = sell.summary.medianSec != null && sell.summary.n >= 3 ? sell.summary.medianSec : null;
+  const sellLine = typical != null ? `${num(lang, typical < 120 ? typical : Math.round(typical / 60))} ${typical < 120 ? u.s : u.min} · ${d.typical}` : d.sellMeta(what, own.length, sell.summary.days);
 
   return (
     <>
-      <section className="pane p-5 sm:p-6" aria-labelledby="restock-times">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 id="restock-times" className="text-xl font-semibold">{d.title}</h2>
-          <span className="text-xs text-ink-3">{d.meta(what, own.length, mine.days, zone)}</span>
-        </div>
+      <Section id="restock-times" group={DASHBOARD_GROUP} icon={<ClockIcon />} title={d.title} summary={timesLine} defaultOpen={false}>
+        <div className="text-xs text-ink-3">{d.meta(what, own.length, mine.days, zone)}</div>
         {/* The numbers that used to be a sentence: busiest hour, next window, how long one lasts, how many. */}
         <StatGrid cols={4} className="mt-3">
           {patterned
@@ -185,34 +194,21 @@ export async function RestockTimes({ watches }: { watches: Rule[] }) {
           </div>
         )}
         {rep && <ReportsNote reports={rep} mark={patterned ? d.reportMarkBars : d.reportMarkDots} />}
-      </section>
-      <RestockTimeline rows={rows} nowMin={nowMin} clocks={Object.fromEntries([nowMin, ...rows.map((r) => r.min)].map((m) => [m, clockIn(pageLocale().lang, m)]))} tz={tz} zone={zone} days={mine.days} hidden={ownLine.hidden} yours={yours} Yours={d.Yours(own.length)} mixed={Boolean(areaLine && areaLine.points.length)} {...(repLine?.points.length && rep ? { reported: { sources: rep.sources, models: rep.models, from: rep.from, to: rep.to } } : {})} />
-      <section className="pane p-5 sm:p-6" aria-labelledby="sellout-times">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 id="sellout-times" className="text-xl font-semibold">{d.sellTitle}</h2>
-          <span className="text-xs text-ink-3">{d.sellMeta(what, own.length, sell.summary.days)}</span>
-        </div>
+      </Section>
+      <RestockTimeline rows={rows} nowMin={nowMin} clocks={Object.fromEntries([nowMin, ...rows.map((r) => r.min)].map((m) => [m, clockIn(pageLocale().lang, m)]))} tz={tz} zone={zone} days={mine.days} hidden={ownLine.hidden} yours={yours} Yours={d.Yours(own.length)} mixed={Boolean(areaLine && areaLine.points.length)} />
+      <Section id="sellout-times" group={DASHBOARD_GROUP} icon={<HourglassIcon />} title={d.sellTitle} summary={sellLine} defaultOpen={false}>
+        <div className="text-xs text-ink-3">{d.sellMeta(what, own.length, sell.summary.days)}</div>
         <div className="mt-3"><SellOutTimes data={sell} label={d.sellLabel(yours)} showStore={own.length > 1} limit={LIST} marks={marks} markLabels={d.mark} /></div>
-      </section>
+      </Section>
     </>
   );
 }
 
-/** Same footprint while the numbers load, so nothing below jumps. */
+/** The three rows, folded, while the numbers load: the same height as what replaces them, so nothing below jumps. */
 export function RestockTimesSkeleton() {
   return (
     <>
-      <section className="pane p-5 sm:p-6" aria-hidden>
-        <div className="skeleton h-6 w-56" />
-        <div className="skeleton mt-3 h-4 w-full max-w-xl" />
-        <div className="mt-4 flex h-32 items-end gap-[3px]">{Array.from({ length: 24 }, (_, i) => <div key={i} className="skeleton flex-1" style={{ height: `${20 + ((i * 37) % 60)}%` }} />)}</div>
-        <div className="skeleton mt-6 h-16 w-full" />
-      </section>
-      <section className="pane p-5 sm:p-6" aria-hidden>
-        <div className="skeleton h-6 w-44" />
-        <div className="skeleton mt-3 h-4 w-full max-w-lg" />
-        <div className="mt-5 space-y-3">{Array.from({ length: 6 }, (_, i) => <div key={i} className="skeleton h-6 w-full" />)}</div>
-      </section>
+      {[0, 1, 2].map((i) => <FoldedRowSkeleton key={i} />)}
     </>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 /**
- * The dashboard's last section: "Delete this account" (owner 2026-12-01: every member can delete their own
+ * The dashboard's last row: "Delete this account" (owner 2026-12-01: every member can delete their own
  * account, which until then took an email to us). Two steps, like "Cancel subscription": the row says what goes and what a running
  * plan loses, the first button asks, the second deletes (POST /api/me/delete). Afterwards this browser stops
  * receiving pushes and is signed out to the home page.
@@ -8,6 +8,8 @@
 import { useState } from "react";
 import { useClerk } from "@clerk/nextjs";
 import { Section } from "@/components/alerts/Section";
+import { TrashIcon } from "./icons";
+import { DASHBOARD_GROUP } from "@/lib/dashboard";
 import { useAppLocale, useLang, useT } from "@/components/i18n/LangProvider";
 import { day as dayIn, fill } from "@/lib/i18n/format";
 import { signInHome } from "@/lib/i18n/locales";
@@ -49,7 +51,7 @@ export function DeleteAccountSection({ email, plan }: { email: string; plan: Del
   };
   const until = plan?.endsAt ? (lang === "en" ? new Date(plan.endsAt).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : dayIn(lang, plan.endsAt, "UTC")) : null;
   return (
-    <Section id="delete-account" title={d.title} summary={d.summary} defaultOpen={false}>
+    <Section id="delete-account" group={DASHBOARD_GROUP} icon={<TrashIcon />} title={d.title} summary={d.summary} defaultOpen={false}>
       <p className="text-sm text-ink-2">{d.lead}</p>
       {plan && <p className="mt-2 text-sm font-medium text-ink">{plan.ending && until ? fill(d.planEnding, { plan: plan.name, date: until }) : fill(d.plan, { plan: plan.name })}</p>}
       <p className="mt-2 text-xs text-ink-3">{d.kept}</p>

@@ -111,7 +111,9 @@ export function decideSubscribeWrite(input: { sessionUserId: string | null; exis
 /** Topic header: ≤ 32 base64url characters; queued pushes with the same topic collapse at the push service. */
 export function pushTopic(tag: string): string {
   const safe = tag.replace(/[^A-Za-z0-9_-]/g, "-");
-  if (safe.length <= 32) return safe;
+  // Apple decodes the Topic as base64url, and no base64 text is 4n + 1 characters long: such a Topic comes back
+  // 400 BadWebPushTopic. One extra "-" makes it 4n + 2. The hashed form below is always 32.
+  if (safe.length <= 32) return safe.length % 4 === 1 ? `${safe}-` : safe;
   // FNV-1a 32-bit over the full tag keeps long tags distinct; the prefix keeps them readable in logs.
   let h = 0x811c9dc5;
   for (let i = 0; i < tag.length; i++) {

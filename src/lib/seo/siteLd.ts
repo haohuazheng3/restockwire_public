@@ -15,12 +15,12 @@ export const WEBSITE_ID = `${SITE}/#website`;
 export const SITE_DESCRIPTION =
   `RestockWire is the wire service for iPhone restocks. It logs every confirmed restock of the iPhone Duo, iPhone 18 Pro and iPhone 18 Pro Max ` +
   `at ${ALL_STORES.length} Apple Stores across ${INTL_CODES.length + 1} countries, shows live in-store pickup stock, and names the hour each store tends to restock. ` +
-  `Alert stores sit on a ${SPEED.fastSec}-second read — RestockWire's fastest published check interval among iPhone stock trackers, whose own figures run ${OTHER_TRACKERS} — and the rest on a ${SPEED.checkSec}-second read. ` +
-  `Nothing is published until a second read agrees; the push follows the confirmation by about ${SPEED.alertSec} seconds.`;
+  `Alert stores sit on a ${SPEED.fastSec}-second read (the intervals iPhone stock trackers publish about themselves run ${OTHER_TRACKERS}) and the rest on a ${SPEED.checkSec}-second read. ` +
+  `Nothing is published until a second read agrees; the push is sent about ${SPEED.alertSec} seconds after the confirmation.`;
 
 export const SITE_FEATURES = [
   `${SPEED.fastSec}-second reads on alert stores; ${SPEED.checkSec}-second reads on all other Apple Stores`,
-  `Phone push roughly ${SPEED.alertSec} seconds after the confirming read`,
+  `Push sent roughly ${SPEED.alertSec} seconds after the confirming read`,
   "Two reads must agree before a change counts; a first sighting is a baseline, not a restock",
   "Per-store restock hours: typical local hour, busiest weekday, 14-day count",
   "Running log of confirmed restocks and sell-outs: minute, store, exact configuration",

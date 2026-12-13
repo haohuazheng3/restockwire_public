@@ -193,8 +193,8 @@ export default async function SellOutTimesPage() {
       ? `Barely: a median of ${wk.weekend.medianSec} seconds on Saturdays and Sundays (${wk.weekend.n} timed) against ${wk.weekday.medianSec} on weekdays (${wk.weekday.n}), in each store's own local day over ${wk.spanDays} days.`
       : `Unknown so far: a weekday comparison needs timed sell-outs spanning ${WEEKDAY_MIN_SPAN} days, and ours span ${wk.spanDays}. The measured medians replace this sentence once the span is reached.` },
     { q: "Why does refreshing apple.com never catch a listing?", a: band
-      ? `Because a listing lives about ${band} and the rest of the day reads "currently unavailable"; two reloads a few minutes apart miss almost all of them. An alert on your stores arrives about ${SPEED.alertSec} seconds after a restock is confirmed ([what one alert covers](/iphone-duo-restock-alerts)).`
-      : `Because a listing lives seconds and the rest of the day reads "currently unavailable"; two reloads a few minutes apart miss almost all of them. An alert on your stores arrives about ${SPEED.alertSec} seconds after a restock is confirmed ([what one alert covers](/iphone-duo-restock-alerts)).` },
+      ? `Because a listing lives about ${band} and the rest of the day reads "currently unavailable"; two reloads a few minutes apart miss almost all of them. An alert on your stores goes out about ${SPEED.alertSec} seconds after a restock is confirmed ([what one alert covers](/iphone-duo-restock-alerts)).`
+      : `Because a listing lives seconds and the rest of the day reads "currently unavailable"; two reloads a few minutes apart miss almost all of them. An alert on your stores goes out about ${SPEED.alertSec} seconds after a restock is confirmed ([what one alert covers](/iphone-duo-restock-alerts)).` },
     { q: "How does RestockWire know a listing is gone?", a: `A configuration counts as listed when two checks about a second apart both see it for pickup, and as gone when the next round no longer does; the seconds between the two checks are the figure. All ${STORES.length} US Apple Stores are read every ${SPEED.checkSec} seconds and stores with alerts every ${SPEED.fastSec}, since ${longDate(TRACKING_SINCE_US)}; RestockWire is independent of Apple and counts no other tracker's reports.` },
   ];
   const sources: Source[] = [
@@ -342,11 +342,11 @@ export default async function SellOutTimesPage() {
               <Stat value={pct(ds.caught.m1)} label="of Duo restocks seen by a check once a minute" tone="warn" />
               <Stat value={pct(ds.caught.m5)} label="seen by a check once in 5 minutes" tone="warn" />
               <Stat value={pct(ds.caught.m15)} label="seen by a check once in 15 minutes" tone="warn" />
-              <Stat value={`~${SPEED.alertSec}`} unit="s" label="RestockWire: from the confirmed restock to the push on your phone" tone="accent" />
+              <Stat value={`~${SPEED.alertSec}`} unit="s" label="RestockWire: from the confirmed restock to the push going out" tone="accent" />
             </StatGrid>
           )}
           <ol className="my-4 grid gap-3 sm:grid-cols-2">
-            <Swap no="Reloading apple.com yourself" yes="One alert on two or three stores" why={`Your stores are on the ${SPEED.fastSec}-second wire and every other Apple Store on the ${SPEED.checkSec}-second one; a first "available" is asked again about a second later, and the push lands about ${SPEED.alertSec} seconds after that.`} />
+            <Swap no="Reloading apple.com yourself" yes="One alert on two or three stores" why={`Your stores are on the ${SPEED.fastSec}-second wire and every other Apple Store on the ${SPEED.checkSec}-second one; a first "available" is asked again about a second later, and the push goes out about ${SPEED.alertSec} seconds after that.`} />
             <Swap no="A tracker that looks every few minutes" yes={`A check every ${SPEED.fastSec} seconds`} why={band ? `A listing that lives about ${band} is usually gone between two slow looks.` : "A listing that lives seconds is usually gone between two slow looks."} />
           </ol>
           <Keys items={[

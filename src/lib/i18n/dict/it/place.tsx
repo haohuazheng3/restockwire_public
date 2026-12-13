@@ -216,7 +216,7 @@ function duoPoints(i: IntlPlaceInput, w: string, alert: string): Block[] {
   if (st.medianMs != null) items.push(`**Quanto dura una disponibilità:** circa ${fmtDuration(st.medianMs, IT)} (mediana) prima che il Duo si esaurisca di nuovo`);
   const which = n === 1 ? "sull'unico negozio" : n <= 3 ? `su ${n === 2 ? "entrambi i" : "tutti e tre i"} negozi` : `sui ${Math.min(n, 5)} negozi più vicini`;
   items.push(`**Scorciatoia per averne uno:** [un avviso sull'iPhone Duo ${aLuogo(w)}](${alert}), ${which} che raggiungi davvero; quei negozi passano a una lettura ogni 5 secondi`);
-  items.push("**Una regola di avviso** è un negozio × una configurazione esatta, e la notifica arriva circa 3 secondi dopo che una seconda lettura ha confermato il rifornimento");
+  items.push("**Una regola di avviso** è un negozio × una configurazione esatta, e la notifica parte circa 3 secondi dopo che una seconda lettura ha confermato il rifornimento");
   const blocks: Block[] = [];
   if (have.length === 0 && st.month === 0) blocks.push({ t: "note", text: "**Cambia da un minuto all'altro:** un avviso vede il prossimo rifornimento molto prima di quanto farebbe un aggiornamento di apple.com." });
   blocks.push({ t: "ul", items });
@@ -382,7 +382,7 @@ function homeSections(i: HomeCopyInput): KeywordSection[] {
     {
       id: "alerts",
       h2: `Come funzionano gli avvisi di rifornimento ${where}?`,
-      lead: `Scegli ${n === 1 ? "il negozio" : "i negozi"} e l'iPhone esatto; quando ${n === 1 ? "il negozio" : "uno di essi"} lo rende disponibile per il Ritiro in negozio, ti arriva una notifica sul telefono circa 3 secondi dopo la conferma del rifornimento.`,
+      lead: `Scegli ${n === 1 ? "il negozio" : "i negozi"} e l'iPhone esatto; quando ${n === 1 ? "il negozio" : "uno di essi"} lo rende disponibile per il Ritiro in negozio, ti inviamo una notifica circa 3 secondi dopo la conferma del rifornimento.`,
       blocks: [
         { t: "ol", items: [
           n === 1 ? `Scegli iPhone, capacità e colore in **Avvisami**; il negozio è ${apple(stores[0])}, ${cityLabel(cc, stores[0].city, IT)}.` : "Scegli iPhone, capacità e colore in **Avvisami**, poi seleziona i negozi che puoi raggiungere: i più vicini sono in cima, con i chilometri su strada e il tempo in auto.",
@@ -409,7 +409,7 @@ function homeFaq(cc: CountryCode, rt: RestockTimesBrief): Faq[] {
   return [
     { q: `Dove trovo l'iPhone Duo ${where} adesso?`, a: `{{duo.storesNow}} su ${N(n)} all'ultima lettura ({{asOf}}). [Disponibilità iPhone Duo ${where}](${p}/in-stock/iphone-duo) indica ogni negozio e configurazione e si aggiorna ogni 15 secondi.` },
     { q: `A che ora torna l'iPhone Duo ${where}?`, a: when },
-    { q: `Quanto velocemente RestockWire vede un rifornimento ${where}?`, a: `I negozi con avvisi vengono letti ogni 5 secondi e tutti gli Apple Store ${where} ogni 15; un primo «disponibile» viene riletto entro un secondo. Il rifornimento confermato arriva sul tuo telefono circa 3 secondi dopo.` },
+    { q: `Quanto velocemente RestockWire vede un rifornimento ${where}?`, a: `I negozi con avvisi vengono letti ogni 5 secondi e tutti gli Apple Store ${where} ogni 15; un primo «disponibile» viene riletto entro un secondo. La notifica del rifornimento confermato parte circa 3 secondi dopo.` },
     { q: "Serve un piano per consultare la disponibilità?", a: "No: disponibilità in tempo reale, mappa e registro dei rifornimenti sono gratis. Un piano aggiunge le regole di avviso, addebitate in dollari USA: Plus $5 al mese per 10, Pro $10 per 20, Max $20 per 50, e si disdice quando vuoi ([prezzi](/pricing))." },
     taxFaq(cc, paese(cc)),
     { q: "Un avviso mi tiene da parte il telefono?", a: `No: lo fa solo un ordine su apple.com con ritiro in negozio. L'avviso ti porta per primo al pagamento, e Apple tiene da parte l'apparecchio una volta che hai pagato ([aiuto Apple sul ritiro](${pickupHelpIt(cc).url})).` },

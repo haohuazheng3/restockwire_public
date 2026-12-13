@@ -25,6 +25,8 @@ import { LanguageSection } from "@/components/account/LanguageSection";
 import { DeleteAccountSection } from "@/components/account/DeleteAccountSection";
 import { AlertEditor } from "@/components/alerts/AlertEditor";
 import { Section } from "@/components/alerts/Section";
+import { CardIcon, InboxIcon } from "@/components/account/icons";
+import { DASHBOARD_GROUP } from "@/lib/dashboard";
 import { CancelPlanLink, PlanPanel } from "@/components/alerts/PlanPanel";
 import { HydrationProbe } from "@/components/account/HydrationProbe";
 import { SourceSurvey } from "@/components/account/SourceSurvey";
@@ -43,9 +45,10 @@ export async function generateMetadata() {
 }
 
 /**
- * The dashboard, one page of sections: how alerts reach you (devices and email), alerts (phones × stores, ticked in place), plan,
- * restock patterns, alerts sent. Nothing opens a dialog or another page except Stripe's own checkout, and once
- * per account the one-tap "where did you hear about us" (SourceSurvey; answers go to Neon).
+ * The dashboard: the alerts headline (phones × stores), then one accordion of folded rows (owner 2026-12-12): how
+ * alerts reach you (devices and email), phones, stores, plan, the 20-second checkout, restock hours, sell-out times,
+ * the restock timeline, alerts sent, language, delete. Nothing opens a dialog or another page except Stripe's own
+ * checkout, and once per account the one-tap "where did you hear about us" (SourceSurvey; answers go to Neon).
  * Written in the person's language whatever countries their stores are in; times in each store's own zone.
  */
 export default async function Account() {
@@ -80,33 +83,38 @@ export default async function Account() {
   const past = watches.filter((w) => !w.active).map((w) => countryOfStore(w.storeNumbers[0] ?? "")).filter((c): c is CountryCode => Boolean(c));
   const home = editorHomeCountry(chosen.map((s) => s.country), past, pageLocale().cc);
   return (
-    <div id="account-root" className="mx-auto max-w-5xl space-y-4 px-4 pt-8">
+    <div id="account-root" className="mx-auto max-w-3xl space-y-2.5 px-4 pt-6">
       <HydrationProbe />
       <Identify userRef={u.id} email={u.email} />
       <RefreshOnAlertsChange />
       {surveyDatabaseUrl() && !u.meta[ASKED_META] && <SourceSurvey s={d.source} lang={lang} />}
-      <div className="flex flex-wrap items-end justify-between gap-4 pb-2">
-        <div>
-          <div className="eyebrow">{d.signedInAs(u.email)}</div>
-          <h1 className="display mt-1 text-3xl sm:text-4xl">{d.title}</h1>
+      <div className="flex items-center justify-between gap-3 pb-1 pt-1">
+        <div className="min-w-0">
+          <h1 className="display text-3xl sm:text-4xl">{d.title}</h1>
+          <div className="mt-0.5 truncate text-sm text-ink-3" title={d.signedInAs(u.email)}>{u.email}</div>
         </div>
         <SignOutButton />
       </div>
 
-      {/* First thing on the dashboard (owner 2026-11-05): are phone notifications on? If not, the one button that turns
-          them on. Since 2026-12-02 the same card holds the device list and, under it, the email switch (EmailAlerts). */}
-      {/* While a paid plan renews, "Turn off" also says that turning notifications off does not end it (2026-11-22). */}
-      <PushSetup refresh vapidPublicKey={env.vapidPublicKey()} account={deviceInfo} hasPhone={hasMobileDevice(pushing)}
-        mail={<EmailAlerts state={mailState} email={u.email} />}
-        renewing={plan.key !== "free" && sub?.currentPeriodEnd && !sub.cancelAtPeriodEnd ? { plan: PLANS[plan.key].name, renewsAt: sub.currentPeriodEnd.toISOString() } : null}>
-        {devices.length > 0 && (
-          <DeviceList devices={devices.map((x) => ({ id: x.id, hash: endpointHash(x.endpoint), platform: x.platform, standalone: x.standalone, added: ago(lang, x.createdAt), lastAlert: x.lastSentAt ? ago(lang, x.lastSentAt) : null, disabledAt: x.disabledAt?.toISOString() ?? null, lastError: x.lastError }))} />
-        )}
-      </PushSetup>
+      {/* Every module below the headline is a folded row of one accordion (owner 2026-12-12): an icon, a title, one
+          line, at most one open. First under the headline (since 2026-11-05: are notifications on?) is how alerts reach
+          you: its two pills say whether the devices and email are on without opening anything; inside are the device
+          part, the device list and the email switch (EmailAlerts, 2026-12-02). While a paid plan renews, "Turn off"
+          also says that turning notifications off does not end it (2026-11-22). */}
+      <AlertEditor variant="page" catalog={buildPhoneCatalog(home, lang)} known={chosen} account={{ set, plan: { key: plan.key, limit: plan.limit, used: active } }}
+        lead={(
+          <PushSetup row vapidPublicKey={env.vapidPublicKey()} account={deviceInfo} hasPhone={hasMobileDevice(pushing)}
+            mailOn={mailState !== "off"} mail={<EmailAlerts state={mailState} email={u.email} />}
+            renewing={plan.key !== "free" && sub?.currentPeriodEnd && !sub.cancelAtPeriodEnd ? { plan: PLANS[plan.key].name, renewsAt: sub.currentPeriodEnd.toISOString() } : null}>
+            {devices.length > 0 && (
+              <DeviceList devices={devices.map((x) => ({ id: x.id, hash: endpointHash(x.endpoint), platform: x.platform, standalone: x.standalone, added: ago(lang, x.createdAt), lastAlert: x.lastSentAt ? ago(lang, x.lastSentAt) : null, disabledAt: x.disabledAt?.toISOString() ?? null, lastError: x.lastError }))} />
+            )}
+          </PushSetup>
+        )} />
 
-      <AlertEditor variant="page" catalog={buildPhoneCatalog(home, lang)} known={chosen} account={{ set, plan: { key: plan.key, limit: plan.limit, used: active } }} />
-
-      <Section id="plan" title={d.plan.title} defaultOpen={plan.key === "free"}
+      {/* Folded like the rest; its one line still says how much of the plan is in use ("Plus · 3 of 10 running"). A free
+          account gets the "choose a plan" bar under the headline, whose button opens this row. */}
+      <Section id="plan" group={DASHBOARD_GROUP} icon={<CardIcon />} title={d.plan.title} defaultOpen={false}
         foot={plan.key !== "free" ? (!sub?.cancelAtPeriodEnd ? <CancelPlanLink /> : undefined) : (ever?.n ?? 0) === 0 ? <OtherEmailHint email={u.email} /> : undefined}
         summary={plan.key === "free" ? d.plan.none : `${d.plan.summary(PLANS[plan.key].name, Math.min(active, plan.limit), plan.limit)}${renews ? (sub?.cancelAtPeriodEnd ? d.plan.ends(renews) : d.plan.renews(renews)) : ""}`}>
         <PlanPanel recommend={plan.key === "free" ? fit : active > plan.limit ? PAID_PLANS.find((k) => PLANS[k].limit >= active) ?? "max" : null}
@@ -116,14 +124,12 @@ export default async function Account() {
       {/* What to do before the next alert, so the push leaves four taps; the guide and the window below. */}
       <FastCheckoutCard />
 
-      {/* Streams in after the rest: thirty days of events for every store the user watches. */}
+      {/* Streams in after the rest: the stats window's events for every store the user watches (three folded rows). */}
       <Suspense fallback={active ? <RestockTimesSkeleton /> : null}>
         <RestockTimes watches={watches} />
       </Suspense>
 
-      <LanguageSection saved={row[0]?.locale ?? null} />
-
-      <Section id="sent" title={d.sent.title} defaultOpen={false} summary={sent.length ? d.sent.last(ago(lang, sent[0].createdAt)) : d.sent.none}>
+      <Section id="sent" group={DASHBOARD_GROUP} icon={<InboxIcon />} title={d.sent.title} defaultOpen={false} summary={sent.length ? d.sent.last(ago(lang, sent[0].createdAt)) : d.sent.none}>
         {sent.length === 0 ? <p className="text-sm text-ink-3">{d.sent.empty}</p> : (
           <ul className="divide-y divide-line text-sm">
             {sent.map((n) => {
@@ -137,7 +143,9 @@ export default async function Account() {
         )}
       </Section>
 
-      {/* Last on the page: the member deletes the account themselves (owner 2026-12-01). A running plan stops with it. */}
+      <LanguageSection saved={row[0]?.locale ?? null} />
+
+      {/* The last row: the member deletes the account themselves (owner 2026-12-01). A running plan stops with it. */}
       <DeleteAccountSection email={u.email}
         plan={plan.key !== "free" && sub ? { name: PLANS[plan.key].name, endsAt: sub.currentPeriodEnd?.toISOString() ?? null, ending: Boolean(sub.cancelAtPeriodEnd) } : null} />
     </div>

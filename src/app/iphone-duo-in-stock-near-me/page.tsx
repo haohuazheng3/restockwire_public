@@ -228,7 +228,7 @@ export default async function NearMePage() {
           <Steps steps={[
             { title: "Share your location or enter a ZIP", hint: "Ranking happens in your browser. Your location stays on your device; a ZIP only picks a small file of ZIP centers by its first three digits." },
             { title: "Check each store's badge", hint: `A green badge counts the configurations listed now, out of ${items.length}; a grey one means sold out, which is the usual state.` },
-            { title: "Put two or three reachable stores on the wire", hint: `They move to ${SPEED.fastSec}-second checks, and a confirmed restock reaches your phone about ${SPEED.alertSec} seconds later.` },
+            { title: "Put two or three reachable stores on the wire", hint: `They move to ${SPEED.fastSec}-second checks, and a confirmed restock sets off a push about ${SPEED.alertSec} seconds later.` },
           ]} />
           <ChipLinks items={[
             { href: "/apple-stores", label: "Stores by state" },

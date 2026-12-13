@@ -237,7 +237,7 @@ function duoPoints(i: IntlPlaceInput, w: string, alert: string): Block[] {
   if (have.length > 0 && st.month > 0) items.push(`**Confirmed ${sinceWhenIntl()}:** ${plural(st.month, "Duo restock")} across the stores in ${w}`);
   if (st.medianMs != null) items.push(`**How long a listing lasts:** about ${fmtDuration(st.medianMs)} at the median before the Duo sells out again`);
   items.push(`**Fastest route to one:** [put the iPhone Duo on the wire in ${w}](${alert}) across the ${n <= 3 ? (n === 2 ? "two" : "three") : `${Math.min(n, 5)} nearest`} stores you would travel to; stores with alerts are read every 5 seconds`);
-  items.push("**One alert rule** is one store × one exact configuration, and the push lands about 3 seconds after a second read confirms the restock");
+  items.push("**One alert rule** is one store × one exact configuration, and the push goes out about 3 seconds after a second read confirms the restock");
   const blocks: Block[] = [];
   if (have.length === 0 && st.month === 0) blocks.push({ t: "note", text: "**That changes in a minute:** an alert sees the next restock long before a refresh of apple.com would." });
   blocks.push({ t: "ul", items });
@@ -406,7 +406,7 @@ export function homeSections(i: HomeCopyInput): KeywordSection[] {
     {
       id: "alerts",
       h2: `How do restock alerts work ${c.inName}?`,
-      lead: `You pick the store${n === 1 ? "" : "s"} and the exact phone; when ${n === 1 ? "the store" : "one of them"} lists it for in-store pickup, a push lands on your phone about 3 seconds after the restock is confirmed.`,
+      lead: `You pick the store${n === 1 ? "" : "s"} and the exact phone; when ${n === 1 ? "the store" : "one of them"} lists it for in-store pickup, a push goes out about 3 seconds after the restock is confirmed.`,
       blocks: [
         { t: "ol", items: [
           n === 1 ? `Choose the iPhone, storage and color under **Get alerts**; the store is ${stores[0].name} in ${stores[0].city}.` : `Choose the iPhone, storage and color under **Get alerts**, then tick the stores you can reach; the nearest come first, with ${unit} on the road and minutes of driving shown.`,
@@ -445,7 +445,7 @@ export function homeFaq(cc: CountryCode, rt: RestockTimesBrief): Faq[] {
   void when;
   return [
     { q: `Which Apple Stores ${c.inName} list the iPhone Duo at this minute?`, a: `{{duo.storesNow}} of ${n} at the last read ({{asOf}}). [iPhone Duo stock ${c.inName}](${p}/in-stock/iphone-duo) names each store and configuration and refreshes every 15 seconds.` },
-    { q: `How quickly does RestockWire see a restock ${c.inName}?`, a: `Stores with alerts are read every 5 seconds and every Apple Store ${c.inName} every 15; a first "available" is re-read within a second. The confirmed restock is on your phone about 3 seconds later.` },
+    { q: `How quickly does RestockWire see a restock ${c.inName}?`, a: `Stores with alerts are read every 5 seconds and every Apple Store ${c.inName} every 15; a first "available" is re-read within a second. The push for a confirmed restock leaves about 3 seconds later.` },
     { q: "Do I need a plan to look at stock?", a: "No: live stock, the map and the restock log are free. A plan adds alert rules, billed in US dollars: Plus $5 a month for 10, Pro $10 for 20, Max $20 for 50, cancelled whenever you like ([pricing](/pricing))." },
     taxFaqIntl(cc, theName(c)),
     { q: "Does an alert hold the phone for me?", a: `No; only an apple.com pickup order does that. The alert gets you to checkout first, and Apple holds the unit once you have paid ([Apple's pickup help](${pickupHelp(cc).url})).` },

@@ -50,7 +50,7 @@ export const account = {
     title: "A 20-second reservation",
     sub: "everything except the final four taps, done in advance",
     lasts: "how long a typical Duo listing stays up",
-    push: "confirmed restock → push on your phone",
+    push: "confirmed restock → push sent out",
     tapsLeft: "taps left once the push arrives",
     steps: [
       { title: "Know your window", hint: "your stores' usual hours are below · be staged 10 min before" },
@@ -85,6 +85,8 @@ export const account = {
     next: (inHours: number) => (inHours === 0 ? "restock window: this hour" : `restock window in ${inHours} h`),
     typical: "how long a typical listing lasts",
     count: (yours: string, days: number, total: number, pattern: boolean) => (total === 0 ? `nothing restocked at ${yours} yet · past ${days} days` : `restocks at ${yours} · past ${days} days${pattern ? "" : " · not enough for a pattern"}`),
+    /** The folded row's line when there is no peak hour to name yet: "3 restocks at the store you watch". */
+    countLine: (yours: string, total: number) => (total === 0 ? `nothing restocked at ${yours} yet` : `${s(total, "restock")} at ${yours}`),
     byHour: (busiestInGreen: boolean) => `Per hour${busiestInGreen ? " · green marks the peak" : ""}`,
     byWeekday: (busiest: string | null) => `Per weekday${busiest ? ` · ${busiest} leads` : ""}`,
     /** Chart summary for screen readers; {items} joins entries such as "9 AM 2" or "Monday 1". */
@@ -138,7 +140,8 @@ export const account = {
     title: "Pricing",
     lead: "**An alert is one store × one exact iPhone.** Everything else on the site is free to read.",
     chips: ["Every one of the 269 US Apple Stores", "Cancel anytime", "Card or Link"],
-    fastest: "No iPhone stock tracker publishes a shorter check interval",
+    /** The speed block's heading (2026-12-12: no "shortest interval" claim; another tracker states 5 s too). */
+    speedTitle: `Your stores on the ${SPEED.fastSec}-second wire`,
     everyFast: `**${SPEED.fastSec} seconds** between checks on your stores · the intervals other trackers publish: ${OTHER_TRACKERS}`,
     /** {band}: a range such as "60–80 seconds", or the "about a minute" fallback. */
     sellsOut: (band: string) => `**${band}**: how long a typical iPhone Duo restock stays listed; some are gone in 20–30 seconds`,
@@ -146,7 +149,8 @@ export const account = {
     aboutMinute: "about a minute",
     sameSpeed: "One speed for every plan",
     rechecked: "between checks on your stores",
-    toPhone: "from confirmed restock to your phone",
+    /** The ~3 s tile: until the push service accepts the push. Arrival on the phone is not measured, so never "to your phone". */
+    toPush: "from a confirmed restock until the push leaves",
     listing: "a typical Duo listing, from listed to gone",
     note: { plus: "1 iPhone × 10 stores", pro: "2 iPhones × 10 stores", max: "5 iPhones × 10 stores" } as Record<string, string>,
     month: "/ month",

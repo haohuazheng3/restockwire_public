@@ -114,6 +114,7 @@ export const account: CDict["account"] = {
   channels: {
     title: "Så når notiserna dig",
     email: "Notiser via mejl",
+    device: "Pushnotiser till dina enheter",
     offer: "Ett valfritt tillägg: slå på det här så får {email} en kopia av varje påfyllningsnotis, utöver pushnotisen.",
     on: "{email} får en kopia av varje påfyllningsnotis, utöver pushnotisen.",
     only: "Så länge ingen enhet tar emot notiser kommer dina påfyllningsnotiser till {email}.",

@@ -109,6 +109,7 @@ export const account: CDict["account"] = {
   channels: {
     title: "通知の届き方",
     email: "メール通知",
+    device: "デバイスへのプッシュ",
     offer: "追加で使える機能です。オンにすると、プッシュ通知に加えて、再入荷のたびに {email} にも同じ内容が届きます。",
     on: "プッシュ通知に加えて、再入荷のたびに {email} にも同じ内容が届きます。",
     only: "通知を受け取る端末がないあいだ、再入荷の通知は {email} に届きます。",

@@ -109,6 +109,7 @@ export const account: CDict["account"] = {
   channels: {
     title: "So kommen Ihre Alarme an",
     email: "Alarme per E-Mail",
+    device: "Push auf Ihre Geräte",
     offer: "Als Extra: Einschalten, und {email} erhält zu jedem Restock-Alarm eine Kopie – zusätzlich zum Push.",
     on: "{email} erhält zu jedem Restock-Alarm eine Kopie – zusätzlich zum Push.",
     only: "Solange kein Gerät Mitteilungen empfängt, kommen Ihre Restock-Alarme bei {email} an.",

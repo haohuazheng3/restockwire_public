@@ -1,45 +1,30 @@
 import { Skeleton } from "@/components/ui/Skeleton";
+import { FoldedRowSkeleton } from "@/components/account/FoldedRowSkeleton";
 import { requestLocale } from "@/lib/i18n/server";
 import { dict } from "@/lib/i18n/dict";
 
-/** Account: eyebrow + title with the two buttons, plan card, notifications card, alerts list, recent alerts. */
+/**
+ * Account, as it will draw: the title with the address under it and "Sign out", the alerts headline, then the
+ * accordion's rows folded (notifications with its two pills, phones, stores, plan, checkout guide, alerts sent,
+ * language, delete). The restock rows stream in later with their own folded placeholders (RestockTimesSkeleton).
+ */
 export default async function AccountLoading() {
   const d = dict((await requestLocale()).lang).account;
   return (
-    <div className="mx-auto max-w-5xl px-4 pt-8" aria-busy="true" aria-label={d.loading}>
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="mx-auto max-w-3xl space-y-2.5 px-4 pt-6" aria-busy="true" aria-label={d.loading}>
+      <div className="flex items-center justify-between gap-3 pb-1 pt-1">
         <div className="min-w-0 flex-1">
-          <Skeleton className="h-3 w-56 max-w-full" />
-          <Skeleton className="mt-2 h-9 w-48 sm:h-10" />
+          <Skeleton className="h-9 w-48 sm:h-10" />
+          <Skeleton className="mt-1.5 h-4 w-56 max-w-full" />
         </div>
-        <div className="flex gap-2"><Skeleton className="h-9 w-24 rounded-full" /><Skeleton className="h-9 w-24 rounded-full" /></div>
+        <Skeleton className="h-8 w-24 shrink-0 rounded-full" />
       </div>
-      <div className="pane mt-6 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3"><Skeleton className="h-5 w-40" /><Skeleton className="h-8 w-28 rounded-full" /></div>
-        <Skeleton className="mt-3 h-4 w-2/3 max-w-md" />
+      <div className="rounded-[var(--radius)] border border-accent/20 bg-accent/[0.06] px-4 py-3.5 sm:px-5">
+        <Skeleton className="h-6 w-64 max-w-full" />
+        <Skeleton className="mt-1.5 h-4 w-2/3 max-w-sm" />
       </div>
-      <div className="pane mt-6 p-5">
-        <Skeleton className="h-5 w-48" />
-        <Skeleton className="mt-3 h-4 w-11/12 max-w-lg" />
-        <Skeleton className="mt-4 h-10 w-44 rounded-full" />
-      </div>
-      <section className="pane mt-6 p-5 sm:p-6">
-        <Skeleton className="h-6 w-20" />
-        <div className="mt-4 space-y-3">
-          {Array.from({ length: 2 }).map((_, i) => (
-            <div key={i} className="pane-2 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-7 w-20 rounded-full" /></div>
-              <Skeleton className="mt-2 h-3.5 w-3/4" />
-            </div>
-          ))}
-        </div>
-      </section>
-      <section className="pane mt-6 p-5 sm:p-6">
-        <Skeleton className="h-6 w-32" />
-        <div className="mt-3 divide-y divide-line">
-          {Array.from({ length: 3 }).map((_, i) => <div key={i} className="flex justify-between gap-3 py-2.5"><Skeleton className="h-3.5 w-3/5" /><Skeleton className="h-3.5 w-24" /></div>)}
-        </div>
-      </section>
+      <FoldedRowSkeleton pills />
+      {Array.from({ length: 7 }).map((_, i) => <FoldedRowSkeleton key={i} />)}
     </div>
   );
 }

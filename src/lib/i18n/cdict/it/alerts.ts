@@ -52,7 +52,7 @@ export const alerts: CDict["alerts"] = {
     choosePlan: { one: "Scegli un piano e parte", other: "Scegli un piano e partono" } as Forms,
     perMo: "/mese",
     fitsYour: " · copre i tuoi {n}",
-    speedLine: "I tuoi negozi vengono letti ogni {fast} e il resto del paese ogni {all}; un rifornimento confermato arriva sul tuo telefono in circa {push}.",
+    speedLine: "I tuoi negozi vengono letti ogni {fast} e il resto del paese ogni {all}; confermato il rifornimento, la notifica parte in circa {push}.",
     afterSpeed: " Si paga ogni mese, disdetta libera. Pagamento con Stripe: carta o Link.",
     alertsOn: "✓ Avvisi accesi. ",
     goesTo: "Destinazione: il tuo {device}.",
@@ -60,6 +60,24 @@ export const alerts: CDict["alerts"] = {
     getOnPhone: "{link}.",
     getOnPhoneLink: "Configurali sul tuo telefono",
     myAlerts: "Vai ai miei avvisi",
+  },
+
+  windows: {
+    title: "Quale singola modifica intercetta più pubblicazioni?",
+    had: "{windows} per questa selezione negli ultimi {days}",
+    windowsN: { one: "# pubblicazione", other: "# pubblicazioni" } as Forms,
+    daysN: { one: "# giorno", other: "# giorni" } as Forms,
+    best: " · modifica migliore: {what}, {gain}",
+    noGain: " · nessuna singola modifica vicina ne aggiunge",
+    gainN: { one: "+# pubblicazione", other: "+# pubblicazioni" } as Forms,
+    tooFew: "Poche pubblicazioni negli ultimi {days} per ordinare le modifiche ({n} registrate)",
+    counting: "Lettura del registro…",
+    listed: "Sulla pagina di Apple per {time} in totale; le pubblicazioni sovrapposte contano una volta.",
+    storeAt: "{store}, ~{dist}",
+    cost: { one: "# avviso in più", other: "# avvisi in più" } as Forms,
+    addButton: "Includi",
+    add: "Includi {what}",
+    note: "Dal registro RestockWire della pagina di ritiro di Apple. Conta ciò che è stato pubblicato, non ciò che arriverà, e non dice nulla sulle tue possibilità di acquisto. Una pubblicazione va dal rifornimento all’esaurimento, o fino a ora se è ancora su.",
   },
 
   matrix: {

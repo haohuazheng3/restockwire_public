@@ -186,7 +186,7 @@ function duoPoints(i: IntlPlaceInput, w: string, alert: string): Block[] {
   if (have.length > 0 && st.month > 0) items.push(`**${sinceWhen()}已確認：**${w}的分店合共補貨 Duo ${n(st.month)} 次`);
   if (st.medianMs != null) items.push(`**上架可維持多久：**中位數約 ${fmtDuration(st.medianMs, L)}，之後 Duo 又會售罄`);
   items.push(`**最快到手的方法：**[在${w}為 iPhone Duo 設定提醒](${alert})，${k <= 3 ? `剔選${k === 2 ? "兩間" : k === 1 ? "這間" : "三間"}分店` : `剔選你願意去、最近的 ${n(Math.min(k, 5))} 間分店`}；有提醒的分店每 5 秒檢查一次`);
-  items.push("**一個提醒規則** = 一間分店 × 一款指定配置；第二次檢查確認補貨後約 3 秒，推送就到");
+  items.push("**一個提醒規則** = 一間分店 × 一款指定配置；第二次檢查確認補貨後約 3 秒，推送便發出");
   const blocks: Block[] = [];
   if (have.length === 0 && st.month === 0) blocks.push({ t: "note", text: "**下一分鐘就可能不同：**下一次補貨，提醒會比你重新整理 apple.com 早得多發現。" });
   blocks.push({ t: "ul", items });
@@ -337,7 +337,7 @@ function homeSections(i: HomeCopyInput): KeywordSection[] {
     {
       id: "alerts",
       h2: `${w}的補貨提醒如何運作？`,
-      lead: `你揀選分店和確切的手機款式；${k === 1 ? "分店" : "其中任何一間"}一上架店內取貨，補貨確認後約 3 秒，推送就送到你的手機。`,
+      lead: `你揀選分店和確切的手機款式；${k === 1 ? "分店" : "其中任何一間"}一上架店內取貨，補貨確認後約 3 秒，推送便會發出。`,
       blocks: [
         { t: "ol", items: [
           k === 1 ? `在「**提醒我**」揀選 iPhone、容量及顏色；分店就是${apple(stores[0])}（${cityLabel(cc, stores[0].city, L)}）。` : "在「**提醒我**」揀選 iPhone、容量及顏色，再剔選你去得到的分店；最近的排最前，附行車距離（公里）及車程。",
@@ -364,7 +364,7 @@ function homeFaq(cc: CountryCode, rt: RestockTimesBrief): Faq[] {
   return [
     { q: `${w}哪些 Apple Store 此刻有 iPhone Duo 可取貨？`, a: `最近一次讀取（{{asOf}}）時，${n(k)} 間中有 {{duo.storesNow}} 間。[${w} iPhone Duo 現貨](${p}/in-stock/iphone-duo)逐店逐款列出，每 15 秒更新。` },
     { q: `Apple 幾點在${w}補貨 iPhone Duo？`, a: when },
-    { q: `RestockWire 多快能發現${w}的補貨？`, a: `有提醒的分店每 5 秒讀取一次，${w}每間 Apple Store 每 15 秒一次；首次出現「有貨」，一秒內會再讀一次。確認後的補貨約 3 秒就送到你的手機。` },
+    { q: `RestockWire 多快能發現${w}的補貨？`, a: `有提醒的分店每 5 秒讀取一次，${w}每間 Apple Store 每 15 秒一次；首次出現「有貨」，一秒內會再讀一次。補貨確認後約 3 秒便發出推送。` },
     { q: "只看存貨也要付費嗎？", a: "不用：即時現貨、地圖和補貨記錄全部免費。方案是用來加提醒規則的，以美元收費：Plus 每月 $5 有 10 個、Pro $10 有 20 個、Max $20 有 50 個，隨時想取消就取消（[收費詳情](/pricing)）。" },
     taxFaq(cc, w),
     { q: "提醒會幫我留貨嗎？", a: `不會；只有 apple.com 的提取訂單才會留貨。提醒讓你搶先去到結帳，付款後 Apple 才會為你保留（[Apple 提取服務說明](${sources(cc as NonUs).pickupHelp.url})）。` },

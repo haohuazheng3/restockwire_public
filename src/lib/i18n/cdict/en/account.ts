@@ -130,6 +130,8 @@ export const account = {
   channels: {
     title: "How alerts reach you",
     email: "Alerts by email",
+    /** The device part's heading, and what its pill on the folded dashboard row stands for (beside the email pill). */
+    device: "Pushes to your devices",
     offer: "Optional extra: turn this on and {email} gets a copy of each restock alert, alongside the push.",
     on: "{email} gets a copy of each restock alert, alongside the push.",
     only: "With no device taking notifications, {email} is where your restock alerts arrive.",

@@ -7,7 +7,7 @@ import { num } from "@/lib/i18n/format";
 import type { Dict } from "../en";
 
 const N = (n: number) => num("ja", n);
-/** 他のトラッカーが公表しているチェック間隔（"8 seconds to 15 minutes" → 「8秒〜15分」）。 */
+/** 他のトラッカーが公表しているチェック間隔（"5 seconds to 15 minutes" → 「5秒から15分」）。 */
 const others = (() => {
   const m = OTHER_TRACKERS.match(/^(\d+) seconds? to (\d+) minutes?$/);
   return m ? `${m[1]}秒から${m[2]}分` : OTHER_TRACKERS;
@@ -51,7 +51,7 @@ export const account: Dict["account"] = {
     title: "20秒で予約する",
     sub: "最後の4タップ以外は、すべて先に済ませておく",
     lasts: "Duoの在庫が並んでいる時間（通常）",
-    push: "再入荷を確認 → スマートフォンにプッシュ",
+    push: "再入荷を確認 → プッシュ送信",
     tapsLeft: "プッシュが届いてから残るタップ数",
     steps: [
       { title: "時間帯を把握する", hint: "店舗のいつもの時間帯は下に · 10分前には準備完了" },
@@ -79,6 +79,7 @@ export const account: Dict["account"] = {
     next: (inHours: number) => `次の山 · ${inHours === 0 ? "1時間以内" : `あと${N(inHours)}時間`}`,
     typical: "在庫が並んでいる時間（通常）",
     count: (yours: string, days: number, total: number, pattern: boolean) => (total === 0 ? `${yours}ではまだ再入荷なし · 過去${N(days)}日間` : `${yours}の再入荷 · 過去${N(days)}日間${pattern ? "" : " · 傾向を出すにはまだ不足"}`),
+    countLine: (yours: string, total: number) => (total === 0 ? `${yours}ではまだ再入荷なし` : `${yours}の再入荷 ${N(total)}回`),
     byHour: (busiestInGreen: boolean) => `1時間ごと${busiestInGreen ? " · ピークは緑" : ""}`,
     byWeekday: (busiest: string | null) => `曜日ごと${busiest ? ` · ピークは${busiest}` : ""}`,
     hourChart: (mine: string, tz: string, items: string) => `${mine}の時間帯別の再入荷（${tz}）：${items}`,
@@ -121,21 +122,21 @@ export const account: Dict["account"] = {
     title: "プランと料金",
     lead: "**通知1件＝1店舗 × 1台のiPhone（容量・カラーまで指定）。** それ以外はすべて無料で見られます。",
     chips: ["日本の全11店舗をカバー", "解約はいつでも", "カード／Link対応"],
-    fastest: "これより短いチェック間隔を公表しているiPhone在庫トラッカーはありません",
+    speedTitle: `あなたの店舗は${SPEED.fastSec}秒間隔でチェック`,
     everyFast: `あなたの店舗のチェック間隔は**${SPEED.fastSec}秒** · 他のトラッカーの公表値：${others}`,
     sellsOut: (band: string) => `**${band}**：iPhone Duoの再入荷が並んでいる時間（通常）。20〜30秒で消えることも`,
     band: (range: string) => `${range.replace(/[–-]/, "〜")}秒`,
     aboutMinute: "1分ほど",
     sameSpeed: "全プラン同じ速さ",
     rechecked: "あなたの店舗のチェック間隔",
-    toPhone: "再入荷の確認からスマートフォンまで",
+    toPush: "再入荷の確認からプッシュ送信まで",
     listing: "Duoの在庫が並んでから消えるまで（通常）",
     note: { plus: "1構成 × 10店舗", pro: "2構成 × 10店舗", max: "5構成 × 10店舗" },
     month: "／月",
     alerts: (n: number) => `通知${N(n)}件まで`,
     perks: [
       `あなたの店舗は${SPEED.fastSec}秒、ほかの全店舗は${SPEED.checkSec}秒間隔で確認`,
-      `確認済みの再入荷を約${SPEED.alertSec}秒でスマートフォンへ`,
+      `再入荷を確認してから約${SPEED.alertSec}秒でプッシュを送信`,
     ],
     cancel: "いつでも解約",
     get: (plan: string) => `${plan}を選ぶ`,

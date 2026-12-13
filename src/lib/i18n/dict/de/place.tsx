@@ -205,7 +205,7 @@ function duoPoints(i: IntlPlaceInput, w: string, alert: string): Block[] {
   if (st.medianMs != null) items.push(`**So lange hält ein Angebot:** im Median etwa ${fmtDuration(st.medianMs, LANG)}, bis das Duo wieder ausverkauft ist`);
   const which = k === 1 ? "den Store" : k === 2 ? "die beiden Stores" : k === 3 ? "die drei Stores" : `die ${Math.min(k, 5)} nächsten Stores`;
   items.push(`**So verpassen Sie keinen:** ein [iPhone-Duo-Alarm ${inOrt(w)}](${alert}) für ${which}, die Sie anfahren würden – diese Stores rücken in den 5-Sekunden-Takt`);
-  items.push("**Ein Alarm** ist ein Store × eine exakte Konfiguration; der Push kommt etwa 3 Sekunden, nachdem eine zweite Prüfung den Restock bestätigt hat");
+  items.push("**Ein Alarm** ist ein Store × eine exakte Konfiguration; der Push geht etwa 3 Sekunden raus, nachdem eine zweite Prüfung den Restock bestätigt hat");
   const blocks: Block[] = [];
   if (have.length === 0 && st.month === 0) blocks.push({ t: "note", text: "**Das kann sich in einer Minute ändern:** Ein Alarm bemerkt den nächsten Restock, lange bevor Sie ihn durch Neuladen von apple.com sehen würden." });
   blocks.push({ t: "ul", items });
@@ -380,7 +380,7 @@ function homeSections(i: HomeCopyInput): KeywordSection[] {
     {
       id: "alerts",
       h2: `Wie funktionieren Restock-Alarme ${inLand(code)}?`,
-      lead: `Sie wählen ${k === 1 ? "den Store" : "die Stores"} und das genaue iPhone; sobald ${k === 1 ? "der Store" : "einer davon"} es zur Abholung im Store anbietet, kommt etwa 3 Sekunden nach dem bestätigten Restock ein Push auf Ihr Handy.`,
+      lead: `Sie wählen ${k === 1 ? "den Store" : "die Stores"} und das genaue iPhone; sobald ${k === 1 ? "der Store" : "einer davon"} es zur Abholung im Store anbietet, geht etwa 3 Sekunden nach dem bestätigten Restock ein Push an Sie raus.`,
       blocks: [
         { t: "ol", items: [
           k === 1
@@ -410,7 +410,7 @@ function homeFaq(code: CountryCode, rt: RestockTimesBrief): Faq[] {
       ? { q: `Gibt es das iPhone Duo gerade im Apple Store ${inLand(code)}?`, a: `Stand {{asOf}}: **{{duo.storesNow}} von 1**. Jede Konfiguration einzeln steht auf [iPhone Duo ${inLand(code)}: Bestand](${p}/in-stock/iphone-duo), neu abgefragt alle 15 Sekunden.` }
       : { q: `Wo ${inLand(code)} gibt es das iPhone Duo gerade zur Abholung?`, a: `Stand {{asOf}}: in {{duo.storesNow}} von ${n(k)} Apple Stores. Welche es sind und welche Konfigurationen, steht auf [iPhone Duo ${inLand(code)}: Bestand](${p}/in-stock/iphone-duo), neu abgefragt alle 15 Sekunden.` },
     { q: `Wann kommt das iPhone Duo ${inLand(code)} wieder rein?`, a: when },
-    { q: `Wie schnell bemerkt RestockWire einen Restock ${inLand(code)}?`, a: `Stores mit Alarm werden alle 5 Sekunden geprüft, jeder Apple Store ${inLand(code)} alle 15; ein erstes „verfügbar“ wird binnen einer Sekunde erneut geprüft. Der bestätigte Restock ist etwa 3 Sekunden später auf Ihrem Handy.` },
+    { q: `Wie schnell bemerkt RestockWire einen Restock ${inLand(code)}?`, a: `Stores mit Alarm werden alle 5 Sekunden geprüft, jeder Apple Store ${inLand(code)} alle 15; ein erstes „verfügbar“ wird binnen einer Sekunde erneut geprüft. Der Push zum bestätigten Restock geht etwa 3 Sekunden später raus.` },
     { q: "Brauche ich einen Tarif, um die Verfügbarkeit zu sehen?", a: "Nein: Live-Verfügbarkeit, Karte und Restock-Protokoll sind kostenlos. Ein Tarif bringt Alarme, abgerechnet in US-Dollar: Plus $5 im Monat für 10, Pro $10 für 20, Max $20 für 50, jederzeit kündbar ([Preise](/pricing))." },
     taxFaq(code, land(code)),
     { q: "Hält ein Alarm das iPhone für mich zurück?", a: `Nein; das tut nur eine Abholbestellung auf apple.com. Der Alarm bringt Sie zuerst zur Kasse, und Apple legt das Gerät zurück, sobald Sie bezahlt haben ([Apples Hilfe zur Abholung](${pickupHelp(code).url})).` },

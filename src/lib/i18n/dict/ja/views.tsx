@@ -34,7 +34,7 @@ const listJa = (items: string[], max = 6) => list(L, items, max, (n) => content.
 /** 地域の呼び方（日本：都道府県）。 */
 const NOUN: Record<string, string> = { state: "州", province: "州", area: "エリア", department: "県", prefecture: "都道府県", emirate: "首長国", canton: "州", region: "地域", county: "県", city: "市" };
 const noun = (c: Country) => NOUN[c.regionNoun ?? "area"] ?? "エリア";
-/** 他サイトが公表しているチェック間隔（「8秒〜15分」）。 */
+/** 他サイトが公表しているチェック間隔（「5秒から15分」）。 */
 const others = (() => {
   const m = OTHER_TRACKERS.match(/^(\d+) seconds? to (\d+) minutes?$/);
   return m ? `${m[1]}秒から${m[2]}分` : OTHER_TRACKERS;
@@ -457,7 +457,7 @@ export const views: Dict["views"] = {
         { q: "なぜどのアップルストアでもiPhone Duoが「受け取り不可」なの？", a: sell
           ? `入荷が短いからです。${where}で計測した完売済みの入荷${N(sell.n)}回のうち、${rtPct(sell.within2min)}が2分以内、${rtPct(sell.within20min)}が20分以内に消えました。いま掲載しているのは${N(x.stores)}店舗中${N(x.duoNow)}店舗。数十回の入荷があった日でも、apple.comはほとんどの時間「受け取り不可」と正しく表示しています（[「受け取り不可」の意味（英語）](/apple-store-pickup-explained)）。`
           : `店頭受け取りの在庫は数分単位でしか現れません。いま${where}で掲載しているのは${N(x.stores)}店舗中${N(x.duoNow)}店舗です（[「受け取り不可」の意味（英語）](/apple-store-pickup-explained)）。` },
-        { q: "行きつけのアップルストアにiPhone Duoが戻ったら通知してもらえる？", a: `できます。その店舗に、容量とカラーまで指定した通知を設定すると、店舗は${SPEED.fastSec}秒ごとのチェックに切り替わり、入荷を確認してから約${SPEED.alertSec}秒でスマートフォンに届きます（[通知を設定](${x.alert})、[仕組み（英語）](/how-restock-alerts-work)）。` },
+        { q: "行きつけのアップルストアにiPhone Duoが戻ったら通知してもらえる？", a: `できます。その店舗に、容量とカラーまで指定した通知を設定すると、店舗は${SPEED.fastSec}秒ごとのチェックに切り替わり、入荷を確認してから約${SPEED.alertSec}秒でプッシュを送信します（[通知を設定](${x.alert})、[仕組み（英語）](/how-restock-alerts-work)）。` },
       ];
     },
     sources: {

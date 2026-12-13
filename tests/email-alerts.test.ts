@@ -129,14 +129,18 @@ describe("where it lives on the dashboard", () => {
   const card = read("src/components/push/PushSetup.tsx");
   const page = read("src/app/account/page.tsx");
 
-  it("is the last part of the alert card, under the device part and the device list", () => {
+  it("is the last part of the notifications row, under the device part and the device list", () => {
     expect(page).toContain("const mailState = emailAlertState(pushing, Boolean(row[0]?.emailWithPush));");
-    expect(page).toContain("mail={<EmailAlerts state={mailState} email={u.email} />}");
-    expect(card.indexOf("{children}")).toBeGreaterThan(card.indexOf("{offNote}"));
-    expect(card.indexOf('{mail != null && <div className="mt-5 border-t border-line pt-4">{mail}</div>}')).toBeGreaterThan(card.indexOf("{children}"));
-    // With the email part the card carries the module's title, and the device part keeps its own as a sub-heading.
-    expect(card).toContain('{mail != null && <h2 className="mb-4 text-xl font-semibold">{title ?? ch.title}</h2>}');
-    expect(card).toContain('? <h3 className="text-base font-semibold">{d.title}</h3>');
+    expect(page).toContain('mailOn={mailState !== "off"} mail={<EmailAlerts state={mailState} email={u.email} />}');
+    // Since 2026-12-12 the module is a folded row of the dashboard's accordion (PushSetup `row`).
+    const rowPart = card.slice(card.indexOf("if (row) {"), card.indexOf("  return (\n    <section"));
+    expect(rowPart.indexOf("{children}")).toBeGreaterThan(rowPart.indexOf("{offNote}"));
+    expect(rowPart.indexOf('{mail != null && <div className="mt-5 border-t border-line pt-4">{mail}</div>}')).toBeGreaterThan(rowPart.indexOf("{children}"));
+    // With the email part the row carries the module's title, and the device part has its own sub-heading.
+    expect(rowPart).toContain("title={title ?? (mail == null ? d.title : ch.title)}");
+    expect(rowPart).toContain("{ch.device}<StatusPill status={pill} d={d} />");
+    // Folded, one pill per way an alert arrives.
+    expect(rowPart).toContain("{mailOn ? d.pill.on : d.pill.ready}");
   });
   it("no longer has the device part say what email does", () => {
     expect(card).not.toContain("onEmail");

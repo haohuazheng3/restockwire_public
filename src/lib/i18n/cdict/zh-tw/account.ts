@@ -113,6 +113,7 @@ export const account: CDict["account"] = {
   channels: {
     title: "通知怎麼送到你手上",
     email: "Email 通知",
+    device: "裝置推播通知",
     offer: "額外功能：開啟後，每次補貨通知除了推播，也會同時寄一份到 {email}。",
     on: "每次補貨通知除了推播，也會同時寄一份到 {email}。",
     only: "目前沒有裝置接收通知，補貨通知會寄到 {email}。",

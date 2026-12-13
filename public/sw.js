@@ -1,7 +1,7 @@
 /* RestockWire service worker: Web Push only (no offline cache — stock pages must be live). */
 /* global self */
 
-var SW_VERSION = "2026-12-03.1";
+var SW_VERSION = "2026-12-13.1";
 
 self.addEventListener("install", function () { self.skipWaiting(); });
 self.addEventListener("activate", function (event) { event.waitUntil(self.clients.claim()); });
@@ -49,11 +49,11 @@ function receiptCache() {
 function receiptKey(token) { return "/__receipt/" + encodeURIComponent(token); }
 
 /* Resolves true when the server answered (any answer below 500: a token it refuses will never be accepted later). */
-function postReceipt(body) {
+function postReceipt(body, limitMs) {
   var ctrl = typeof AbortController === "function" ? new AbortController() : null;
   var timer = null;
   var gaveUp = new Promise(function (resolve) {
-    timer = setTimeout(function () { if (ctrl) ctrl.abort(); resolve(false); }, RECEIPT_TIMEOUT_MS);
+    timer = setTimeout(function () { if (ctrl) ctrl.abort(); resolve(false); }, limitMs || RECEIPT_TIMEOUT_MS);
   });
   var sent = fetch("/api/push/receipt", {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
@@ -88,6 +88,90 @@ function flushReceipts(except) {
   }).catch(function () {});
 }
 
+/* ------------------------------------------------------------------ the companion of a banner iOS showed by itself */
+
+/* A declarative push (lib/push/payload.ts) is put on screen by iOS without this worker, so it brings no receipt; when
+   one is owed, a quiet classic companion follows it. iOS does not merge the two by tag, which would leave the alert
+   in the list twice, so once the banner is on screen the companion closes itself. It then tells the server what it
+   saw ("push companion report": banners before and after it, its own entries, what it closed), the only way to know
+   declarative banners really reach members' screens. Each step has a time limit, and all of them together stay well
+   inside the 10 s WebKit allows a push handler. */
+var COMPANION_LOOK_MS = 800; // the longest one look at the list may hold the worker
+var COMPANION_WAIT_MS = 1500; // a second look, when the banner was not on screen yet
+var COMPANION_POST_MS = 3000;
+
+/* One look at the notification list (one tag, or all of it with {}), never longer than COMPANION_LOOK_MS.
+   null = cannot tell. */
+function lookAtList(filter) {
+  var reg = self.registration;
+  if (!reg || typeof reg.getNotifications !== "function") return Promise.resolve(null);
+  var asked;
+  try {
+    asked = Promise.resolve(reg.getNotifications(filter));
+  } catch {
+    return Promise.resolve(null);
+  }
+  var timer = null;
+  var gaveUp = new Promise(function (resolve) { timer = setTimeout(function () { resolve(null); }, COMPANION_LOOK_MS); });
+  var found = asked.then(function (list) { return list || []; }, function () { return null; });
+  return Promise.race([found, gaveUp]).then(function (v) { if (timer) clearTimeout(timer); return v; });
+}
+
+function isCompanion(n) { return !!(n && n.data && n.data.companion === true); }
+
+/* What sits under this tag: banners iOS showed by itself, and our own companions. null = cannot tell. */
+function underTag(tag) {
+  return lookAtList({ tag: tag }).then(function (all) {
+    if (!all) return null;
+    var mine = all.filter(isCompanion);
+    return { banners: all.length - mine.length, mine: mine };
+  });
+}
+
+/* Companions an earlier push left on screen. iOS can stop this worker between showing a companion and closing it:
+   the token is cached, nothing was posted, and that alert shows twice in the list. The next run tidies up:
+    - after a later companion (`everything` false): each companion whose banner is on screen under the same tag goes,
+      except under `exceptTag`, which settleCompanion has just handled;
+    - when the app is opened (`everything` true): every companion goes. They are only helpers, and the member is in
+      the app now; the banners iOS showed stay.
+   Resolves with how many it closed (0 when the list cannot be read). */
+function sweepCompanions(everything, exceptTag) {
+  return lookAtList({}).then(function (all) {
+    if (!all) return 0;
+    var banner = {};
+    all.forEach(function (n) { if (n && n.tag && !isCompanion(n)) banner[n.tag] = true; });
+    var closed = 0;
+    all.forEach(function (n) {
+      if (!isCompanion(n)) return;
+      if (exceptTag && n.tag === exceptTag) return;
+      if (!everything && !(n.tag && banner[n.tag])) return;
+      try { n.close(); closed++; } catch { /* it stays */ }
+    });
+    return closed;
+  }).catch(function () { return 0; });
+}
+
+/* After the companion is shown. `before` is the first look: a banner that was there then and is gone now was
+   replaced by the companion (a browser that merges by tag), and there is nothing left to tidy. */
+function settleCompanion(tag, before) {
+  var finish = function (now) {
+    var closed = 0;
+    if (now && now.banners > 0) now.mine.forEach(function (n) { try { n.close(); closed++; } catch { /* it stays */ } });
+    return { b0: before ? before.banners : null, b1: now ? now.banners : null, m: now ? now.mine.length : null, x: closed };
+  };
+  return underTag(tag).then(function (now) {
+    if (!now || now.banners > 0 || (before && before.banners > 0)) return finish(now);
+    return new Promise(function (resolve) { setTimeout(resolve, COMPANION_WAIT_MS); })
+      .then(function () { return underTag(tag); })
+      .then(function (again) { return finish(again || now); });
+  });
+}
+
+function reportCompanion(token, seen) {
+  if (!seen || (seen.b0 === null && seen.b1 === null)) return Promise.resolve();
+  return postReceipt({ r: token, seen: seen, sv: SW_VERSION }, COMPANION_POST_MS);
+}
+
 self.addEventListener("push", function (event) {
   var data = readPush(event);
   var kind = data.kind || "restock";
@@ -113,20 +197,38 @@ self.addEventListener("push", function (event) {
     actions: actions,
   };
   // The quiet companion of a banner iOS has already shown by itself (lib/push/server.ts, declarative pushes): same
-  // tag, so it takes that banner's place, and no second sound. `silent` may not be combined with `vibrate`.
+  // tag, no second sound, and marked so it can find itself in the list. `silent` may not be combined with `vibrate`.
   if (data.silent === true) {
     options.silent = true;
     options.renotify = false;
     delete options.vibrate;
-    options.navigate = new URL(url, self.location.origin).href; // a tap opens the page, as it does on the banner it replaces
+    options.navigate = new URL(url, self.location.origin).href; // a tap opens the page, as it does on its banner
+    options.data.companion = true;
   }
+  var title = data.title || "RestockWire";
+  var hasToken = typeof data.r === "string";
   // Safari revokes the subscription after silent pushes, so a notification is always shown.
-  var shown = self.registration.showNotification(data.title || "RestockWire", options);
+  var shown;
+  var report = Promise.resolve();
+  if (data.silent === true && data.tag) {
+    // A companion looks for its banner first (the look is time-limited, so it is always shown), then tidies up.
+    var before = underTag(data.tag);
+    shown = before.then(function () { return self.registration.showNotification(title, options); });
+    report = Promise.all([before, shown])
+      .then(function (v) { return settleCompanion(data.tag, v[0]); })
+      // Then the companions earlier pushes left behind; `s` in the report counts them.
+      .then(function (seen) { return sweepCompanions(false, data.tag).then(function (s) { seen.s = s; return seen; }); })
+      .then(function (seen) { return hasToken ? reportCompanion(data.r, seen) : undefined; })
+      .catch(function () { return undefined; });
+  } else {
+    // An ordinary alert is shown at once and never reads the list.
+    shown = self.registration.showNotification(title, options);
+  }
   // Delivery receipt: never delays or blocks the banner, gives up after RECEIPT_TIMEOUT_MS, and a failure is kept
   // for later instead of being lost. Older receipts that never got through ride along.
-  var receipt = typeof data.r === "string" ? sendReceipt(data.r) : Promise.resolve();
-  var older = flushReceipts(typeof data.r === "string" ? data.r : undefined);
-  event.waitUntil(Promise.all([shown, receipt, older]));
+  var receipt = hasToken ? sendReceipt(data.r) : Promise.resolve();
+  var older = flushReceipts(hasToken ? data.r : undefined);
+  event.waitUntil(Promise.all([shown, receipt, older, report]));
 });
 
 /* ------------------------------------------------------------------ tap → the right page */
@@ -264,9 +366,9 @@ self.addEventListener("pushsubscriptionchange", function (event) {
 
 self.addEventListener("message", function (event) {
   if (event.data && event.data.type === "version" && event.source) event.source.postMessage({ type: "version", version: SW_VERSION });
-  // The app was opened (PwaBoot): send the receipts the server never got.
+  // The app was opened (PwaBoot): send the receipts the server never got, and close companions left on screen.
   if (event.data && event.data.type === "flush-receipts") {
-    var flushed = flushReceipts();
+    var flushed = Promise.all([flushReceipts(), sweepCompanions(true)]);
     if (typeof event.waitUntil === "function") event.waitUntil(flushed);
   }
 });

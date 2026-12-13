@@ -250,7 +250,7 @@ export default async function StockCheckerPage() {
           `${SPEED.checkSec}-second checks at every store; ${SPEED.fastSec}-second checks at stores with an alert`,
           "A second check confirms each restock before it counts",
           "A log of each confirmed restock and sell-out with store, configuration and local time",
-          `A push to your phone ~${SPEED.alertSec} seconds once a restock is confirmed`,
+          `A push sent ~${SPEED.alertSec} seconds once a restock is confirmed`,
         ],
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: `Browsing costs nothing; alerts start at $${PLANS.plus.priceUsd}/month` },
         publisher: { "@id": `${SITE}/#organization` },
@@ -294,7 +294,7 @@ export default async function StockCheckerPage() {
           : <Stat value={`${SPEED.checkSec}`} unit="s" label="between checks at every US Apple Store" tone="accent" />}
       </StatGrid>
       <Points className="mt-4" items={[
-        { text: <>Alerts put a confirmed restock on your phone about <b className="text-ink">{SPEED.alertSec} s</b> later</>, step: true },
+        { text: <>Alerts send the push about <b className="text-ink">{SPEED.alertSec} s</b> after a restock is confirmed</>, step: true },
         { text: <><b className="text-ink">{SPEED.checkSec} s</b> for all {STORES.length} US stores; <b className="text-ink">{SPEED.fastSec} s</b> for stores with an alert</> },
         { text: <>A restock counts after two matching answers from apple.com; a failed request is never read as sold out</> },
         { text: <>Store local time throughout; RestockWire is independent of Apple</> },
@@ -363,7 +363,7 @@ export default async function StockCheckerPage() {
           ]} />
           <ol className="my-4 grid gap-3 sm:grid-cols-2">
             <Swap no="ZIP after ZIP after ZIP" yes={<Link href="/iphone-duo-in-stock-near-me">All stores, nearest first</Link>} why={`All ${STORES.length} US Apple Stores in one list, live stock on each.`} />
-            <Swap no="Reloading apple.com every few minutes" yes="A checker that reloads for you and pushes to your phone" why={`Each US store is read every ${SPEED.checkSec} seconds, alert stores every ${SPEED.fastSec}; the push lands about ${SPEED.alertSec} seconds after a confirmed restock.`} />
+            <Swap no="Reloading apple.com every few minutes" yes="A checker that reloads for you and pushes to your phone" why={`Each US store is read every ${SPEED.checkSec} seconds, alert stores every ${SPEED.fastSec}; the push goes out about ${SPEED.alertSec} seconds after a confirmed restock.`} />
           </ol>
           <Figure id="click-and-collect-queue" />
         </section>

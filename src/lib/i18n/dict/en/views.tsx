@@ -454,7 +454,7 @@ export const views = {
         { q: "Why is the iPhone Duo “unavailable” at every Apple Store?", a: sell
           ? `Restocks are brief: of the ${rtN(sell.n)} sold-out restocks measured ${where}, ${rtPct(sell.within2min)} were gone inside 2 minutes and ${rtPct(sell.within20min)} inside 20. At this moment ${x.duoNow} of ${x.stores} stores list one, so most of the time apple.com truthfully says “unavailable”, even on days with dozens of restocks ([what “unavailable” means](/apple-store-pickup-explained)).`
           : `Pickup stock shows up for minutes at a time; at this moment ${x.duoNow} of ${plural(x.stores, "store")} ${where} list one ([what “unavailable” means](/apple-store-pickup-explained)).` },
-        { q: "Can I get a notification when my Apple Store gets the iPhone Duo back?", a: `Yes: an alert on that store with your exact storage and colour moves it to the ${SPEED.fastSec}-second wire; once a restock is confirmed, your phone has it within about ${SPEED.alertSec} seconds ([set up an alert](${x.alert}); [how it works](/how-restock-alerts-work)).` },
+        { q: "Can I get a notification when my Apple Store gets the iPhone Duo back?", a: `Yes: an alert on that store with your exact storage and colour moves it to the ${SPEED.fastSec}-second wire; once a restock is confirmed, the push goes out within about ${SPEED.alertSec} seconds ([set up an alert](${x.alert}); [how it works](/how-restock-alerts-work)).` },
       ];
     },
     /** Source list labels (`tracker`: another tracker's name). */

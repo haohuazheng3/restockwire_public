@@ -109,6 +109,7 @@ export const account: CDict["account"] = {
   channels: {
     title: "Comment vos alertes vous parviennent",
     email: "Alertes par e-mail",
+    device: "Notifications sur vos appareils",
     offer: "En option : activez ce réglage et {email} reçoit une copie de chaque alerte de remise en stock, en plus de la notification.",
     on: "{email} reçoit une copie de chaque alerte de remise en stock, en plus de la notification.",
     only: "Aucun appareil ne reçoit les notifications : vos alertes de remise en stock arrivent à {email}.",

@@ -5,7 +5,7 @@
  * then a plan, if there is none. Used on the dashboard, the home page and the alert panels of other pages.
  */
 import { useApiError } from "@/components/i18n/useApiError";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { MODELS, STORE_INDEX, type ProductKey } from "@/lib/apple/catalog-us";
 import { PAID_PLANS, PLANS, SPEED, type PaidPlanKey } from "@/lib/plans";
@@ -14,6 +14,8 @@ import { fetchMe, forgetMe } from "@/lib/me";
 import { afterSignInPath } from "@/lib/signInRoute";
 import type { AlertStart } from "@/lib/alertStart";
 import { track } from "@/lib/track";
+import { PhoneIcon, StoreIcon } from "@/components/account/icons";
+import { DASHBOARD_GROUP } from "@/lib/dashboard";
 import { Count, Section, openSection } from "./Section";
 import { PhoneMatrix, phoneName, type PhoneCatalog, type PickerStore } from "./PhoneMatrix";
 import { StoreChooser } from "./StoreChooser";
@@ -21,6 +23,7 @@ import { EmailSignIn } from "./EmailSignIn";
 import { readPendingSignIn } from "@/lib/signInResume";
 import { lastAlertHref } from "@/lib/alertLightbox";
 import { useAlertSet, type PlanInfo } from "./useAlertSet";
+import { PickupWindows } from "./PickupWindows";
 import { useLang, useT } from "@/components/i18n/LangProvider";
 import { Rich } from "@/components/i18n/Rich";
 import { fill, num, plural, unit } from "@/lib/i18n/format";
@@ -48,7 +51,7 @@ function startSet(catalog: PhoneCatalog, s: AlertStart = {}): AlertSet {
   return { phones: ok ? [{ model: s.model!, storage: s.storage!, color: s.color! }] : [], stores: s.store && known ? [s.store] : [] };
 }
 
-export function AlertEditor({ catalog, account, start = {}, variant = "panel", signInOnly = false, next, known, home, onStay, stepped = false }: {
+export function AlertEditor({ catalog, account, start = {}, variant = "panel", signInOnly = false, next, known, home, onStay, stepped = false, lead }: {
   catalog: PhoneCatalog;
   /** Chosen stores of any country (the dashboard: an account may watch stores in several countries). */
   known?: PickerStore[];
@@ -61,6 +64,8 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
   onStay?: () => void;
   /** The lightbox: one step at a time (phones → stores → turn on) under a progress line, instead of one long page. */
   stepped?: boolean;
+  /** The dashboard: a row placed between the headline and the two lists (the notifications row). */
+  lead?: ReactNode;
 }) {
   const T = useT().alerts;
   const d = T.editor;
@@ -289,10 +294,12 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
     </div>
   ) : null;
   const planEl = mode === "account" && plan?.key === "free" && count > 0 ? (
-    <div className={inner ? "pane-2 p-4" : "pane p-5 sm:p-6"}>
+    // The dashboard: one bar right under the headline, what is missing and the button that opens the Plan row (the
+    // speed line lives in that row). A panel elsewhere: the three plans themselves.
+    <div className={inner ? "pane-2 p-4" : "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[var(--radius-2)] border border-warn/35 bg-warn/10 px-4 py-3 sm:px-5"}>
       <div className="font-semibold">{justSaved ? plural(lang, count, d.savedN) : ""}{plural(lang, count, d.choosePlan)}</div>
       {variant === "page" ? (
-        <button type="button" className="btn btn-primary btn-sm mt-3" onClick={() => openSection("plan")}>{d.seePlans}</button>
+        <button type="button" className="btn btn-primary btn-sm" onClick={() => openSection("plan")}>{d.seePlans}</button>
       ) : (
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
           {PAID_PLANS.map((k) => (
@@ -304,7 +311,7 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
         </div>
       )}
       {checkoutError && <p role="alert" className="mt-3 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-sm">{checkoutError}</p>}
-      <p className="mt-2 text-xs text-ink-3"><span aria-hidden>⚡ </span>{speed}{d.afterSpeed}</p>
+      {variant !== "page" && <p className="mt-2 text-xs text-ink-3"><span aria-hidden>⚡ </span>{speed}{d.afterSpeed}</p>}
     </div>
   ) : null;
   const paidEl = mode === "account" && inner && plan && plan.key !== "free" && count > 0 ? (
@@ -368,6 +375,7 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
                   <button type="button" onClick={() => goStep(1)} className="min-w-0 rounded-xl bg-ink/5 px-3 py-2 text-start transition hover:bg-ink/8"><span className="block text-xs text-ink-3">{d.storesTitle}</span><span className="block truncate">{storesText(set.stores, names, d, lang)}</span></button>
                 </div>
               </div>
+              <PickupWindows set={set} catalog={catalog} names={names} onAddPhone={onPhone} onAddStore={onStore} />
               {draftEl}{planEl}{paidEl}
             </div>
           )}
@@ -386,27 +394,32 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
   }
 
   return (
-    <div className="space-y-3">
-      {/* The sum, always in view: phones × stores, and how many of them send. */}
-      <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 ${inner ? "" : "pane px-5 py-4 sm:px-6"}`}>
+    <div className={inner ? "space-y-3" : "space-y-2.5"}>
+      {/* The sum, always in view: phones × stores, and how many of them send. On the dashboard it is the headline. */}
+      <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 ${inner ? "" : "rounded-[var(--radius)] border border-accent/20 bg-accent/[0.06] px-4 py-3.5 sm:px-5"}`}>
         <div className="min-w-0">
-          <div className="font-semibold tabular-nums">{summaryLine}</div>
+          <div className={`font-semibold tabular-nums ${inner ? "" : "text-lg"}`}>{summaryLine}</div>
           <div className="text-sm text-ink-3">{sumNote}</div>
         </div>
         <div className="text-sm" aria-live="polite">{status}</div>
       </div>
+      {!inner && planEl}
+      {/* Past pickup windows of these picks and the one change that would have added the most (free, one line folded). */}
+      <PickupWindows set={set} catalog={catalog} names={names} onAddPhone={onPhone} onAddStore={onStore} quiet={!inner} />
       {noticeEl}
       {toastEl}
+      {lead}
 
-      <Section id={inner ? "alert-phones" : "phones"} inner={inner} title={d.phonesTitle} badge={<Count n={set.phones.length} />} summary={phonesText(set.phones, d, lang)} defaultOpen>
+      {/* On the dashboard (variant "page") the two lists are rows of its accordion, folded until someone opens them. */}
+      <Section id={inner ? "alert-phones" : "phones"} inner={inner} group={inner ? undefined : DASHBOARD_GROUP} icon={inner ? undefined : <PhoneIcon />} title={d.phonesTitle} badge={<Count n={set.phones.length} />} summary={phonesText(set.phones, d, lang)} defaultOpen={inner}>
         {phonesEl}
       </Section>
-      <Section id={inner ? "alert-stores" : "stores"} inner={inner} title={d.storesTitle} badge={<Count n={set.stores.length} />} summary={storesText(set.stores, names, d, lang)} defaultOpen>
+      <Section id={inner ? "alert-stores" : "stores"} inner={inner} group={inner ? undefined : DASHBOARD_GROUP} icon={inner ? undefined : <StoreIcon />} title={d.storesTitle} badge={<Count n={set.stores.length} />} summary={storesText(set.stores, names, d, lang)} defaultOpen={inner}>
         {storesEl}
       </Section>
 
       {draftEl}
-      {planEl}
+      {inner && planEl}
       {paidEl}
     </div>
   );

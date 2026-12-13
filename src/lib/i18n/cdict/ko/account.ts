@@ -109,6 +109,7 @@ export const account: CDict["account"] = {
   channels: {
     title: "알림이 도착하는 길",
     email: "이메일 알림",
+    device: "기기로 받는 푸시",
     offer: "추가로 쓸 수 있는 기능이에요. 켜 두면 푸시와 함께, 재입고 알림이 올 때마다 {email} 주소로도 한 통씩 가요.",
     on: "푸시와 함께, 재입고 알림이 올 때마다 {email} 주소로도 한 통씩 가요.",
     only: "알림을 받는 기기가 없는 동안에는 재입고 알림이 {email} 주소로 가요.",

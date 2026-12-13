@@ -53,7 +53,7 @@ export const alerts: CDict["alerts"] = {
     choosePlan: { one: "Kies een abonnement en hij start", other: "Kies een abonnement en ze starten" } as Forms,
     perMo: "/mnd",
     fitsYour: " · dekt je {n}",
-    speedLine: "Je winkels worden elke {fast} gelezen en de rest van het land elke {all}; een bevestigde aanvulling staat in zo'n {push} op je telefoon.",
+    speedLine: "Je winkels worden elke {fast} gelezen en de rest van het land elke {all}; na een bevestigde aanvulling gaat de push in zo'n {push} de deur uit.",
     afterSpeed: " Maandelijks gefactureerd, altijd opzegbaar. Betaal via Stripe met kaart of Link.",
     alertsOn: "✓ Alerts actief. ",
     goesTo: "Ze komen binnen op je {device}.",
@@ -61,6 +61,24 @@ export const alerts: CDict["alerts"] = {
     getOnPhone: "{link}.",
     getOnPhoneLink: "Stel ze in op je telefoon",
     myAlerts: "Mijn alerts",
+  },
+
+  windows: {
+    title: "Welke ene wijziging vangt de meeste vermeldingen?",
+    had: "{windows} voor deze keuze in de laatste {days}",
+    windowsN: { one: "# vermelding", other: "# vermeldingen" } as Forms,
+    daysN: { one: "# dag", other: "# dagen" } as Forms,
+    best: " · sterkste wijziging: {what}, {gain}",
+    noGain: " · geen enkele wijziging in de buurt voegt er een toe",
+    gainN: { one: "+# vermelding", other: "+# vermeldingen" } as Forms,
+    tooFew: "Te weinig vermeldingen in de laatste {days} om wijzigingen te rangschikken ({n} gelogd)",
+    counting: "Log wordt gelezen…",
+    listed: "Samen {time} op Apples pagina; overlappende vermeldingen tellen één keer.",
+    storeAt: "{store}, ~{dist}",
+    cost: { one: "# alert extra", other: "# alerts extra" } as Forms,
+    addButton: "Erbij",
+    add: "{what} erbij",
+    note: "Uit het RestockWire-log van Apples ophaalpagina. Het telt wat er stond, niet wat er komt, en zegt niets over je kans om te kopen. Een vermelding loopt van aanvulling tot uitverkocht, of tot nu als ze er nog staat.",
   },
 
   matrix: {

@@ -612,8 +612,8 @@ export const views: Dict["views"] = {
     methodLead: <b>Ein Restock ist eine Konfiguration, die auf apple.com in einem Store zur Abholung erscheint, der sie vorher nicht gelistet hatte – bestätigt durch zwei übereinstimmende Abfragen.</b>,
     methodKeys: (x: RestockTimesView): Point[] => [
       { text: <>Stores mit Alarm: alle <b className="text-ink">{SPEED.fastSec} Sekunden</b>; {x.one ? "der Apple Store" : "jeder Apple Store"} {rtW(x)}: alle <b className="text-ink">{SPEED.checkSec} Sekunden</b></> },
-      // OTHER_TRACKERS ("8 seconds to 15 minutes") in German.
-      { text: <>Veröffentlichte Intervalle anderer Tracker: <b className="text-ink">8 Sekunden bis 15 Minuten</b>; wir vergleichen nur, was sie selbst veröffentlichen</> },
+      // OTHER_TRACKERS ("5 seconds to 15 minutes") in German.
+      { text: <>Veröffentlichte Intervalle anderer Tracker: <b className="text-ink">5 Sekunden bis 15 Minuten</b>; wir vergleichen nur, was sie selbst veröffentlichen</> },
       { text: <>Ein erstes „verfügbar“ wird <b className="text-ink">etwa eine Sekunde später</b> erneut geprüft, bevor es zählt</> },
       { text: <>Ein verschwundenes Angebot wird in der <b className="text-ink">folgenden Runde</b> bestätigt</> },
       { text: <>Die erste Sichtung eines Stores, eine fehlgeschlagene Anfrage, eine Zeitüberschreitung: <b className="text-ink">nie</b> ein Restock und nie „ausverkauft“</>, no: true },

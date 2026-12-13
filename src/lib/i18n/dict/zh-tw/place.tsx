@@ -182,7 +182,7 @@ function duoPoints(i: IntlPlaceInput, w: string, alert: string): Block[] {
   if (have.length > 0 && st.month > 0) items.push(`**${sinceWhen()}已確認：**${w}的門市共補貨 Duo ${n(st.month)} 次`);
   if (st.medianMs != null) items.push(`**上架能撐多久：**中位數約 ${fmtDuration(st.medianMs, L)}，之後 Duo 又會賣完`);
   items.push(`**最快拿到的方法：**[在${w}幫 iPhone Duo 設補貨通知](${alert})，${k <= 3 ? (k === 1 ? "設在這家門市" : k === 2 ? "兩家都設" : "三家都設") : `設在你願意跑一趟、最近的 ${n(Math.min(k, 5))} 家`}；有通知的門市每 5 秒檢查一次`);
-  items.push("**一則通知規則** = 一家門市 × 一種確切規格；第二次檢查確認補貨後約 3 秒，推播就到");
+  items.push("**一則通知規則** = 一家門市 × 一種確切規格；第二次檢查確認補貨後約 3 秒，推播就送出");
   const blocks: Block[] = [];
   if (have.length === 0 && st.month === 0) blocks.push({ t: "note", text: "**下一分鐘就可能不同：**下一次補貨，通知會比你重新整理 apple.com 早得多看到。" });
   blocks.push({ t: "ul", items: items.map(zs) });
@@ -343,7 +343,7 @@ function homeSections(i: HomeCopyInput): KeywordSection[] {
     {
       id: "alerts",
       h2: zs(`${w}的補貨通知怎麼運作？`),
-      lead: zs(`你選門市和確切的手機規格；${k === 1 ? "門市" : "其中任何一家"}一上架門市取貨，補貨確認後約 3 秒，推播就送到你的手機。`),
+      lead: zs(`你選門市和確切的手機規格；${k === 1 ? "門市" : "其中任何一家"}一上架門市取貨，補貨確認後約 3 秒，推播就會送出。`),
       blocks: [
         { t: "ol", items: [
           k === 1 ? `在 **通知我** 選擇 iPhone、容量與顏色；門市就是${cityLabel(code, stores[0].city, L)}的 ${appleStoreLabel(stores[0], L)}。` : "在 **通知我** 選擇 iPhone、容量與顏色，再勾選你到得了的門市；最近的排最前面，附道路距離（公里）與車程。",
@@ -370,7 +370,7 @@ function homeFaq(code: CountryCode, rt: RestockTimesBrief): Faq[] {
   return [
     { q: zs(`${w}哪些 Apple 直營店此刻有 iPhone Duo 可取貨？`), a: zs(`最近一次讀取（{{asOf}}）時，${n(k)} 家中有 {{duo.storesNow}} 家。[${w} iPhone Duo 現貨](${p}/in-stock/iphone-duo)逐一列出門市與規格，每 15 秒更新。`) },
     { q: zs(`Apple 幾點在${w}補貨 iPhone Duo？`), a: zs(when) },
-    { q: zs(`RestockWire 多快能看到${w}的補貨？`), a: zs(`有通知的門市每 5 秒讀取一次，${w}每家 Apple 直營店每 15 秒一次；第一次出現「有貨」，一秒內就會再讀一次。確認後的補貨約 3 秒就送到你的手機。`) },
+    { q: zs(`RestockWire 多快能看到${w}的補貨？`), a: zs(`有通知的門市每 5 秒讀取一次，${w}每家 Apple 直營店每 15 秒一次；第一次出現「有貨」，一秒內就會再讀一次。補貨確認後約 3 秒就送出推播。`) },
     { q: "只看庫存也要付費嗎？", a: zs("不用：即時現貨、地圖與補貨紀錄都免費。方案是用來加通知規則的，以美元計費：Plus 每月 $5 可設 10 則、Pro $10 可設 20 則、Max $20 可設 50 則，想取消隨時取消（[價格方案](/pricing)）。") },
     taxFaq(code, w),
     { q: "通知會幫我保留手機嗎？", a: zs(`不會；只有 apple.com 的取貨訂單才會保留。通知讓你搶先進到結帳，付款完成後 Apple 才會替你保留（[Apple 取貨說明](${pickupHelp(code).url})）。`) },

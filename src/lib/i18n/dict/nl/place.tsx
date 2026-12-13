@@ -256,7 +256,7 @@ function duoPoints(i: IntlPlaceInput, w: string, alert: string): Block[] {
   if (st.medianMs != null) items.push(`**Hoe lang hij beschikbaar blijft:** zo'n ${dur(st.medianMs)} (mediaan) voordat de Duo weer uitverkocht is`);
   const which = n === 1 ? "" : n <= 3 ? ` bij de ${n === 2 ? "twee" : "drie"} winkels waar je heen zou gaan` : ` bij de ${Math.min(n, 5)} dichtstbijzijnde winkels waar je heen zou gaan`;
   items.push(`**Snelste weg naar een exemplaar:** [zet een alert op de iPhone Duo in ${n === 1 ? appleOf(i.stores[0]) : w}](${alert})${which}; winkels met een alert worden elke 5 seconden gelezen`);
-  items.push("**Eén alertregel** is één winkel × één exacte configuratie, en de push komt zo'n 3 seconden nadat een tweede check de aanvulling bevestigt");
+  items.push("**Eén alertregel** is één winkel × één exacte configuratie, en de push gaat zo'n 3 seconden nadat een tweede check de aanvulling bevestigt de deur uit");
   const blocks: Block[] = [];
   if (have.length === 0 && st.month === 0) blocks.push({ t: "note", text: "**Dat kan binnen een minuut anders zijn:** een alert ziet de volgende aanvulling lang voordat je hem met verversen op apple.com zou vinden." });
   blocks.push({ t: "ul", items });
@@ -430,7 +430,7 @@ function homeSections(i: HomeCopyInput): KeywordSection[] {
     {
       id: "alerts",
       h2: `Hoe werken aanvulalerts ${inC(cc)}?`,
-      lead: `Je kiest de winkel${n === 1 ? "" : "s"} en de exacte iPhone; zodra ${n === 1 ? "de winkel" : "een ervan"} hem aanbiedt om op te halen, staat er zo'n 3 seconden na de bevestiging een push op je telefoon.`,
+      lead: `Je kiest de winkel${n === 1 ? "" : "s"} en de exacte iPhone; zodra ${n === 1 ? "de winkel" : "een ervan"} hem aanbiedt om op te halen, gaat er zo'n 3 seconden na de bevestiging een push naar je toe.`,
       blocks: [
         { t: "ol", items: [
           n === 1 ? `Kies onder **Waarschuw me** de iPhone, de opslag en de kleur; de winkel is ${appleOf(stores[0])} in ${cityLabel(cc, stores[0].city, L)}.` : `Kies onder **Waarschuw me** de iPhone, de opslag en de kleur, en vink de winkels aan die je haalt; de dichtste eerst, met reistijd en ${unitWord} via de weg.`,
@@ -460,7 +460,7 @@ function homeFaq(cc: CountryCode, rt: RestockTimesBrief): Faq[] {
       ? { q: `Biedt ${one} de iPhone Duo op dit moment aan?`, a: `Bij de laatste check ({{asOf}}) stonden er {{duo.pairsNow}} van de {{duo.pairsTotal}} configuraties klaar. [iPhone Duo-voorraad ${inC(cc)}](${p}/in-stock/iphone-duo) toont elke configuratie en ververst elke 15 seconden.` }
       : { q: `Welke Apple Stores ${inC(cc)} bieden de iPhone Duo op dit moment aan?`, a: `Om {{asOf}} waren het er {{duo.storesNow}} op ${n$(n)}. Elke winkel en configuratie staat op [iPhone Duo-voorraad ${inC(cc)}](${p}/in-stock/iphone-duo), ververst elke 15 seconden.` },
     { q: `Wanneer vult Apple de iPhone Duo aan ${inC(cc)}?`, a: when },
-    { q: `Hoe snel ziet RestockWire een aanvulling ${inC(cc)}?`, a: `Winkels met een alert worden elke 5 seconden gelezen, ${n === 1 ? `de Apple Store ${inC(cc)}` : `elke Apple Store ${inC(cc)}`} elke 15; een eerste "beschikbaar" wordt binnen een seconde opnieuw gelezen. De bevestigde aanvulling staat zo'n 3 seconden later op je telefoon.` },
+    { q: `Hoe snel ziet RestockWire een aanvulling ${inC(cc)}?`, a: `Winkels met een alert worden elke 5 seconden gelezen, ${n === 1 ? `de Apple Store ${inC(cc)}` : `elke Apple Store ${inC(cc)}`} elke 15; een eerste "beschikbaar" wordt binnen een seconde opnieuw gelezen. De push voor de bevestigde aanvulling gaat zo'n 3 seconden later de deur uit.` },
     { q: "Heb ik een abonnement nodig om de voorraad te bekijken?", a: "Nee: live voorraad, de kaart en het voorraadlogboek zijn gratis. Een abonnement voegt alertregels toe, afgerekend in Amerikaanse dollars: Plus $5 per maand voor 10, Pro $10 voor 20, Max $20 voor 50, op te zeggen wanneer je wilt ([prijzen](/pricing))." },
     taxFaq(cc, land(cc)),
     { q: "Houdt een alert de iPhone voor me vast?", a: `Nee; dat doet alleen een bestelling om op te halen op apple.com. Met de alert ben je als eerste bij het afrekenen, en Apple legt het toestel apart zodra je betaald hebt ([Apple: hulp bij ophalen](${sources(cc as Exclude<CountryCode, "us">).pickupHelp.url})).` },

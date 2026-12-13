@@ -244,7 +244,7 @@ export async function PlaceRestockTimesPage({ place }: { place: RestockPlace }) 
     { q: `How many seconds do I have once a ${place.name} restock lands?`, a: sell
       ? `About ${secs(sell.medianSec)}: that is the [median](${WIKI_MEDIAN}) of ${n(sell.n)} timed restocks in ${place.name}, with ${pct(sell.within2min)} gone inside 2 minutes and ${pct(sell.within20min)} inside 20 (US median ${us.sellout ? secs(us.sellout.medianSec) : "about a minute"}). Each figure runs from the check that saw the listing to the check that saw it gone, so it is an upper bound.`
       : `Not enough local data: fewer than 10 ${place.name} restocks are timed to a sell-out, and nationally half are gone within ${us.sellout ? secs(us.sellout.medianSec) : "about a minute"} ([sell-out times](/how-fast-does-iphone-duo-sell-out)).` },
-    { q: `What does an alert for ${place.name} cost, and how fast is it?`, a: `From $${PLANS.plus.priceUsd} a month: the stores you pick go on the ${SPEED.fastSec}-second wire and a push lands about ${SPEED.alertSec} s after a restock is confirmed. One alert is one store × one exact configuration, so [pick ${place.name} stores](${alert}) in the storage and color you would buy, then read [how alerts work](/iphone-duo-restock-alerts) and [the 20-second checkout](/iphone-duo-restock-checkout-guide).` },
+    { q: `What does an alert for ${place.name} cost, and how fast is it?`, a: `From $${PLANS.plus.priceUsd} a month: the stores you pick go on the ${SPEED.fastSec}-second wire and a push goes out about ${SPEED.alertSec} s after a restock is confirmed. One alert is one store × one exact configuration, so [pick ${place.name} stores](${alert}) in the storage and color you would buy, then read [how alerts work](/iphone-duo-restock-alerts) and [the 20-second checkout](/iphone-duo-restock-checkout-guide).` },
   ];
 
   const sources: Source[] = [
@@ -521,7 +521,7 @@ export async function PlaceRestockTimesPage({ place }: { place: RestockPlace }) 
         <section id="alerts" className="scroll-mt-24">
           <h2>{h2Of("alerts")}</h2>
           <p>Let the wire watch and have checkout staged {pattern ? <>before <b className="text-ink">{hourLabel(w.from)}</b></> : "by morning"}: a typical {place.name} restock is over in {sell ? about(sell.medianSec) : "about a minute"}, shorter than one reload and scroll.</p>
-          <p><b className="text-ink">{SPEED.fastSec}-second checks on your stores, from ${PLANS.plus.priceUsd} a month.</b> The push lands about {SPEED.alertSec} s after a restock is confirmed. One alert is one store × one exact configuration: Plus holds {PLANS.plus.limit}, Pro {PLANS.pro.limit}, Max {PLANS.max.limit}.</p>
+          <p><b className="text-ink">{SPEED.fastSec}-second checks on your stores, from ${PLANS.plus.priceUsd} a month.</b> The push goes out about {SPEED.alertSec} s after a restock is confirmed. One alert is one store × one exact configuration: Plus holds {PLANS.plus.limit}, Pro {PLANS.pro.limit}, Max {PLANS.max.limit}.</p>
           <StepStrip className="my-4" steps={[
             { title: `Choose ${place.name} stores`, hint: "plus the exact storage and color" },
             { title: "Add the Home Screen app", hint: "required for iPhone alerts" },

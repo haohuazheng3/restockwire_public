@@ -1,7 +1,7 @@
 "use client";
 /**
- * The email half of the dashboard's alert card (owner 2026-12-02: 「用户可以手动将这个邮件提醒开启」, shown as an
- * extra a member can add, never as something held back). One switch: on, every restock alert is also emailed
+ * The email half of the dashboard's "How alerts reach you" row (owner 2026-12-02: 「用户可以手动将这个邮件提醒开启」,
+ * shown as an extra a member can add, never as something held back). One switch: on, every restock alert is also emailed
  * (users.email_with_push, POST /api/me/email-alerts). While no phone or tablet takes the pushes, email is how the
  * alerts arrive at all, so the switch shows on and is not the member's to turn off (lib/account/emailAlerts.ts).
  */
@@ -11,6 +11,7 @@ import { useT } from "@/components/i18n/LangProvider";
 import { B } from "@/components/push/PushSetup";
 import { track } from "@/lib/track";
 import type { EmailAlertState } from "@/lib/account/emailAlerts";
+import { MailIcon } from "./icons";
 
 export function EmailAlerts({ state, email }: { state: EmailAlertState; email: string }) {
   const t = useT().account;
@@ -39,10 +40,11 @@ export function EmailAlerts({ state, email }: { state: EmailAlertState; email: s
   return (
     <div data-email-alerts={on ? "on" : "off"}>
       <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <h3 className="text-base font-semibold">{d.email}</h3>
+        <h3 className="flex min-w-0 flex-wrap items-center gap-2 text-base font-semibold">
+          <span aria-hidden className="text-ink-2"><MailIcon /></span>
+          {d.email}
           <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${on ? "bg-ok/15 text-ok" : "bg-ink/6 text-ink-2"}`}>{on ? t.push.pill.on : t.push.pill.ready}</span>
-        </div>
+        </h3>
         <button type="button" role="switch" aria-checked={on} aria-label={d.email} aria-busy={busy} disabled={locked || busy} onClick={() => void toggle()}
           className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? "bg-ok" : "bg-ink/20"} ${locked ? "opacity-60" : ""}`}>
           <span aria-hidden className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? "start-[1.375rem]" : "start-0.5"}`} />

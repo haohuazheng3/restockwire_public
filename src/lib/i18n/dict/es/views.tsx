@@ -447,7 +447,7 @@ export const views: Dict["views"] = {
         { q: "¿Por qué apple.com dice «no disponible» para el iPhone Duo en cada tienda?", a: sell
           ? `Porque cada reposición dura poco: de ${rtN(sell.n)} con inicio y fin medidos ${where}, el ${rtPct(sell.within2min)} desapareció en menos de 2 minutos y el ${rtPct(sell.within20min)}, en menos de 20. En este momento ${rtN(x.duoNow)} de ${rtN(x.stores)} tiendas ${x.duoNow === 1 ? "tiene" : "tienen"} uno, así que casi siempre apple.com dice con razón «no disponible», incluso los días con decenas de reposiciones ([qué significa «no disponible», en inglés](/apple-store-pickup-explained)).`
           : `Porque el stock para recogida aparece durante unos minutos cada vez; en este momento ${rtN(x.duoNow)} de ${tiendas(x.stores)} ${where} ${x.duoNow === 1 ? "tiene" : "tienen"} uno ([qué significa «no disponible», en inglés](/apple-store-pickup-explained)).` },
-        { q: "¿Puedo recibir un aviso cuando mi Apple Store vuelva a tener el iPhone Duo?", a: `Sí: una alerta en esa tienda con tu capacidad y color exactos la pone en la ronda de ${SPEED.fastSec} segundos, y el aviso llega a tu móvil unos ${SPEED.alertSec} segundos tras confirmarse la reposición ([crear una alerta](${x.alert}); [cómo funciona, en inglés](/how-restock-alerts-work)).` },
+        { q: "¿Puedo recibir un aviso cuando mi Apple Store vuelva a tener el iPhone Duo?", a: `Sí: una alerta en esa tienda con tu capacidad y color exactos la pone en la ronda de ${SPEED.fastSec} segundos, y el aviso sale unos ${SPEED.alertSec} segundos tras confirmarse la reposición ([crear una alerta](${x.alert}); [cómo funciona, en inglés](/how-restock-alerts-work)).` },
       ];
     },
     sources: {

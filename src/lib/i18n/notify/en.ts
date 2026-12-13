@@ -39,14 +39,14 @@ export const notifyEn = {
     htmlGotIt: "Got what you were after?",
     htmlCancel: "Cancel anytime",
     /** Footer of each e-mailed alert, pointing to push as the quicker channel; `url` is the phone-alerts guide. */
-    nudge: (url: string) => `Email is the fallback: no phone on your account has notifications on. A push lands about 3 seconds after a confirmed restock. To switch, open RestockWire from your Home Screen and tap "Turn on notifications": ${url}`,
+    nudge: (url: string) => `Email is the fallback: no phone on your account has notifications on. A push goes out about 3 seconds after a confirmed restock. To switch, open RestockWire from your Home Screen and tap "Turn on notifications": ${url}`,
     /** May contain <b> and the anchor; `url` arrives escaped. */
-    htmlNudge: (url: string) => `Email is the fallback: no phone on your account has notifications on. A <b>push lands about 3 seconds</b> after a confirmed restock. Open RestockWire from your Home Screen and tap <b>Turn on notifications</b>. <a href="${url}" style="color:#0a7f3f">Setup steps →</a>`,
+    htmlNudge: (url: string) => `Email is the fallback: no phone on your account has notifications on. A <b>push goes out about 3 seconds</b> after a confirmed restock. Open RestockWire from your Home Screen and tap <b>Turn on notifications</b>. <a href="${url}" style="color:#0a7f3f">Setup steps →</a>`,
   },
   /** The one e-mail (at most every 14 days) to a member whose alerts go by e-mail: turn notifications on. */
   nudge: {
-    subject: "Your RestockWire alerts can reach your phone in about 3 seconds",
-    intro: "About 3 seconds: that is how soon a push reaches a phone after RestockWire confirms a restock. A typical iPhone Duo restock is gone in about a minute, and email is slower. Your alerts come by email now because no phone on your account has notifications on.",
+    subject: "RestockWire can push your alerts about 3 seconds after a restock is confirmed",
+    intro: "About 3 seconds: that is how soon RestockWire sends the push once it confirms a restock. A typical iPhone Duo restock is gone in about a minute, and email is slower. Your alerts come by email now because no phone on your account has notifications on.",
     howTitle: "Switching takes less than a minute:",
     stepsIos: ["iPhone: go to restockwire.com in Safari, tap Share, then Add to Home Screen.", "Launch RestockWire from the Home Screen, not Safari, and sign in.", "On the Account page, tap Turn on notifications, then Allow."],
     stepsOther: "Android or computer: go to restockwire.com/account and tap Turn on notifications.",
@@ -54,7 +54,7 @@ export const notifyEn = {
     cta: (url: string) => `Illustrated setup steps: ${url}`,
   },
   /** Shown by Stripe Checkout next to the pay button: plan name, alert count, and the three speeds (store checks, other stores, push). */
-  checkoutSubmit: (plan: string, limit: number, fastSec: number, checkSec: number, alertSec: number) => `${plan}: ${limit} alerts. Your stores are read every ${fastSec} s and every other store every ${checkSec} s; a confirmed restock reaches your phone in about ${alertSec} s. Billed monthly, cancel anytime.`,
+  checkoutSubmit: (plan: string, limit: number, fastSec: number, checkSec: number, alertSec: number) => `${plan}: ${limit} alerts. Your stores are read every ${fastSec} s and every other store every ${checkSec} s; once a restock is confirmed, the push goes out in about ${alertSec} s. Billed monthly, cancel anytime.`,
   stopped: {
     deviceWord: { ios: "iPhone", android: "Android device", desktop: "computer", other: "device" },
     subject: (device: string) => `Your ${device} no longer receives RestockWire notifications`,

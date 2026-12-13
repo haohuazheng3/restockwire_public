@@ -196,7 +196,7 @@ function duoPoints(i: IntlPlaceInput, w: string, alert: string): Block[] {
   if (have.length > 0 && st.month > 0) items.push(`**${sinceWhen()}に確認：**${w}の店舗でDuoの再入荷${N(st.month)}回`);
   if (st.medianMs != null) items.push(`**在庫が並ぶ時間：**Duoは中央値で約${fmtDuration(st.medianMs, L)}で再び売り切れます`);
   items.push(`**手に入れる最短ルート：**行ける${n <= 3 ? `${N(n)}店舗` : `近い${N(Math.min(n, 5))}店舗`}で[${w}のiPhone Duoを見張る](${alert})。通知を設定した店舗は5秒ごとにチェックします`);
-  items.push("**通知1件**＝1店舗 × 1つの構成。2回目のチェックで再入荷を確認してから約3秒でプッシュが届きます");
+  items.push("**通知1件**＝1店舗 × 1つの構成。2回目のチェックで再入荷を確認してから約3秒でプッシュを送信します");
   const blocks: Block[] = [];
   if (have.length === 0 && st.month === 0) blocks.push({ t: "note", text: "**状況は1分で変わります：**次の再入荷は、apple.comを再読み込みするよりずっと早く通知が見つけます。" });
   blocks.push({ t: "ul", items });
@@ -352,7 +352,7 @@ function homeSections(i: HomeCopyInput): KeywordSection[] {
     {
       id: "alerts",
       h2: `${country(cc)}で再入荷通知はどう届く？`,
-      lead: `店舗とiPhoneを正確に選ぶだけ。${n === 1 ? "その店舗" : "どれかの店舗"}で店頭受け取りに並ぶと、再入荷を確認してから約3秒でスマートフォンにプッシュが届きます。`,
+      lead: `店舗とiPhoneを正確に選ぶだけ。${n === 1 ? "その店舗" : "どれかの店舗"}で店頭受け取りに並ぶと、再入荷を確認してから約3秒でプッシュを送信します。`,
       blocks: [
         { t: "ol", items: [
           n === 1 ? `**通知を設定**でiPhone、容量、カラーを選びます。店舗は${appleStoreLabel(stores[0], L)}（${cityLabel(cc, stores[0].city, L)}）です。` : "**通知を設定**でiPhone、容量、カラーを選び、行ける店舗にチェック。近い順に、道のりのkmと所要時間つきで並びます。",
@@ -378,7 +378,7 @@ function homeFaq(cc: CountryCode, rt: RestockTimesBrief): Faq[] {
   return [
     { q: `この瞬間、iPhone Duoの在庫がある${country(cc)}のアップルストアは？`, a: `前回の読み取り（{{asOf}}）で${n}店舗中{{duo.storesNow}}店舗。[${country(cc)}のiPhone Duo在庫](${p}/in-stock/iphone-duo)で店舗と構成を一つずつ確認でき、15秒ごとに更新されます。` },
     { q: `iPhone Duoは${country(cc)}でいつ再入荷する？`, a: when },
-    { q: `RestockWireは${country(cc)}の再入荷をどれくらい速く捉える？`, a: `通知を設定した店舗は5秒ごと、${country(cc)}の全アップルストアは15秒ごとに読み取ります。最初の「在庫あり」は1秒以内に読み直し、確認済みの再入荷は約3秒後にスマートフォンに届きます。` },
+    { q: `RestockWireは${country(cc)}の再入荷をどれくらい速く捉える？`, a: `通知を設定した店舗は5秒ごと、${country(cc)}の全アップルストアは15秒ごとに読み取ります。最初の「在庫あり」は1秒以内に読み直し、確認済みの再入荷は約3秒後にプッシュで送信します。` },
     { q: "在庫を見るのにプランは必要？", a: "いいえ。ライブ在庫、地図、再入荷の記録は無料です。プランで通知が使え、米ドルで請求：Plusは月$5で10件、Proは$10で20件、Maxは$20で50件。いつでも解約できます（[料金](/pricing)）。" },
     taxFaq(cc, country(cc)),
     { q: "通知でiPhoneを確保してもらえる？", a: `いいえ。確保できるのはapple.comの店頭受け取り注文だけです。通知はあなたを誰よりも先に購入画面へ送り、支払いが済めばAppleが商品を確保します（[Appleの受け取りヘルプ](${pickupHelp(cc).url})）。` },

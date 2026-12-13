@@ -52,7 +52,7 @@ export const alerts: CDict["alerts"] = {
     choosePlan: { other: "揀好方案便會啟動" } as Forms,
     perMo: "／月",
     fitsYour: " · 涵蓋你的 {n} 個",
-    speedLine: "你的分店每 {fast}讀取一次，全國其他分店每 {all}一次；補貨確認後，約 {push}便送到你的手機。",
+    speedLine: "你的分店每 {fast}讀取一次，全國其他分店每 {all}一次；補貨確認後，約 {push}便發出推送。",
     afterSpeed: "按月收費，隨時取消。經 Stripe 以信用卡或 Link 付款。",
     alertsOn: "✓ 提醒運作中。",
     goesTo: "提醒會送到你的{device}。",
@@ -60,6 +60,24 @@ export const alerts: CDict["alerts"] = {
     getOnPhone: "{link}。",
     getOnPhoneLink: "在手機上設定",
     myAlerts: "我的提醒",
+  },
+
+  windows: {
+    title: "只改一項，哪一項多捕捉最多次上架？",
+    had: "這個組合過去 {days}上架 {windows}",
+    windowsN: { other: "# 次" } as Forms,
+    daysN: { other: "# 天" } as Forms,
+    best: " · 最有效：{what}（{gain}）",
+    noGain: " · 附近只改一項也不會多",
+    gainN: { other: "+# 次" } as Forms,
+    tooFew: "過去 {days}上架次數太少，排不出先後（紀錄 {n} 次）",
+    counting: "正在讀取紀錄…",
+    listed: "在 Apple 頁面上合共 {time}；重疊的上架只計一次。",
+    storeAt: "{store}，約 {dist}",
+    cost: { other: "多用 # 個提醒" } as Forms,
+    addButton: "納入",
+    add: "納入{what}",
+    note: "來自 RestockWire 對 Apple 取貨頁面的紀錄。數的是曾經上架的次數，不預測之後，也不代表你買得到的機會。一次上架由補貨起計，到售罄為止（仍在架上就計到現在）。",
   },
 
   matrix: {

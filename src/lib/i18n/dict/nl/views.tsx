@@ -482,7 +482,7 @@ export const views: Dict["views"] = {
         { q: "Waarom is de iPhone Duo in elke Apple Store “niet beschikbaar”?", a: sell
           ? `Aanvullingen zijn kort: van de ${rtN(sell.n)} gemeten uitverkochte aanvullingen ${where} was ${rtPct(sell.within2min)} binnen 2 minuten weg en ${rtPct(sell.within20min)} binnen 20. Op dit moment ${x.duoNow === 1 ? "heeft" : "hebben"} ${rtN(x.duoNow)} van de ${rtN(x.stores)} winkels er een, dus meestal zegt apple.com terecht “niet beschikbaar”, ook op dagen met tientallen aanvullingen ([wat “niet beschikbaar” betekent](/apple-store-pickup-explained)).`
           : `Ophaalvoorraad verschijnt telkens maar een paar minuten; op dit moment ${x.duoNow === 1 ? "heeft" : "hebben"} ${rtN(x.duoNow)} van de ${cnt(x.stores, "winkel", "winkels")} ${where} er een ([wat “niet beschikbaar” betekent](/apple-store-pickup-explained)).` },
-        { q: "Kan ik een melding krijgen als mijn Apple Store de iPhone Duo weer heeft?", a: `Ja: met een alert op die winkel voor je exacte opslag en kleur wordt hij elke ${SPEED.fastSec} seconden gelezen, en je telefoon hoort het zo'n ${SPEED.alertSec} seconden nadat een aanvulling is bevestigd ([alert instellen](${x.alert}); [zo werkt het](/how-restock-alerts-work)).` },
+        { q: "Kan ik een melding krijgen als mijn Apple Store de iPhone Duo weer heeft?", a: `Ja: met een alert op die winkel voor je exacte opslag en kleur wordt hij elke ${SPEED.fastSec} seconden gelezen, en de push gaat zo'n ${SPEED.alertSec} seconden nadat een aanvulling is bevestigd de deur uit ([alert instellen](${x.alert}); [zo werkt het](/how-restock-alerts-work)).` },
       ];
     },
     sources: {
@@ -643,8 +643,8 @@ export const views: Dict["views"] = {
     methodLead: <b>Een aanvulling is een configuratie die op apple.com beschikbaar komt om op te halen in een winkel die hem niet aanbood, bevestigd door twee checks met hetzelfde antwoord.</b>,
     methodKeys: (x: RestockTimesView): Point[] => [
       { text: <>Winkels met een alert: elke <b className="text-ink">{SPEED.fastSec} seconden</b>; {x.one ? "de Apple Store" : "elke Apple Store"} {rtW(x)}: elke <b className="text-ink">{SPEED.checkSec} seconden</b></> },
-      // OTHER_TRACKERS ("8 seconds to 15 minutes") in Dutch.
-      { text: <>Gepubliceerde intervallen van andere trackers: <b className="text-ink">8 seconden tot 15 minuten</b>; we vergelijken alleen wat zij publiceren</> },
+      // OTHER_TRACKERS ("5 seconds to 15 minutes") in Dutch.
+      { text: <>Gepubliceerde intervallen van andere trackers: <b className="text-ink">5 seconden tot 15 minuten</b>; we vergelijken alleen wat zij publiceren</> },
       { text: <>Een eerste “beschikbaar” wordt <b className="text-ink">ongeveer een seconde later</b> opnieuw gecheckt voordat het telt</> },
       { text: <>Een verdwenen aanbod wordt in de <b className="text-ink">volgende ronde</b> bevestigd</> },
       { text: <>De eerste waarneming van een winkel, een mislukte aanvraag, een time-out: <b className="text-ink">nooit</b> een aanvulling en nooit “niet op voorraad”</>, no: true },

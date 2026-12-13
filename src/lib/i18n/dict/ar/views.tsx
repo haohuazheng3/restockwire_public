@@ -32,7 +32,7 @@ const cn = (c: Pick<Country, "cc">) => country(c.cc);
 const inC = (c: Pick<Country, "cc">) => inCountry(c.cc);
 const listAr = (items: string[], max = 6) => list(L, items, max, (n) => content.listMore(N(n)));
 const secs = (n: number) => count(n, SECONDS);
-/** "من 8 ثوانٍ إلى 15 دقيقة": what other trackers publish about themselves. */
+/** "من 5 ثوانٍ إلى 15 دقيقة": what other trackers publish about themselves. */
 const others = (() => {
   const m = OTHER_TRACKERS.match(/^(\d+) seconds? to (\d+) minutes?$/);
   return m ? `من ${count(Number(m[1]), SECONDS)} إلى ${N(Number(m[2]))} دقيقة` : OTHER_TRACKERS;
@@ -451,7 +451,7 @@ export const views: Dict["views"] = {
         { q: "لماذا يظهر iPhone Duo «غير متوفر» في كل متجر Apple؟", a: sell
           ? `لأن التوفر قصير: من حالات التوفر التي نفدت وقسناها ${where} (وعددها ${N(sell.n)})، اختفت ${rtPct(sell.within2min)} خلال دقيقتين و${rtPct(sell.within20min)} خلال 20 دقيقة. وفي هذه اللحظة يعرضه ${N(x.duoNow)} من ${count(x.stores, STORES_G)}، لذا يقول apple.com معظم الوقت «غير متوفر» وهو صادق، حتى في أيام شهدت عشرات حالات التوفر ([ماذا تعني «غير متوفر»](/apple-store-pickup-explained)، بالإنجليزية).`
           : `يظهر مخزون الاستلام لدقائق في كل مرة؛ وفي هذه اللحظة يعرضه ${N(x.duoNow)} من ${count(x.stores, STORES_G)} ${where} ([ماذا تعني «غير متوفر»](/apple-store-pickup-explained)، بالإنجليزية).` },
-        { q: "هل يمكن أن يصلني إشعار حين يعود iPhone Duo إلى متجر Apple الذي أريده؟", a: `نعم: تنبيه على ذلك المتجر بالسعة واللون اللذين تريدهما ينقله إلى فحص كل ${fast}، ويصل الخبر إلى هاتفك بعد نحو ${secs(SPEED.alertSec)} من تأكيد التوفر ([فعّل تنبيهًا](${x.alert})؛ [طريقة العمل](/how-restock-alerts-work)، بالإنجليزية).` },
+        { q: "هل يمكن أن يصلني إشعار حين يعود iPhone Duo إلى متجر Apple الذي أريده؟", a: `نعم: تنبيه على ذلك المتجر بالسعة واللون اللذين تريدهما ينقله إلى فحص كل ${fast}، ويُرسَل الإشعار بعد نحو ${secs(SPEED.alertSec)} من تأكيد التوفر ([فعّل تنبيهًا](${x.alert})؛ [طريقة العمل](/how-restock-alerts-work)، بالإنجليزية).` },
       ];
     },
     sources: {

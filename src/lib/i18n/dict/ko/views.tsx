@@ -448,7 +448,7 @@ export const views: Dict["views"] = {
         { q: "왜 모든 Apple Store에서 iPhone Duo가 “구매 불가”인가요?", a: sell
           ? `재입고가 짧기 때문이에요. ${where}에서 품절까지 측정한 재입고 ${n(sell.n)}회 중 ${rtPct(sell.within2min)}가 2분 안에, ${rtPct(sell.within20min)}가 20분 안에 사라졌어요. 지금은 ${n(x.stores)}곳 중 ${n(x.duoNow)}곳에만 재고가 있어서, 재입고가 수십 번 있는 날에도 대부분의 시간에 apple.com은 사실대로 “구매 불가”라고 해요([“구매 불가”의 뜻](/apple-store-pickup-explained)).`
           : `픽업 재고는 몇 분씩만 떠요. 지금 ${where} 매장 ${n(x.stores)}곳 중 ${n(x.duoNow)}곳에 재고가 있어요([“구매 불가”의 뜻](/apple-store-pickup-explained)).` },
-        { q: "내 Apple Store에 iPhone Duo가 돌아오면 알림을 받을 수 있나요?", a: `네. 그 매장에 정확한 용량과 색상으로 알림을 걸면 매장이 ${SPEED.fastSec}초 주기로 옮겨지고, 재입고가 확인된 뒤 약 ${SPEED.alertSec}초면 휴대폰이 알려 줘요([알림 설정하기](${x.alert}); [작동 방식](/how-restock-alerts-work)).` },
+        { q: "내 Apple Store에 iPhone Duo가 돌아오면 알림을 받을 수 있나요?", a: `네. 그 매장에 정확한 용량과 색상으로 알림을 걸면 매장이 ${SPEED.fastSec}초 주기로 옮겨지고, 재입고가 확인된 뒤 약 ${SPEED.alertSec}초 안에 푸시가 발송돼요([알림 설정하기](${x.alert}); [작동 방식](/how-restock-alerts-work)).` },
       ];
     },
     sources: {
@@ -602,7 +602,7 @@ export const views: Dict["views"] = {
     methodLead: <b>재입고란 그 매장에 없던 구성이 apple.com에 매장 픽업으로 나타나고, 두 번의 확인이 일치한 경우예요.</b>,
     methodKeys: (x: RestockTimesView): Point[] => [
       { text: <>알림이 걸린 매장은 <b className="text-ink">{SPEED.fastSec}초</b>마다, {x.one ? `${rtW(x)}의 Apple Store` : `${rtW(x)}의 모든 Apple Store`}는 <b className="text-ink">{SPEED.checkSec}초</b>마다</> },
-      { text: <>다른 트래커가 공개한 주기: <b className="text-ink">8초~15분</b>. 저희는 그들이 공개한 수치끼리만 비교해요</> },
+      { text: <>다른 트래커가 공개한 주기: <b className="text-ink">5초~15분</b>. 저희는 그들이 공개한 수치끼리만 비교해요</> },
       { text: <>처음 보인 “구매 가능”은 <b className="text-ink">약 1초 뒤</b> 다시 확인한 다음에야 인정해요</> },
       { text: <>사라진 재고는 <b className="text-ink">다음 회차</b>에서 확정해요</> },
       { text: <>매장을 처음 본 순간, 실패한 요청, 시간 초과: <b className="text-ink">절대</b> 재입고도 “품절”도 아니에요</>, no: true },

@@ -33,11 +33,11 @@ export const notifyJa: NotifyText = {
     cancel: (url: string) => `もう手に入れましたか？いつでも解約できます：${url}`,
     htmlGotIt: "もう手に入れましたか？",
     htmlCancel: "解約はいつでもどうぞ",
-    nudge: (url: string) => `メールは予備の経路です。お使いのアカウントには、通知をオンにしたスマートフォンがありません。プッシュ通知なら、確認済みの再入荷から約3秒で届きます。切り替えるには、ホーム画面からRestockWireを開いて「通知をオンにする」をタップしてください：${url}`,
-    htmlNudge: (url: string) => `メールは予備の経路です。お使いのアカウントには、通知をオンにしたスマートフォンがありません。<b>プッシュ通知なら約3秒</b>で、確認済みの再入荷が届きます。ホーム画面からRestockWireを開き、<b>通知をオンにする</b>をタップしてください。<a href="${url}" style="color:#0a7f3f">設定の手順 →</a>`,
+    nudge: (url: string) => `メールは予備の経路です。お使いのアカウントには、通知をオンにしたスマートフォンがありません。プッシュ通知なら、再入荷の確認から約3秒で送信されます。切り替えるには、ホーム画面からRestockWireを開いて「通知をオンにする」をタップしてください：${url}`,
+    htmlNudge: (url: string) => `メールは予備の経路です。お使いのアカウントには、通知をオンにしたスマートフォンがありません。<b>プッシュ通知なら、再入荷の確認から約3秒</b>で送信されます。ホーム画面からRestockWireを開き、<b>通知をオンにする</b>をタップしてください。<a href="${url}" style="color:#0a7f3f">設定の手順 →</a>`,
   },
   /** Stripe 決済ボタンの横に出る一行。 */
-  checkoutSubmit: (plan: string, limit: number, fastSec: number, checkSec: number, alertSec: number) => `${plan}：通知${limit}件。選んだ店舗は${fastSec}秒ごと、ほかの全店舗は${checkSec}秒ごとに確認し、確認済みの再入荷は約${alertSec}秒でスマートフォンに届きます。月額払いで、いつでも解約できます。`,
+  checkoutSubmit: (plan: string, limit: number, fastSec: number, checkSec: number, alertSec: number) => `${plan}：通知${limit}件。選んだ店舗は${fastSec}秒ごと、ほかの全店舗は${checkSec}秒ごとに確認し、再入荷を確認してから約${alertSec}秒でプッシュを送信します。月額払いで、いつでも解約できます。`,
   stopped: {
     deviceWord: { ios: "iPhone", android: "Android端末", desktop: "PC", other: "機器" },
     subject: (device: string) => `お使いの${device}にRestockWireの通知が届かなくなりました`,
@@ -48,8 +48,8 @@ export const notifyJa: NotifyText = {
     causes: "主な原因は、ホーム画面からアプリを削除した、設定で通知をオフにした、バックアップからスマートフォンを復元した、のいずれかです。",
   },
   nudge: {
-    subject: "RestockWireの通知を、約3秒でスマートフォンに届けられます",
-    intro: "約3秒。RestockWireが再入荷を確認してから、プッシュ通知がスマートフォンに届くまでの時間です。iPhone Duoの再入荷は1分ほどでなくなることが多く、メールではそれより遅れます。いま通知がメールで届いているのは、お使いのアカウントに通知をオンにしたスマートフォンがないためです。",
+    subject: "RestockWireの通知を、再入荷の確認から約3秒でプッシュ送信できます",
+    intro: "約3秒。RestockWireが再入荷を確認してから、プッシュ通知を送信するまでの時間です。iPhone Duoの再入荷は1分ほどでなくなることが多く、メールではそれより遅れます。いま通知がメールで届いているのは、お使いのアカウントに通知をオンにしたスマートフォンがないためです。",
     howTitle: "切り替えは1分もかかりません：",
     stepsIos: ["iPhone：Safariでrestockwire.comを開き、「共有」→「ホーム画面に追加」をタップします。", "Safariではなくホーム画面からRestockWireを起動し、ログインします。", "アカウントページで「通知をオンにする」→「許可」をタップします。"],
     stepsOther: "Androidやパソコン：restockwire.com/accountを開き、「通知をオンにする」をタップしてください。",

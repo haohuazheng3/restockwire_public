@@ -453,7 +453,7 @@ export const views: Dict["views"] = {
         { q: "« Indisponible » dans tous les Apple Store : est-ce normal ?", a: sell
           ? `Oui, car le stock disparaît vite : ${where}, sur ${rtN(sell.n)} remises en stock mesurées jusqu’à la rupture, ${rtPct(sell.within2min)} ont duré moins de 2 minutes et ${rtPct(sell.within20min)} moins de 20. À l’instant, ${x.duoNow}/${x.stores} magasins proposent le retrait : « indisponible » est donc la réponse exacte la plupart du temps, même un jour chargé ([le sens d’« indisponible », page en anglais](/apple-store-pickup-explained)).`
           : `Oui : le stock de retrait ne reste en ligne que quelques minutes. À l’instant, ${x.duoNow}/${nStores(x.stores)} ${where} le proposent ([le sens d’« indisponible », page en anglais](/apple-store-pickup-explained)).` },
-        { q: "Mon Apple Store reçoit l’iPhone Duo : comment le savoir aussitôt ?", a: `Avec une alerte sur ce magasin, capacité et coloris précis. Le magasin passe alors sur le fil des 5 secondes, et la notification arrive environ 3 secondes après la confirmation ([créer l’alerte](${x.alert}) ; [le mécanisme, page en anglais](/how-restock-alerts-work)).` },
+        { q: "Mon Apple Store reçoit l’iPhone Duo : comment le savoir aussitôt ?", a: `Avec une alerte sur ce magasin, capacité et coloris précis. Le magasin passe alors sur le fil des 5 secondes, et la notification part environ 3 secondes après la confirmation ([créer l’alerte](${x.alert}) ; [le mécanisme, page en anglais](/how-restock-alerts-work)).` },
       ];
     },
     sources: {
@@ -614,7 +614,7 @@ export const views: Dict["views"] = {
     methodLead: <b>Remise en stock = une variante qui passe en retrait sur apple.com dans un magasin où elle n’était pas proposée, avec deux contrôles concordants.</b>,
     methodKeys: (x): Point[] => [
       { text: <>Cadence : <b className="text-ink">5 secondes</b> pour les magasins sous alerte, <b className="text-ink">15 secondes</b> pour {x.one ? "l’Apple Store" : "l’ensemble des Apple Store"} {rtW(x)}</> },
-      { text: <>Pour comparaison, intervalles publiés par d’autres sites de suivi : <b className="text-ink">8 secondes à 15 minutes</b></> },
+      { text: <>Pour comparaison, intervalles publiés par d’autres sites de suivi : <b className="text-ink">5 secondes à 15 minutes</b></> },
       { text: <>Contre-vérification <b className="text-ink">environ une seconde après</b> tout premier « disponible »</> },
       { text: <>Rupture : validée par le <b className="text-ink">cycle d’après</b></> },
       { text: <>Premier relevé d’un magasin, requête ratée, délai dépassé : ni remise en stock ni rupture, <b className="text-ink">jamais</b></>, no: true },

@@ -469,7 +469,7 @@ export const views: Dict["views"] = {
         { q: "Varför visar varje Apple Store iPhone Duo som ”inte tillgänglig”?", a: sell
           ? `Fönstren är korta. ${cap(where)}: ${n(sell.n)} uppmätta slutsålda påfyllningar, ${share(sell.within2min)} borta på 2 minuter och ${share(sell.within20min)} på 20. Just nu har ${x.duoNow} av ${x.stores} butiker en – så ”inte tillgänglig” stämmer för det mesta, även dagar med dussintals påfyllningar ([vad beskedet betyder, engelska](/apple-store-pickup-explained)).`
           : `Hämtlager dyker upp några minuter åt gången. Just nu: ${x.duoNow} av ${storesN(x.stores)} ${where} ([vad beskedet betyder, engelska](/apple-store-pickup-explained)).` },
-        { q: "Går det att få en notis när just min Apple Store får in iPhone Duo?", a: `Ja. Med en bevakning på butiken – exakt lagring och färg – läses den var ${SPEED.fastSec}:e sekund, och telefonen får beskedet cirka ${SPEED.alertSec} sekunder efter bekräftad påfyllning ([starta en bevakning](${x.alert}); [hur det funkar, engelska](/how-restock-alerts-work)).` },
+        { q: "Går det att få en notis när just min Apple Store får in iPhone Duo?", a: `Ja. Med en bevakning på butiken – exakt lagring och färg – läses den var ${SPEED.fastSec}:e sekund, och notisen skickas cirka ${SPEED.alertSec} sekunder efter bekräftad påfyllning ([starta en bevakning](${x.alert}); [hur det funkar, engelska](/how-restock-alerts-work)).` },
       ];
     },
     sources: {
@@ -631,8 +631,8 @@ export const views: Dict["views"] = {
     methodLead: <b>Påfyllning = en konfiguration som dyker upp för hämtning i butik på apple.com i en butik som inte hade den, bekräftad av två överensstämmande kontroller.</b>,
     methodKeys: (x: RestockTimesView): Point[] => [
       { text: <>Bevakade butiker: var <b className="text-ink">{SPEED.fastSec}:e sekund</b>. {x.one ? "Landets Apple Store" : "Alla Apple Store"} {rtW(x)}: var <b className="text-ink">{SPEED.checkSec}:e sekund</b></> },
-      // OTHER_TRACKERS ("8 seconds to 15 minutes"), Swedish wording.
-      { text: <>Publicerade intervall hos andra bevakningstjänster: <b className="text-ink">8 sekunder–15 minuter</b>. Vi jämför enbart med vad de själva publicerar</> },
+      // OTHER_TRACKERS ("5 seconds to 15 minutes"), Swedish wording.
+      { text: <>Publicerade intervall hos andra bevakningstjänster: <b className="text-ink">5 sekunder–15 minuter</b>. Vi jämför enbart med vad de själva publicerar</> },
       { text: <>Ett första ”tillgänglig” kontrolleras om <b className="text-ink">efter cirka en sekund</b> innan det räknas</> },
       { text: <>En försvunnen listning bekräftas <b className="text-ink">vid nästa kontrollrunda</b></> },
       { text: <>Första avläsningen av en butik, ett misslyckat anrop, en timeout: <b className="text-ink">aldrig</b> påfyllning, aldrig ”slut”</>, no: true },

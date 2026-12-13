@@ -66,7 +66,7 @@ export const alerts = {
     perMo: "/mo",
     fitsYour: " · covers your {n}",
     /** {fast}, {all}, {push}: "5 s", "15 s", "3 s" (format.unit). The only intervals the site states: 15 s and 5 s. */
-    speedLine: "Your stores are read every {fast} and the rest of the country every {all}; a confirmed restock reaches your phone in about {push}.",
+    speedLine: "Your stores are read every {fast} and the rest of the country every {all}; once a restock is confirmed, the push goes out in about {push}.",
     /** After speedLine. */
     afterSpeed: " Billed monthly, cancel anytime. Pay through Stripe by card or Link.",
     alertsOn: "✓ Alerts running. ",
@@ -77,6 +77,33 @@ export const alerts = {
     getOnPhone: "{link}.",
     getOnPhoneLink: "Set them up on your phone",
     myAlerts: "My alerts",
+  },
+
+  /** "Which change catches the most listings?" under the editor's sum line (PickupWindows): a count of the past, no odds. */
+  windows: {
+    title: "Which one change catches the most listings?",
+    /** The folded line. {windows}: windowsN; {days}: daysN. */
+    had: "{windows} for these picks in the past {days}",
+    windowsN: { one: "# listing", other: "# listings" } as Forms,
+    daysN: { one: "# day", other: "# days" } as Forms,
+    /** After `had`: the change that adds most. {gain}: gainN; {what}: a colour, storage or store. */
+    best: " · top change: {what}, {gain}",
+    /** After `had`: no candidate adds a listing. */
+    noGain: " · no single change nearby adds one",
+    gainN: { one: "+# listing", other: "+# listings" } as Forms,
+    /** The comparison is too small. {days}: daysN; {n}: listings counted in all. */
+    tooFew: "Not enough listings in the past {days} to rank changes ({n} logged)",
+    counting: "Reading the log…",
+    /** {time}: "46 min" (the selection's listings added up). */
+    listed: "On Apple's page for {time} in total; overlapping listings count once.",
+    /** A store to add: {store}, {dist} ("3 mi" or "5 km", by road, estimated). */
+    storeAt: "{store}, ~{dist}",
+    /** The alerts a change adds. */
+    cost: { one: "# more alert", other: "# more alerts" } as Forms,
+    addButton: "Add",
+    /** The button's label for screen readers; {what}: a colour, storage or store. */
+    add: "Add {what}",
+    note: "From RestockWire's log of Apple's pickup page. It counts what was listed, not what will be, and says nothing about your chance of buying. A listing runs from a restock to its sell-out, or to now if it is still up.",
   },
 
   /** The phone grid (PhoneMatrix). */

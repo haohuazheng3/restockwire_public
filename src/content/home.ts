@@ -19,7 +19,7 @@ export const HOME_SECTIONS: Record<string, { lead: string; blocks: Block[] }> = 
     ],
   },
   "apple store stock checker": {
-    lead: "Reading the checker costs nothing; an alert, from **$5 a month**, does the refreshing for you: your stores are read twelve times a minute, and a confirmed restock is on your phone about **3 seconds** later.",
+    lead: "Reading the checker costs nothing; an alert, from **$5 a month**, does the refreshing for you: your stores are read twelve times a minute, and the push goes out about **3 seconds** after a restock is confirmed.",
     blocks: [
       { t: "ol", items: [
         "Pick the iPhone, storage and color under **Alert me**, then tick the stores you can reach; the nearest come first, with miles and drive time.",
@@ -34,7 +34,7 @@ export const HOME_SECTIONS: Record<string, { lead: string; blocks: Block[] }> = 
 };
 
 export const HOME_FAQ: Faq[] = [
-  { q: "How quickly does RestockWire see a restock?", a: "Stores with alerts are read every 5 seconds and every other US Apple Store every 15; a first \"available\" is re-read within a second, and the confirmed restock is on your phone about 3 seconds later. A Duo listing lasts {{duo.medianStay}} at the median, which is why the gap matters." },
+  { q: "How quickly does RestockWire see a restock?", a: "Stores with alerts are read every 5 seconds and every other US Apple Store every 15; a first \"available\" is re-read within a second, and the push for a confirmed restock leaves about 3 seconds later. A Duo listing lasts {{duo.medianStay}} at the median, which is why the gap matters." },
   { q: "Which iPhone Duo configuration has restocked most?", a: "{{duo.topConfig}}, counting every confirmed restock since {{trackingSince}}. The [restock log](/restock-log) breaks the count down by store and configuration." },
   { q: "Do I need a plan to look at stock?", a: "No. The live board, the map, the restock log and every store page are free; a plan only adds alert rules: Plus $5 a month for 10, Pro $10 for 20, Max $20 for 50, cancelled whenever you like ([pricing](/pricing))." },
   { q: "Why does my iPhone need the Home Screen app?", a: "iOS delivers web push only to a site installed on the Home Screen. Open restockwire.com in Safari, use Share → Add to Home Screen, then open it from there, sign in and allow notifications ([guide](/phone-alerts))." },

@@ -216,7 +216,7 @@ export default async function HowToGetDuo() {
           {have ? <Stat value={n(t.n)} label={<>US restocks confirmed since {since} · {n(t.stores)} of {STORES.length} stores</>} /> : <Stat value={STORES.length} label={<>US Apple Stores read every {SPEED.checkSec} seconds</>} />}
           {!recent.unknown ? <Stat value={n(recent.restocks)} label={<>last 24 hours · {plural(recent.stores, "store")}</>} live /> : <Stat value="—" label="last 24 hours: count did not load" tone="muted" />}
           {have ? <Stat value={pct(win.share)} label={<>landed {window}, store local time</>} tone="accent" /> : <Stat value={`${SPEED.fastSec}`} unit="s" label="between checks at alert stores" tone="accent" />}
-          {t.sellout ? <Stat value={`${t.sellout.medianSec}`} unit="s" label="median listing before sell-out" tone="warn" /> : <Stat value={`~${SPEED.alertSec}`} unit="s" label="confirmed restock to your phone" />}
+          {t.sellout ? <Stat value={`${t.sellout.medianSec}`} unit="s" label="median listing before sell-out" tone="warn" /> : <Stat value={`~${SPEED.alertSec}`} unit="s" label="confirmed restock → push sent" />}
         </StatGrid>
       </section>
 
@@ -297,7 +297,7 @@ export default async function HowToGetDuo() {
           ]} />
           <StatGrid cols={3} className="mt-6">
             <Stat value={t.sellout ? `${t.sellout.medianSec}` : "~60"} unit="s" label="median iPhone Duo listing before sell-out" tone="warn" />
-            <Stat value={`~${SPEED.alertSec}`} unit="s" label="from confirmed restock to your phone" />
+            <Stat value={`~${SPEED.alertSec}`} unit="s" label="from confirmed restock to push sent" />
             <Stat value="20" unit="s" label={<>four taps, with apple.com checkout staged in advance: <Link href="/iphone-duo-restock-checkout-guide" className="underline underline-offset-2">tap-by-tap guide</Link></>} tone="accent" />
           </StatGrid>
           <div className="mt-5 flex flex-wrap items-center gap-3">

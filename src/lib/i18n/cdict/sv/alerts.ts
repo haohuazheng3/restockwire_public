@@ -52,7 +52,7 @@ export const alerts: CDict["alerts"] = {
     choosePlan: { one: "Välj en plan så startar den", other: "Välj en plan så startar de" },
     perMo: "/mån",
     fitsYour: " · räcker för dina {n}",
-    speedLine: "Dina butiker läses med {fast} mellanrum och resten av landet med {all} mellanrum; en bekräftad påfyllning når din telefon på cirka {push}.",
+    speedLine: "Dina butiker läses med {fast} mellanrum och resten av landet med {all} mellanrum; efter en bekräftad påfyllning skickas notisen på cirka {push}.",
     afterSpeed: " Månad för månad, uppsägning när som helst. Kort eller Link via Stripe.",
     alertsOn: "✓ Bevakningarna är igång. ",
     // {device} carries its possessive ("din iPhone-app", "dina 2 enheter": account.devices), else `phone`.
@@ -61,6 +61,24 @@ export const alerts: CDict["alerts"] = {
     getOnPhone: "{link}.",
     getOnPhoneLink: "Ställ in dem i telefonen",
     myAlerts: "Till mina bevakningar",
+  },
+
+  windows: {
+    title: "Vilken enda ändring fångar flest listningar?",
+    had: "{windows} för det här urvalet de senaste {days}",
+    windowsN: { one: "# listning", other: "# listningar" },
+    daysN: { one: "# dygnet", other: "# dygnen" },
+    best: " · starkaste ändringen: {what}, {gain}",
+    noGain: " · ingen enskild ändring i närheten lägger till någon",
+    gainN: { one: "+# listning", other: "+# listningar" },
+    tooFew: "För få listningar de senaste {days} för att rangordna ändringar ({n} loggade)",
+    counting: "Läser loggen…",
+    listed: "Sammanlagt {time} på Apples sida; listningar som överlappar räknas en gång.",
+    storeAt: "{store}, ~{dist}",
+    cost: { one: "# bevakning till", other: "# bevakningar till" },
+    addButton: "Ta med",
+    add: "Ta med {what}",
+    note: "Ur RestockWires logg över Apples upphämtningssida. Den räknar vad som låg ute, inte vad som kommer, och säger inget om dina köpchanser. En listning varar från påfyllning till slutsåld, eller till nu om den ligger kvar.",
   },
 
   matrix: {

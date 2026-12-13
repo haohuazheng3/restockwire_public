@@ -424,7 +424,7 @@ export const views: Dict["views"] = {
         { q: "為什麼每家 Apple 直營店的 iPhone Duo 都「無法取貨」？", a: zs(sell
           ? `因為補貨很短：${where}量到的 ${n(sell.n)} 次售完補貨中，${pc(sell.within2min)} 在 2 分鐘內沒了，${pc(sell.within20min)} 在 20 分鐘內。此刻 ${x.stores} 家中有 ${x.duoNow} 家上架，所以大多數時候 apple.com 說「無法取貨」是實話，就算當天補了幾十次也一樣（[「無法取貨」是什麼意思](/apple-store-pickup-explained)）。`
           : `門市取貨的現貨每次只出現幾分鐘；此刻${where} ${x.stores} 家門市中有 ${x.duoNow} 家上架（[「無法取貨」是什麼意思](/apple-store-pickup-explained)）。`) },
-        { q: "我的 Apple 直營店補回 iPhone Duo 時，能收到通知嗎？", a: zs(`可以：為那家門市設一則通知，指定確切的容量與顏色，那家門市就改為每 5 秒檢查一次；確認補貨後約 3 秒，你的手機就知道（[設定通知](${x.alert})；[運作方式](/how-restock-alerts-work)）。`) },
+        { q: "我的 Apple 直營店補回 iPhone Duo 時，能收到通知嗎？", a: zs(`可以：為那家門市設一則通知，指定確切的容量與顏色，那家門市就改為每 5 秒檢查一次；確認補貨後約 3 秒就送出推播（[設定通知](${x.alert})；[運作方式](/how-restock-alerts-work)）。`) },
       ];
     },
     sources: {
@@ -577,7 +577,7 @@ export const views: Dict["views"] = {
     methodLead: <b>一次補貨 = 某個規格出現在 apple.com 某家原本沒有上架的門市，可供門市取貨，並經兩次相符的檢查確認。</b>,
     methodKeys: (x: RTView): Point[] => [
       { text: <>有通知的門市：每 <b className="text-ink">5 秒</b>；{zs(x.one ? `${rtW(x)}唯一的 Apple 直營店` : `${rtW(x)}每家 Apple 直營店`)}：每 <b className="text-ink">15 秒</b></> },
-      { text: <>其他追蹤網站公布的間隔：<b className="text-ink">8 秒到 15 分鐘</b>；比較時只用對方自己公布的數字</> },
+      { text: <>其他追蹤網站公布的間隔：<b className="text-ink">5 秒到 15 分鐘</b>；比較時只用對方自己公布的數字</> },
       { text: <>第一次出現的「有貨」會在<b className="text-ink">大約一秒後</b>再查一次，才算數</> },
       { text: <>上架消失，會在<b className="text-ink">下一輪</b>確認</> },
       { text: <>某家門市第一次被看到、請求失敗、逾時：<b className="text-ink">一律不</b>當成補貨，也不當成「沒貨」</>, no: true },

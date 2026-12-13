@@ -47,7 +47,7 @@ const CARRIERS = [
 ];
 const BEST_BUY = { name: "Best Buy", url: "https://www.bestbuy.com/" };
 /** The one price sentence, verbatim, once in the body and once in a FAQ answer (the brief's wording). */
-const PRICE_SENTENCE = `From $${PLANS.plus.priceUsd} a month, the stores you pick go on ${SPEED.fastSec}-second checks and a push lands about ${SPEED.alertSec} s after each confirmed restock.`;
+const PRICE_SENTENCE = `From $${PLANS.plus.priceUsd} a month, the stores you pick go on ${SPEED.fastSec}-second checks and a push goes out about ${SPEED.alertSec} s after each confirmed restock.`;
 
 const n = (x: number) => x.toLocaleString("en-US");
 /** Whole-percent shares; a share under half a percent reads "<1%", never a misleading "0%". */
@@ -245,7 +245,7 @@ export default async function WhereToBuyPage() {
       ? "No ranking this time: the restock log did not load. The table still has every configuration's price and apple.com order page."
       : `No configuration has a confirmed restock since ${since} yet; the table lists all ${items.length} with Apple's list price and order page, and ranks itself as restocks arrive.`;
 
-  const minuteLead = `About 20 seconds, if two or three stores are on alert and Apple's checkout is staged to its last step: the push lands about ${SPEED.alertSec} seconds after a confirmed restock${band ? `, inside a listing that typically lasts ${band}` : ""}.`;
+  const minuteLead = `About 20 seconds, if two or three stores are on alert and Apple's checkout is staged to its last step: the push goes out about ${SPEED.alertSec} seconds after a confirmed restock${band ? `, inside a listing that typically lasts ${band}` : ""}.`;
 
   const abroadLead = `At Apple's own stores and online store in each of the ${INTL_CODES.length} other countries on the wire (${n(intlStores)} Apple Stores since ${longDate(TRACKING_SINCE_INTL)}). ${abroadNow} of those stores list one for pickup now${abroad[0] && abroad[0].now > 0 ? `, the most in ${COUNTRIES[abroad[0].cc].name} (${abroad[0].now} of ${abroad[0].total})` : ""}.`;
 

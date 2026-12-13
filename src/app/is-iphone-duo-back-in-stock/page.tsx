@@ -44,7 +44,7 @@ const DAY_MS = 86400_000;
 const FEED_PAGE = 200;
 const FEED_PAGES = 5;
 /** The one price sentence, in the body and in a FAQ answer, word for word. */
-const PRICE_SENTENCE = `Alerts start at $${PLANS.plus.priceUsd}/month: your stores go on the ${SPEED.fastSec}-second wire, and a confirmed restock reaches your phone about ${SPEED.alertSec} s later.`;
+const PRICE_SENTENCE = `Alerts start at $${PLANS.plus.priceUsd}/month: your stores go on the ${SPEED.fastSec}-second wire, and the push leaves about ${SPEED.alertSec} s after a restock is confirmed.`;
 
 const n = (x: number) => x.toLocaleString("en-US");
 /** Whole-percent shares; a share under half a percent reads "<1%", never a misleading "0%". */
@@ -555,7 +555,7 @@ export default async function DuoBackInStock() {
         {/* ---------------------------------------------------------------- alerts */}
         <section id="alerts" className="scroll-mt-24">
           <h2>{h2Of("alerts")}</h2>
-          <p><b>{PRICE_SENTENCE}</b> No iPhone stock tracker we know of publishes a shorter interval (the others publish {OTHER_TRACKERS}), and against a listing that lasts about {band ?? "a minute"} that gap decides whether the push is something you can act on or news about a phone already gone.</p>
+          <p><b>{PRICE_SENTENCE}</b> Published intervals across iPhone stock trackers run from {OTHER_TRACKERS}, and against a listing that lasts about {band ?? "a minute"} that gap decides whether the push is something you can act on or news about a phone already gone.</p>
           <StepStrip className="lg:grid-cols-3! my-4" steps={[
             { title: "Stage Apple's checkout", hint: <>signed in, Apple Pay ready, the configuration&apos;s buy page open; when the push lands, switch the store and pay</> },
             { title: "Choose the store and configuration", hint: <>each alert is a single Apple Store and a single storage + color; pick the two or three you could reach by morning, not ten far away</> },

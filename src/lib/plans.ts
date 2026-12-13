@@ -27,15 +27,21 @@ export const PLANS: Record<PlanKey, PlanDef> = {
  *  • fastSec: the stores paid alerts point at are asked every 5 s (the poller's fast lane, stock/fastlane.ts);
  *    every store every 15 s (24 h max gap 30 s, measured 2026-11-02). A first "available" is re-asked
  *    within a second (instant confirm) and the push is handed off 0.26 s (p50) / 1.4 s (p90) after that,
- *    so "about 3 s" is conservative. A typical iPhone Duo restock sells out in 60–80 s (median 79 s, 1,265 in 7 days to
+ *    so "about 3 s" is conservative.
+ *  • alertSec runs until the push is SENT: accepted by Apple's, Google's or Mozilla's push service. When the banner then
+ *    shows depends on the phone and its network, which nobody reports back, so copy says the push "goes out" / "is
+ *    sent" about 3 s after a confirmed restock, never that it "reaches your phone" in that time (tests/push-claim.test.ts).
+ *    A typical iPhone Duo restock sells out in 60–80 s (median 79 s, 1,265 in 7 days to
  *    2026-11-02; 9% within 30 s, a floor: shorter listings can fall between two 15 s checks); the live figures come
  *    from content/siteFacts.ts and every page's sell-out section (stock/sellouts.ts).
- *  • OTHER_TRACKERS: the check intervals other iPhone stock trackers publish about themselves
- *    (docs/research.md §7, 2026-11-02: 8 s, 15 s, 1 min, 5 min, 15 min). We compare to their published
- *    numbers only, never to a measurement we do not have.
+ *  • OTHER_TRACKERS: the range of check intervals other iPhone stock trackers publish about themselves
+ *    (docs/research.md §7, 2026-11-02, re-read 2026-11-09: one of them now states every 5 seconds, the slowest
+ *    15 minutes). Their claims, not our measurements. Our 5 s is therefore not the shortest: never call it the fastest
+ *    or shortest interval around (tests/tracker-claim.test.ts). Keep the "N seconds to M minutes" shape: the ja, ar
+ *    and es dictionaries parse it.
  */
 export const SPEED = { fastSec: 5, checkSec: 15, alertSec: 3 } as const;
-export const OTHER_TRACKERS = "8 seconds to 15 minutes";
+export const OTHER_TRACKERS = "5 seconds to 15 minutes";
 /** The one way the site states its cadence (labels, footer, intros): every mention reads the same. */
 export const CHECK_NOTE = `every ${SPEED.checkSec} s, ${SPEED.fastSec} s with an alert`;
 export const CHECK_SENTENCE = `the stores your alerts name are read every ${SPEED.fastSec} seconds, and every store in the country every ${SPEED.checkSec} seconds`;
@@ -49,9 +55,9 @@ export const REMIND = { everyMin: 30, max: 2, fromHour: 8, toHour: 21 } as const
 export const REMIND_NOTE = `while it stays on the shelf, at most ${REMIND.max} "Still listed" pushes follow, ${REMIND.everyMin} minutes apart (${REMIND.fromHour} AM–${REMIND.toHour - 12} PM store time)`;
 export const SPEED_PERKS = [
   `${SPEED.fastSec}-second checks on your stores, ${SPEED.checkSec}-second checks on all 269`,
-  `A confirmed restock on your phone in about ${SPEED.alertSec} s`,
+  `A confirmed restock goes out as a push in about ${SPEED.alertSec} s`,
 ] as const;
-export const SPEED_LINE = `Your stores are read every ${SPEED.fastSec} s and every other store every ${SPEED.checkSec} s; a confirmed restock reaches your phone in about ${SPEED.alertSec} s.`;
+export const SPEED_LINE = `Your stores are read every ${SPEED.fastSec} s and every other store every ${SPEED.checkSec} s; once a restock is confirmed, the push goes out in about ${SPEED.alertSec} s.`;
 export const PLAN_ORDER: PlanKey[] = ["free", "plus", "pro", "max"];
 export const PAID_PLANS: PaidPlanKey[] = ["plus", "pro", "max"];
 /** What a visitor without a plan may line up in the wizard: exactly what Plus will switch on. */

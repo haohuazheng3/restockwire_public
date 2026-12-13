@@ -127,7 +127,7 @@ function duoPoints(i: PlaceCopyInput, w: string, alert: string): Block[] {
   if (have.length > 0 && st.month > 0) items.push(`**Confirmed ${sinceWhen()}:** ${plural(st.month, "Duo restock")} across the stores in ${w}`);
   if (st.medianMs != null) items.push(`**How long a listing lasts:** ${aboutFor(st.medianMs)} at the median before the Duo sells out again`);
   items.push(`**Fastest route to one:** [put the iPhone Duo on the wire in ${w}](${alert}) across the ${n <= 3 ? (n === 2 ? "two" : "three") : `${Math.min(n, 5)} nearest`} stores you would drive to; stores with alerts are read every ${SPEED.fastSec} seconds`);
-  items.push(`**One alert rule** is one store × one exact configuration, and the push lands about ${SPEED.alertSec} seconds after a second read confirms the restock`);
+  items.push(`**One alert rule** is one store × one exact configuration, and the push goes out about ${SPEED.alertSec} seconds after a second read confirms the restock`);
   const blocks: Block[] = [];
   if (have.length === 0 && st.month === 0) blocks.push({ t: "note", text: `**That changes in a minute:** Duo restocks land in bursts across the country, and every store here is on the ${SPEED.checkSec}-second wire.` });
   blocks.push({ t: "ul", items });

@@ -49,7 +49,7 @@ export const alerts: CDict["alerts"] = {
     choosePlan: { one: "Elige un plan y se pone en marcha", other: "Elige un plan y se ponen en marcha" } as Forms,
     perMo: "/mes",
     fitsYour: " · cubre tus {n}",
-    speedLine: "Tus tiendas se comprueban cada {fast} y el resto del país cada {all}; una reposición confirmada llega a tu móvil en unos {push}.",
+    speedLine: "Tus tiendas se comprueban cada {fast} y el resto del país cada {all}; confirmada la reposición, el aviso sale en unos {push}.",
     afterSpeed: " Cobro mensual, cancela cuando quieras. Pago con Stripe, con tarjeta o Link.",
     alertsOn: "✓ Alertas en marcha. ",
     goesTo: "Llegan a {device}.",
@@ -57,6 +57,24 @@ export const alerts: CDict["alerts"] = {
     getOnPhone: "{link}.",
     getOnPhoneLink: "Configúralas en tu móvil",
     myAlerts: "Mis alertas",
+  },
+
+  windows: {
+    title: "¿Qué cambio, uno solo, atrapa más publicaciones?",
+    had: "{windows} para esta selección en los últimos {days}",
+    windowsN: { one: "# publicación", other: "# publicaciones" } as Forms,
+    daysN: { one: "# día", other: "# días" } as Forms,
+    best: " · mejor cambio: {what}, {gain}",
+    noGain: " · ningún cambio cercano suma una",
+    gainN: { one: "+# publicación", other: "+# publicaciones" } as Forms,
+    tooFew: "Pocas publicaciones en los últimos {days} para ordenar cambios ({n} registradas)",
+    counting: "Leyendo el registro…",
+    listed: "En la página de Apple {time} en total; las publicaciones que se solapan cuentan una vez.",
+    storeAt: "{store}, ~{dist}",
+    cost: { one: "# alerta más", other: "# alertas más" } as Forms,
+    addButton: "Sumar",
+    add: "Sumar {what}",
+    note: "Sale del registro de RestockWire sobre la página de recogida de Apple. Cuenta lo que estuvo publicado, no lo que vendrá, y no dice nada de tus opciones de compra. Una publicación va de la reposición al agotado, o hasta ahora si sigue en pie.",
   },
 
   matrix: {

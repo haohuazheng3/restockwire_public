@@ -217,7 +217,7 @@ function duoPoints(i: IntlPlaceInput, w: string, alert: string): Block[] {
   if (have.length > 0 && st.month > 0) items.push(`**${sinceWhen()} 확인:** ${w} 매장 전체에서 Duo 재입고 ${n(st.month)}회`);
   if (st.medianMs != null) items.push(`**재고가 떠 있는 시간:** 중앙값 기준 약 ${fmtDuration(st.medianMs, L)} 뒤에 Duo가 다시 품절돼요`);
   items.push(`**가장 빨리 구하는 방법:** 갈 수 있는 ${k <= 3 ? `매장 ${n(k)}곳 모두` : `가까운 매장 ${n(Math.min(k, 5))}곳`}에 [${w} iPhone Duo 알림 설정](${alert}). 알림을 건 매장은 5초 간격으로 확인해요`);
-  items.push("**알림 규칙 하나** = 매장 하나 × 정확한 구성 하나. 두 번째 확인으로 재입고가 확정되고 약 3초 뒤 푸시가 와요");
+  items.push("**알림 규칙 하나** = 매장 하나 × 정확한 구성 하나. 두 번째 확인으로 재입고가 확정되고 약 3초 안에 푸시가 발송돼요");
   const blocks: Block[] = [];
   if (have.length === 0 && st.month === 0) blocks.push({ t: "note", text: "**1분 뒤엔 달라질 수 있어요:** 다음 재입고는 apple.com을 새로고침하는 것보다 알림이 훨씬 먼저 잡아요." });
   blocks.push({ t: "ul", items });
@@ -369,7 +369,7 @@ function homeSections(i: HomeCopyInput): KeywordSection[] {
     {
       id: "alerts",
       h2: `${dom(code)} 재입고 알림은 어떻게 작동하나요?`,
-      lead: `매장${k === 1 ? "" : "들"}과 정확한 iPhone을 고르면, ${k === 1 ? "그 매장" : "그중 한 곳"}에 매장 픽업 재고가 뜰 때 재입고가 확정되고 약 3초 뒤 휴대폰으로 푸시가 와요.`,
+      lead: `매장${k === 1 ? "" : "들"}과 정확한 iPhone을 고르면, ${k === 1 ? "그 매장" : "그중 한 곳"}에 매장 픽업 재고가 뜰 때 재입고가 확정되고 약 3초 안에 푸시가 발송돼요.`,
       blocks: [
         { t: "ol", items: [
           k === 1 ? `**알림 받기**에서 iPhone, 용량, 색상을 고르세요. 매장은 ${cityLabel(code, stores[0].city, L)}의 ${appleStoreLabel(stores[0], L)}예요.` : "**알림 받기**에서 iPhone, 용량, 색상을 고른 뒤 갈 수 있는 매장을 체크하세요. 가까운 순으로, 도로 거리(km)와 운전 시간이 함께 나와요.",
@@ -395,7 +395,7 @@ function homeFaq(code: CountryCode, rt: RestockTimesBrief): Faq[] {
   return [
     { q: `지금 이 순간 iPhone Duo를 픽업할 수 있는 ${dom(code)} Apple Store는 어디인가요?`, a: `마지막 확인({{asOf}}) 기준 ${n(k)}곳 중 {{duo.storesNow}}곳이에요. [${dom(code)} iPhone Duo 재고](${p}/in-stock/iphone-duo)에 매장과 구성별로 나오고, 15초 간격으로 갱신돼요.` },
     { q: `${dom(code)} 애플스토어에 iPhone Duo는 몇 시쯤 들어오나요?`, a: when },
-    { q: `RestockWire는 ${dom(code)} 재입고를 얼마나 빨리 잡나요?`, a: `알림을 건 매장은 5초 간격, ${dom(code)}의 모든 Apple Store는 15초 간격으로 확인해요. 처음 보인 ‘재고 있음’은 1초 안에 다시 확인하고, 확정된 재입고는 약 3초 뒤 휴대폰에 도착해요.` },
+    { q: `RestockWire는 ${dom(code)} 재입고를 얼마나 빨리 잡나요?`, a: `알림을 건 매장은 5초 간격, ${dom(code)}의 모든 Apple Store는 15초 간격으로 확인해요. 처음 보인 ‘재고 있음’은 1초 안에 다시 확인하고, 확정된 재입고는 약 3초 안에 푸시로 발송돼요.` },
     { q: "재고를 보려면 요금제가 필요한가요?", a: "아니요. 실시간 재고, 지도, 재입고 기록은 무료예요. 요금제는 알림 규칙을 더해 주고 미국 달러로 청구돼요. Plus 월 $5에 10개, Pro $10에 20개, Max $20에 50개이며 언제든 해지할 수 있어요([요금제](/pricing))." },
     taxFaq(code, dom(code)),
     { q: "알림이 iPhone을 대신 잡아 두나요?", a: `아니요. 그건 apple.com 픽업 주문만 할 수 있어요. 알림은 먼저 결제 화면에 도착하게 해 주고, 결제하면 Apple이 제품을 보관해 둬요([Apple 픽업 도움말](${pickupHelp(code).url})).` },

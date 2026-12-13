@@ -215,7 +215,7 @@ export default async function PickupAvailabilityExplained() {
           <StatGrid cols={3} className="mt-5">
             <Stat value={`${SPEED.fastSec}`} unit="s" label="between checks at stores with alerts" tone="accent" />
             <Stat value={`${SPEED.checkSec}`} unit="s" label={<>between checks at every US Apple Store ({n(STORES.length)}, day and night)</>} />
-            <Stat value={`~${SPEED.alertSec}`} unit="s" label="from confirmed restock to your phone" />
+            <Stat value={`~${SPEED.alertSec}`} unit="s" label="from confirmed restock to push sent" />
           </StatGrid>
           <Points className="mt-5" items={[
             { text: <><b className="text-ink">Your open tab never updates itself</b>: it shows the answer to the search you ran; you must search again to see a change</>, no: true },

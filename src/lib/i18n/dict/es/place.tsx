@@ -195,7 +195,7 @@ function duoPoints(i: IntlPlaceInput, w: string, alert: string): Block[] {
   if (st.medianMs != null) items.push(`**Lo que dura el stock:** ${aprox(fmtDuration(st.medianMs, L))} de mediana antes de que el Duo vuelva a agotarse`);
   const which = k === 1 ? "en la tienda" : k <= 3 ? `en ${theStores(k)}` : `en las ${n(Math.min(k, 5))} tiendas más cercanas`;
   items.push(`**La vía más rápida para conseguir uno:** [vigila el iPhone Duo en ${w}](${alert}) ${which} a las que de verdad irías; las tiendas con alertas se comprueban cada 5 segundos`);
-  items.push("**Una regla de alerta** es una tienda × una configuración exacta, y el aviso llega unos 3 segundos después de que una segunda comprobación confirme la reposición");
+  items.push("**Una regla de alerta** es una tienda × una configuración exacta, y el aviso sale unos 3 segundos después de que una segunda comprobación confirme la reposición");
   const blocks: Block[] = [];
   if (have.length === 0 && st.month === 0) blocks.push({ t: "note", text: "**Esto cambia en un minuto:** una alerta ve la próxima reposición mucho antes que cualquier recarga de apple.com." });
   blocks.push({ t: "ul", items });
@@ -351,7 +351,7 @@ function homeSections(i: HomeCopyInput): KeywordSection[] {
     {
       id: "alerts",
       h2: `¿Cómo funcionan las alertas de reposición ${enPais(cc)}?`,
-      lead: `Tú eliges ${k === 1 ? "la tienda" : "las tiendas"} y el iPhone exacto; cuando ${k === 1 ? "la tienda" : "una de ellas"} lo pone disponible para recogida, te llega un aviso al móvil unos 3 segundos después de confirmarse la reposición.`,
+      lead: `Tú eliges ${k === 1 ? "la tienda" : "las tiendas"} y el iPhone exacto; cuando ${k === 1 ? "la tienda" : "una de ellas"} lo pone disponible para recogida, te enviamos un aviso unos 3 segundos después de confirmarse la reposición.`,
       blocks: [
         { t: "ol", items: [
           k === 1 ? `Elige el iPhone, la capacidad y el color en **Recibe alertas**; la tienda es ${apple(stores[0])}, en ${cityLabel(cc, stores[0].city, L)}.` : "Elige el iPhone, la capacidad y el color en **Recibe alertas** y marca las tiendas a las que puedes llegar; las más cercanas salen primero, con los kilómetros por carretera y el tiempo en coche.",
@@ -377,7 +377,7 @@ function homeFaq(cc: CountryCode, rt: RestockTimesBrief): Faq[] {
   return [
     { q: `¿En cuántas tiendas Apple ${dePais(cc)} hay hoy un iPhone Duo?`, a: `{{duo.storesNow}} de ${n(k)}, según la revisión más reciente ({{asOf}}). [iPhone Duo ${enPais(cc)}, tienda a tienda](${p}/in-stock/iphone-duo) se renueva cada 15 segundos.` },
     { q: `¿A qué hora vuelve el iPhone Duo a las tiendas ${dePais(cc)}?`, a: when },
-    { q: `¿Con qué rapidez ve RestockWire una reposición ${enPais(cc)}?`, a: `Las tiendas con alertas se comprueban cada 5 segundos, y todos los Apple Store ${dePais(cc)}, cada 15; un primer «disponible» se vuelve a comprobar en menos de un segundo. La reposición confirmada llega a tu móvil unos 3 segundos después.` },
+    { q: `¿Con qué rapidez ve RestockWire una reposición ${enPais(cc)}?`, a: `Las tiendas con alertas se comprueban cada 5 segundos, y todos los Apple Store ${dePais(cc)}, cada 15; un primer «disponible» se vuelve a comprobar en menos de un segundo. El aviso de la reposición confirmada sale unos 3 segundos después.` },
     { q: "¿Necesito un plan para consultar el stock?", a: "No: el stock en directo, el mapa y el registro de reposiciones son gratis. Un plan añade reglas de alerta, con cobro en dólares estadounidenses: Plus, $5 al mes por 10; Pro, $10 por 20, y Max, $20 por 50. Cancelas cuando quieras ([precios](/pricing))." },
     taxFaq(cc, pais(cc)),
     { q: "¿Una alerta me reserva el móvil?", a: `No; eso solo lo hace un pedido en apple.com con recogida en tienda. La alerta te lleva el primero al pago, y Apple te guarda la unidad en cuanto has pagado ([ayuda de Apple sobre la recogida](${pickupHelp(cc).url})).` },

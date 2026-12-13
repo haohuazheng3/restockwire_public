@@ -52,7 +52,7 @@ export const alerts: CDict["alerts"] = {
     choosePlan: { one: "Tarif wählen, dann startet er", other: "Tarif wählen, dann starten sie" } as Forms,
     perMo: "/Mon.",
     fitsYour: " · deckt Ihre {n} ab",
-    speedLine: "Ihre Stores werden alle {fast} gelesen, der Rest des Landes alle {all}; ein bestätigter Restock ist in etwa {push} auf Ihrem Handy.",
+    speedLine: "Ihre Stores werden alle {fast} gelesen, der Rest des Landes alle {all}; nach einem bestätigten Restock geht der Push in etwa {push} raus.",
     afterSpeed: " Abgerechnet wird monatlich, kündbar zu jeder Zeit; gezahlt wird per Karte oder Link über Stripe.",
     alertsOn: "✓ Alarme aktiv. ",
     goesTo: "Sie kommen auf Ihrem {device} an.",
@@ -60,6 +60,24 @@ export const alerts: CDict["alerts"] = {
     getOnPhone: "{link}.",
     getOnPhoneLink: "Auf dem Handy einrichten",
     myAlerts: "Meine Alarme",
+  },
+
+  windows: {
+    title: "Welche einzelne Änderung fängt die meisten Listungen ab?",
+    had: "{windows} für diese Auswahl in den letzten {days}",
+    windowsN: { one: "# Listung", other: "# Listungen" } as Forms,
+    daysN: { one: "# Tag", other: "# Tagen" } as Forms,
+    best: " · stärkste Änderung: {what}, {gain}",
+    noGain: " · keine einzelne Änderung in der Nähe bringt eine dazu",
+    gainN: { one: "+# Listung", other: "+# Listungen" } as Forms,
+    tooFew: "In den letzten {days} zu wenige Listungen für eine Rangfolge ({n} protokolliert)",
+    counting: "Protokoll wird gelesen…",
+    listed: "Zusammen {time} auf Apples Seite; überlappende Listungen zählen einmal.",
+    storeAt: "{store}, ~{dist}",
+    cost: { one: "# Alarm mehr", other: "# Alarme mehr" } as Forms,
+    addButton: "Dazunehmen",
+    add: "{what} dazunehmen",
+    note: "Aus dem RestockWire-Protokoll von Apples Abholseite. Gezählt wird, was gelistet war, nicht was kommt, und nichts davon ist eine Kaufchance. Eine Listung läuft vom Restock bis zum Ausverkauf, oder bis jetzt, wenn sie noch steht.",
   },
 
   matrix: {

@@ -427,7 +427,7 @@ export const views: Dict["views"] = {
         { q: "Perché l'iPhone Duo risulta «non disponibile» in ogni Apple Store?", a: sell
           ? `I rifornimenti sono brevi: ${dei(sell.n)} rifornimenti esauriti misurati ${where}, ${il(rtPct(sell.within2min))} è sparito entro 2 minuti e ${il(rtPct(sell.within20min))} entro 20. In questo momento ${N(x.duoNow)} negozi su ${N(x.stores)} lo hanno, quindi quasi sempre apple.com dice il vero con «non disponibile», anche nei giorni con decine di rifornimenti ([cosa significa «non disponibile»](/apple-store-pickup-explained)).`
           : `La disponibilità per il ritiro compare per pochi minuti alla volta; in questo momento ${N(x.duoNow)} su ${pl(x.stores, "negozio", "negozi")} ${where} lo hanno ([cosa significa «non disponibile»](/apple-store-pickup-explained)).` },
-        { q: "Posso ricevere una notifica quando il mio Apple Store ha di nuovo l'iPhone Duo?", a: `Sì: un avviso su quel negozio con capacità e colore esatti lo sposta sul giro dei 5 secondi, e il telefono lo sa circa 3 secondi dopo un rifornimento confermato ([imposta un avviso](${x.alert}); [come funziona](/how-restock-alerts-work)).` },
+        { q: "Posso ricevere una notifica quando il mio Apple Store ha di nuovo l'iPhone Duo?", a: `Sì: un avviso su quel negozio con capacità e colore esatti lo sposta sul giro dei 5 secondi, e la notifica parte circa 3 secondi dopo un rifornimento confermato ([imposta un avviso](${x.alert}); [come funziona](/how-restock-alerts-work)).` },
       ];
     },
     sources: {
@@ -589,7 +589,7 @@ export const views: Dict["views"] = {
     methodLead: <b>Un rifornimento è una configurazione che compare per il Ritiro in negozio su apple.com in un negozio che prima non l&apos;aveva, confermata da due controlli concordanti.</b>,
     methodKeys: (x: RestockTimesView): Point[] => [
       { text: <>Negozi con un avviso: ogni <b className="text-ink">5 secondi</b>; {x.one ? "l'Apple Store" : "ogni Apple Store"} {rtW(x)}: ogni <b className="text-ink">15 secondi</b></> },
-      { text: <>Altri tracker: intervalli pubblicati <b className="text-ink">tra 8 secondi e 15 minuti</b>. Niente confronti senza un numero pubblico</> },
+      { text: <>Altri tracker: intervalli pubblicati <b className="text-ink">tra 5 secondi e 15 minuti</b>. Niente confronti senza un numero pubblico</> },
       { text: <>Ogni primo «disponibile» passa un secondo controllo <b className="text-ink">a un secondo di distanza</b>, prima di finire nei conti</> },
       { text: <>Se una disponibilità sparisce, lo conferma <b className="text-ink">il giro dopo</b></> },
       { text: <>Il primo avvistamento di un negozio, una richiesta fallita, un timeout: <b className="text-ink">mai</b> un rifornimento e mai «esaurito»</>, no: true },

@@ -361,7 +361,7 @@ function homeSections(i: HomeCopyInput): KeywordSection[] {
     {
       id: "alerts",
       h2: `Hur får jag en notis när en butik i ${w} fyller på?`,
-      lead: `Välj ${k === 1 ? "butiken" : "butiker"} och exakt telefon. Listar ${k === 1 ? "butiken" : "någon av dem"} den för hämtning når notisen dig cirka 3 sekunder efter bekräftelsen.`,
+      lead: `Välj ${k === 1 ? "butiken" : "butiker"} och exakt telefon. Listar ${k === 1 ? "butiken" : "någon av dem"} den för hämtning skickas notisen cirka 3 sekunder efter bekräftelsen.`,
       blocks: [
         { t: "ol", items: [
           k === 1 ? `Under **Bevaka**: välj iPhone, lagring och färg. Butiken är given: ${apple(stores[0])}, ${stores[0].city}.` : `Under **Bevaka**: välj iPhone, lagring och färg och bocka sedan i butikerna inom räckhåll – närmast först, med ${unit} längs vägen och restid.`,
@@ -389,7 +389,7 @@ function homeFaq(cc: CountryCode, rt: RestockTimesBrief): Faq[] {
   return [
     { q: `iPhone Duo i ${w}: vilka Apple Store-butiker har den nu?`, a: `Vid senaste avläsningen ({{asOf}}): {{duo.storesNow}} av ${k}. [iPhone Duo-lager i ${w}](${p}/in-stock/iphone-duo) visar butik och konfiguration, uppdaterat var 15:e sekund.` },
     { q: `Vilken tid kommer iPhone Duo-påfyllningarna i ${w}?`, a: when },
-    { q: `Hur fort upptäcker RestockWire en påfyllning i ${w}?`, a: `Bevakade butiker läses var 5:e sekund, ${k === 1 ? "butiken" : "alla butiker"} i ${w} minst var 15:e. Ett första ”tillgänglig” kontrolleras om inom en sekund, och den bekräftade påfyllningen når telefonen cirka 3 sekunder senare.` },
+    { q: `Hur fort upptäcker RestockWire en påfyllning i ${w}?`, a: `Bevakade butiker läses var 5:e sekund, ${k === 1 ? "butiken" : "alla butiker"} i ${w} minst var 15:e. Ett första ”tillgänglig” kontrolleras om inom en sekund, och notisen om den bekräftade påfyllningen skickas cirka 3 sekunder senare.` },
     { q: "Kostar det något att se lagret?", a: "Nej. Livelagret, kartan och påfyllningsloggen är fria. En plan ger bevakningar, i US-dollar: Plus $5/mån för 10, Pro $10 för 20, Max $20 för 50 – uppsägning när som helst ([priser](/pricing))." },
     taxFaq(cc, w),
     { q: "Håller en bevakning telefonen åt mig?", a: `Nej. Bara en apple.com-order med Hämta i butik reserverar. Bevakningen ger dig försprånget till kassan; när du betalat håller Apple telefonen ([Apple om hämtning](${pickupHelp(cc).url})).` },

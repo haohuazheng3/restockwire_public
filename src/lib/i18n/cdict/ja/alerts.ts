@@ -49,7 +49,7 @@ export const alerts: CDict["alerts"] = {
     choosePlan: { other: "プランを選ぶと開始します" } as Forms,
     perMo: "/月",
     fitsYour: " · {n}件をカバー",
-    speedLine: "選んだ店舗は{fast}ごと、全国のほかの店舗は{all}ごとに確認。確認済みの再入荷は約{push}でスマートフォンに届きます。",
+    speedLine: "選んだ店舗は{fast}ごと、全国のほかの店舗は{all}ごとに確認。再入荷を確認してから約{push}でプッシュを送信します。",
     afterSpeed: "月額払いで、いつでも解約できます。お支払いはStripe（カードまたはLink）。",
     alertsOn: "✓ 通知は稼働中です。",
     goesTo: "{device}に届きます。",
@@ -57,6 +57,24 @@ export const alerts: CDict["alerts"] = {
     getOnPhone: "{link}。",
     getOnPhoneLink: "スマートフォンで受け取る設定をする",
     myAlerts: "マイ通知",
+  },
+
+  windows: {
+    title: "ひとつ変えるなら、掲載回数がいちばん増えるのは？",
+    had: "この選択の掲載：直近{days}で{windows}",
+    windowsN: { other: "#回" } as Forms,
+    daysN: { other: "#日" } as Forms,
+    best: " · 最有力：{what}（{gain}）",
+    noGain: " · 近くでひとつ変えても増えません",
+    gainN: { other: "+#回" } as Forms,
+    tooFew: "直近{days}の掲載が少なく、順位をつけられません（記録{n}回）",
+    counting: "記録を読み込み中…",
+    listed: "Appleのページに載っていた時間は計{time}。重なった掲載は1回と数えます。",
+    storeAt: "{store}、約{dist}",
+    cost: { other: "通知が#件増" } as Forms,
+    addButton: "入れる",
+    add: "{what}を入れる",
+    note: "RestockWireがAppleの受け取りページを記録したものです。載っていた回数であって、これからの予想でも買える見込みでもありません。1回の掲載は再入荷から完売まで（まだ載っていれば現在まで）。",
   },
 
   matrix: {

@@ -120,6 +120,8 @@ export const pushSubscriptions = pgTable(
     appServerKey: text("app_server_key"),
     /** The last push this device confirmed receiving (sw.js receipt); lastSentAt only says the push service took it. */
     lastDeliveredAt: ts("last_delivered_at"),
+    /** Push format for this device: 0 the site default, 1 declarative banner, 2 banner + receipt companion, 9 always classic (lib/push/payload.ts pushModeFor; migration 0029). */
+    pushMode: integer("push_mode").notNull().default(0),
   },
   (t) => [uniqueIndex("push_subscriptions_endpoint_idx").on(t.endpoint), index("push_subscriptions_user_idx").on(t.userId)],
 );

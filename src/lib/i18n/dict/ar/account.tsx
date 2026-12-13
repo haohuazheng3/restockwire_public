@@ -7,7 +7,7 @@ import type { Dict } from "../en";
 import { ALERTS, ALERTS_G, DAYS, HOURS, N, SECONDS, STORES, count, forms } from "./util";
 
 const secs = (n: number) => count(n, SECONDS);
-/** "من 8 ثوانٍ إلى 15 دقيقة". */
+/** "من 5 ثوانٍ إلى 15 دقيقة". */
 const others = (() => {
   const m = OTHER_TRACKERS.match(/^(\d+) seconds? to (\d+) minutes?$/);
   return m ? `من ${secs(Number(m[1]))} إلى ${N(Number(m[2]))} دقيقة` : OTHER_TRACKERS;
@@ -55,7 +55,7 @@ export const account: Dict["account"] = {
     title: "حجز في 20 ثانية",
     sub: "كل شيء ما عدا النقرات الأربع الأخيرة، منجز مسبقًا",
     lasts: "كم يبقى عرض Duo المعتاد متاحًا",
-    push: "عودة توفر مؤكدة ← إشعار على هاتفك",
+    push: "عودة توفر مؤكدة ← إرسال الإشعار",
     tapsLeft: "نقرات متبقية بعد وصول الإشعار",
     steps: [
       { title: "اعرف نافذتك", hint: "الساعات المعتادة لمتاجرك أدناه · كن جاهزًا قبلها بـ10 دقائق" },
@@ -83,6 +83,7 @@ export const account: Dict["account"] = {
     next: (inHours: number) => `أقرب نافذة · ${inHours === 0 ? "خلال هذه الساعة" : `بعد ${count(inHours, HOURS)}`}`,
     typical: "كم يدوم العرض المعتاد",
     count: (y: string, days: number, total: number, pattern: boolean) => (total === 0 ? `لم يعد أي توفر في ${y} بعد · آخر ${count(days, DAYS)}` : `عودات التوفر في ${y} · آخر ${count(days, DAYS)}${pattern ? "" : " · لا تكفي لاستخلاص نمط"}`),
+    countLine: (y: string, total: number) => (total === 0 ? `لم يعد أي توفر في ${y} بعد` : `${count(total, RESTOCKS)} في ${y}`),
     byHour: (busiestInGreen: boolean) => `ساعة بساعة${busiestInGreen ? " · الذروة بالأخضر" : ""}`,
     byWeekday: (busiest: string | null) => `يومًا بيوم${busiest ? ` · الذروة ${busiest}` : ""}`,
     hourChart: (y: string, zone: string, items: string) => `توزيع عودات التوفر في ${y} على ساعات اليوم (توقيت ${zone}): ${items}`,
@@ -125,21 +126,21 @@ export const account: Dict["account"] = {
     title: "الأسعار",
     lead: "**التنبيه الواحد = متجر واحد × iPhone محدد واحد.** وكل ما عدا ذلك على الموقع متاح للقراءة مجانًا.",
     chips: ["كل متاجر Apple الـ269 في الولايات المتحدة", "ألغِ في أي وقت", "بطاقة أو Link"],
-    fastest: "لا يعلن أي متتبع لمخزون iPhone عن فاصل فحص أقصر",
+    speedTitle: `فحص متاجرك كل ${secs(SPEED.fastSec)}`,
     everyFast: `**${secs(SPEED.fastSec)}** بين فحص وآخر لمتاجرك · الفواصل التي تعلنها المتتبعات الأخرى: ${others}`,
     sellsOut: (band: string) => `**${band}**: المدة التي يبقى فيها توفر iPhone Duo المعتاد معروضًا، وبعضه يختفي خلال 20–30 ثانية`,
     band: (range: string) => `${range} ثانية`,
     aboutMinute: "نحو دقيقة",
     sameSpeed: "سرعة واحدة لكل الباقات",
     rechecked: "بين فحص وآخر لمتاجرك",
-    toPhone: "من تأكيد عودة التوفر إلى هاتفك",
+    toPush: "من تأكيد عودة التوفر حتى إرسال الإشعار",
     listing: "عرض Duo المعتاد، من ظهوره حتى نفاده",
     note: { plus: "10 متاجر لجهاز iPhone واحد", pro: "10 متاجر لكلٍّ من جهازي iPhone", max: "10 متاجر لكلٍّ من 5 أجهزة iPhone" },
     month: "/ شهريًا",
     alerts: (n: number) => count(n, ALERTS),
     perks: [
       `فحص كل ${secs(SPEED.fastSec)} لمتاجرك، وكل ${secs(SPEED.checkSec)} للمتاجر الـ269 كلها`,
-      `عودة توفر مؤكدة على هاتفك خلال ${secs(SPEED.alertSec)} تقريبًا`,
+      `يُرسَل الإشعار بعد نحو ${secs(SPEED.alertSec)} من تأكيد عودة التوفر`,
     ],
     cancel: "الإلغاء متاح متى شئت",
     get: (plan: string) => `اختر ${plan}`,

@@ -433,7 +433,7 @@ function homeSections(i: HomeCopyInput): KeywordSection[] {
     {
       id: "alerts",
       h2: `Alertes ${IN[code]} : du stock à votre écran, comment ?`,
-      lead: `Environ 3 secondes entre la confirmation du stock et la notification sur votre téléphone. Vous fixez le téléphone exact et ${k === 1 ? "le magasin" : "les magasins"} ; le reste est automatique.`,
+      lead: `Environ 3 secondes entre la confirmation du stock et l’envoi de la notification. Vous fixez le téléphone exact et ${k === 1 ? "le magasin" : "les magasins"} ; le reste est automatique.`,
       blocks: [
         { t: "ol", items: [
           k === 1 ? `**M’alerter** : modèle, capacité, couleur. Magasin d’office : ${apple(stores[0])}, ${cityLabel(code, stores[0].city, lg)}.` : "**M’alerter** : modèle, capacité, couleur. Ensuite, cochez les magasins que vous pouvez rejoindre ; tri par distance routière en kilomètres, temps de trajet affiché.",
@@ -461,7 +461,7 @@ function homeFaq(code: CountryCode, rt: RestockTimesBrief): Faq[] {
   return [
     { q: `${cap(IN[code])}, combien d’Apple Store ont l’iPhone Duo à l’instant ?`, a: `{{duo.storesNow}}/${N(code, k)} au dernier contrôle ({{asOf}}). Noms des magasins et variantes : [iPhone Duo ${IN[code]}](${p}/in-stock/iphone-duo), relu toutes les 15 secondes.` },
     { q: `${cap(IN[code])}, à quelle heure l’iPhone Duo revient-il en stock ?`, a: when },
-    { q: `RestockWire repère un retour en stock ${IN[code]} en combien de temps ?`, a: `Fil des 5 secondes pour les magasins sous alerte, des 15 secondes pour ${k === 1 ? `l’Apple Store ${IN[code]}` : `l’ensemble des Apple Store ${IN[code]}`}. Tout « disponible » est recontrôlé dans la seconde, puis la notification part : environ 3 secondes jusqu’à votre téléphone.` },
+    { q: `RestockWire repère un retour en stock ${IN[code]} en combien de temps ?`, a: `Fil des 5 secondes pour les magasins sous alerte, des 15 secondes pour ${k === 1 ? `l’Apple Store ${IN[code]}` : `l’ensemble des Apple Store ${IN[code]}`}. Tout « disponible » est recontrôlé dans la seconde, puis la notification part, environ 3 secondes après la confirmation.` },
     { q: "Consulter le stock, c’est payant ?", a: "Non. Stock à la minute, carte et fil des remises en stock sont libres d’accès. Seules les alertes sont payantes, en dollars américains : Plus $5/mois (10), Pro $10 (20), Max $20 (50), sans engagement ([tarifs](/pricing))." },
     taxFaq(code, NAME[code]),
     { q: "L’alerte bloque-t-elle un téléphone à mon nom ?", a: `Non. Seul l’achat avec retrait sur apple.com bloque l’appareil. L’alerte sert à arriver au paiement avant les autres ([conditions de retrait Apple](${pickupHelpFr(code).url})).` },

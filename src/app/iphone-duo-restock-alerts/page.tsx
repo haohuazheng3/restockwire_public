@@ -83,7 +83,7 @@ export default async function DuoStockAlerts() {
   const compareTable: Block = { t: "table", head: ["Tracker", "Interval between checks, as each site publishes it (November 2026)", "Push delay, as claimed"], rows: [
     ["RestockWire", `every ${SPEED.fastSec} seconds at stores with an alert; every ${SPEED.checkSec} seconds across all ${STORES.length} US stores`, `about ${SPEED.alertSec} seconds after the restock is confirmed`],
     ["InStock Radar", "8 seconds at stores a paid alert points at; \"every few minutes\" elsewhere for new models", "a median of 2 seconds, by their account"],
-    ["Store Stock Checker", "15 seconds at \"your Apple Stores\", up to 5 stores on a plan", "about 2 seconds, by their account"],
+    ["Store Stock Checker", "\"every 5 seconds\" at \"your Apple Stores\", up to 5 stores on a plan", "about 2 seconds, by their account"],
     ["iPhoneStockChecker.com", "once a minute, as reported", "not published"],
     ["ManzanaTracker", "about every 5 minutes", "not published"],
     ["Apple Inventory Check", "once in 15 minutes", "not published"],
@@ -93,8 +93,8 @@ export default async function DuoStockAlerts() {
     ? `**${ds.medianSec} seconds** is the median over the last 7 days: half of the ${n(ds.n)} sold-out Duo restocks were gone by then, **${pct(ds.within30)}** inside 30 s${so ? `; since ${since}, **${pct(so.within2min)}** of ${n(so.n)} US Duo restocks were over within 2 minutes` : ""}.`
     : so ? `Minutes at most: since ${since}, **${pct(so.within2min)}** of ${n(so.n)} confirmed US iPhone Duo restocks were over within 2 minutes and ${pct(so.within20min)} within 20, around a median listing of ${so.medianSec} seconds.`
     : "Unmeasured for now: RestockWire states a sell-out time only once 20 or more confirmed restocks have sold out, and the current window holds fewer.";
-  const howLead = `Three steps, none of them yours: your stores are read every **${SPEED.fastSec} seconds** (every other US Apple Store every ${SPEED.checkSec}), a first "available" is asked again about a second later, and once both answers agree the push goes out: on your phone **~${SPEED.alertSec} seconds** after Apple lists it.`;
-  const compareLead = `Yes, as far as published numbers go: RestockWire's **${SPEED.fastSec} seconds** is the shortest interval any iPhone stock tracker we know of states on its own site; the others publish ${OTHER_TRACKERS}, and published figures are the only ones we compare.`;
+  const howLead = `Three steps, none of them yours: your stores are read every **${SPEED.fastSec} seconds** (every other US Apple Store every ${SPEED.checkSec}), a first "available" is asked again about a second later, and once both answers agree the push goes out **~${SPEED.alertSec} seconds** later. When the banner shows is up to your phone and its connection: that leg is not measured.`;
+  const compareLead = `**${SPEED.fastSec} seconds** at your stores, and not alone there: the intervals other iPhone stock trackers publish on their own sites run from ${OTHER_TRACKERS}, so at least one states the same ${SPEED.fastSec} seconds. Published figures are the only ones compared here.`;
   const setupLead = "Four steps and about two minutes: choose the iPhone, storage and color; tick the stores within your reach; on iPhone, put RestockWire on your Home Screen; then **reserve on apple.com straight from the push**.";
   const costLead = `**$${PLANS.plus.priceUsd} a month** buys ${PLANS.plus.limit} alerts (${PLANS.plus.name}); ${PLANS.pro.name} is $${PLANS.pro.priceUsd} for ${PLANS.pro.limit} and ${PLANS.max.name} $${PLANS.max.priceUsd} for ${PLANS.max.limit}; one alert is one store × one exact configuration, and browsing stock costs nothing.`;
   const arrivesLead = `Read the store name, tap through to "I'll pick it up" at that store and pay with Apple Pay while already signed in: the typical window is **${typical}**, and the people who get the phone staged all of this before the push came.`;
@@ -135,7 +135,7 @@ export default async function DuoStockAlerts() {
           { "@type": "HowToStep", name: "Choose the iPhone, storage and color", text: "An alert covers one exact configuration.", url: `${site}${setupHref}` },
           { "@type": "HowToStep", name: "Tick the stores within your reach", text: "The list runs nearest first, each with an estimated drive time." },
           { "@type": "HowToStep", name: "Put RestockWire on your Home Screen and allow notifications", text: "On iPhone, the alert is a web push to the Home Screen app.", url: `${site}/phone-alerts` },
-          { "@type": "HowToStep", name: "Reserve on apple.com from the push", text: `The push lands about ${SPEED.alertSec} seconds after a restock is confirmed; choose in-store pickup at the store it names.` },
+          { "@type": "HowToStep", name: "Reserve on apple.com from the push", text: `The push goes out about ${SPEED.alertSec} seconds after a restock is confirmed; choose in-store pickup at the store it names.` },
         ],
       },
     ],
@@ -150,7 +150,7 @@ export default async function DuoStockAlerts() {
         <div>
           <div className="eyebrow mb-4">iPhone Duo · restock alerts</div>
           <h1 className="display text-4xl sm:text-6xl">How do you get notified the second the iPhone Duo is back in stock?</h1>
-          <p className="mt-5 max-w-xl text-lg text-ink-2"><b className="text-ink">A push from a tracker that never stops looking</b>: RestockWire reads the stores you pick every <b className="text-ink">{SPEED.fastSec} seconds</b>, the shortest interval any iPhone stock tracker we know of publishes (the others state {OTHER_TRACKERS}), and a confirmed restock reaches your phone about <b className="text-ink">{SPEED.alertSec} seconds</b> later.</p>
+          <p className="mt-5 max-w-xl text-lg text-ink-2"><b className="text-ink">A push from a tracker that never stops looking</b>: RestockWire reads the stores you pick every <b className="text-ink">{SPEED.fastSec} seconds</b> (published intervals elsewhere run from {OTHER_TRACKERS}), and once a restock is confirmed the push leaves about <b className="text-ink">{SPEED.alertSec} seconds</b> later.</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link href={setupHref} className="btn btn-primary btn-lg">Alert me on my stores</Link>
             <Link href="/iphone-duo-restock-checkout-guide" className="btn btn-ghost btn-lg">Checkout in 20 seconds</Link>
@@ -209,7 +209,7 @@ export default async function DuoStockAlerts() {
               <StepStrip className="lg:grid-cols-2!" steps={[
                 { title: "Read", hint: <>your exact configuration at your stores every {SPEED.fastSec} seconds; every other US Apple Store every {SPEED.checkSec}</> },
                 { title: "Confirm", hint: "a first \"available\" is asked again about a second later; only two agreeing answers make a restock" },
-                { title: "Push", hint: <Inline text={`about ${SPEED.alertSec} seconds after confirmation, to the RestockWire app on your Home Screen ([install](/phone-alerts)), with the store and configuration in the title; no device set up → an e-mail from alerts@restockwire.com`} facts={facts} /> },
+                { title: "Push", hint: <Inline text={`sent about ${SPEED.alertSec} seconds after confirmation to the RestockWire app on your Home Screen ([install](/phone-alerts)), with the store and configuration in the title; no device set up → an e-mail from alerts@restockwire.com`} facts={facts} /> },
                 { title: "Follow-up", hint: `one alert per restock; ${REMIND_NOTE}; nothing when it sells out, nothing for a store's first sighting` },
               ]} />
               <BlockView b={alertTable} facts={facts} />

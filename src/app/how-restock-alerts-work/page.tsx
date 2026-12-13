@@ -73,7 +73,7 @@ export default async function HowItWorks() {
     ["Stores in your alerts: checked", `every **${SPEED.fastSec} seconds**`],
     [`All other Apple Stores (${n(ALL_STORES.length)} in total): checked`, `every ${SPEED.checkSec} seconds`],
     ["A first \"available\": asked a second time", "about 1 second later"],
-    ["Confirmed restock: push on your phone", `about **${SPEED.alertSec} seconds**`],
+    ["Confirmed restock: push sent", `about **${SPEED.alertSec} seconds** (arrival on the phone is not measured)`],
     ["A typical iPhone Duo restock: listed until gone", `${typical}; some in 20–30 s`],
     ["Intervals other iPhone stock trackers publish", OTHER_TRACKERS],
   ], caption: "The RestockWire cycle runs day and night", source: "RestockWire's poller and restock log; other trackers' intervals as each publishes them (November 2026)" };
@@ -87,7 +87,7 @@ export default async function HowItWorks() {
     ["Local price including tax", "each store page and each state page"],
   ], caption: f.restocks ? `${n(f.restocks)} confirmed restocks and ${n(f.soldouts)} sell-outs on file` : "On file since tracking began", source: `RestockWire restock log (US since ${TRACKING_SINCE_US}, other countries since ${TRACKING_SINCE_INTL})` };
 
-  const speedLead = `**${SPEED.fastSec} seconds** between checks at the stores in your alerts, ${SPEED.checkSec} seconds across all ${n(ALL_STORES.length)} stores, and about **${SPEED.alertSec} seconds** from a confirmed restock to your phone. ${SPEED.fastSec} seconds is the shortest interval any iPhone stock tracker we know of publishes.`;
+  const speedLead = `**${SPEED.fastSec} seconds** between checks at the stores in your alerts, ${SPEED.checkSec} seconds across all ${n(ALL_STORES.length)} stores, and about **${SPEED.alertSec} seconds** from a confirmed restock to the push going out. When it then shows on your phone is not measured.`;
   const realLead = "**Two answers from apple.com must agree.** The second ask goes out about a second after the first, so a glitch never becomes an alert and a real restock is not delayed.";
   const dataLead = `Each confirmed restock and sell-out at each store, with exact configuration and time${f.restocks ? `: **${n(f.restocks)}** restocks at ${n(f.restockStores)} stores so far` : ""}. Every page works out from that log when restocks land, how often, and how long they last.`;
   const yourStoreLead = `The store's own page says, under **"When does … restock?"**: the usual local hour, the busiest weekday and the last ${PATTERN_DAYS} days. Apple publishes no schedule; this is the nearest thing.`;
@@ -149,7 +149,7 @@ export default async function HowItWorks() {
         <div>
           <div className="eyebrow mb-4">RestockWire · check, confirm, push</div>
           <h1 className="display text-4xl sm:text-6xl">How RestockWire alerts work: check, confirm, push</h1>
-          <p className="mt-5 max-w-xl text-lg text-ink-2">Every store is on the {SPEED.checkSec}-second wire; yours are on the <b className="text-ink">{SPEED.fastSec}-second</b> one. A second check confirms each restock, the push lands about <b className="text-ink">{SPEED.alertSec} seconds</b> later, and the log keeps every one, so each store page knows when that store usually restocks.</p>
+          <p className="mt-5 max-w-xl text-lg text-ink-2">Every store is on the {SPEED.checkSec}-second wire; yours are on the <b className="text-ink">{SPEED.fastSec}-second</b> one. A second check confirms each restock, the push goes out about <b className="text-ink">{SPEED.alertSec} seconds</b> later, and the log keeps every one, so each store page knows when that store usually restocks.</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link href="/#notify" className="btn btn-primary btn-lg">Start an alert</Link>
             <Link href="/restock-log" className="btn btn-ghost btn-lg">Open the restock log</Link>
@@ -158,7 +158,7 @@ export default async function HowItWorks() {
         <StatGrid cols={2}>
           <Stat value={`${SPEED.fastSec}`} unit="s" label="between checks at the stores in your alerts" tone="accent" />
           <Stat value={`${SPEED.checkSec}`} unit="s" label={<>between checks everywhere else, {n(ALL_STORES.length)} stores</>} />
-          <Stat value={`~${SPEED.alertSec}`} unit="s" label="from confirmed restock to your phone" />
+          <Stat value={`~${SPEED.alertSec}`} unit="s" label="from confirmed restock to push sent" />
           <Stat value={f.restocks ? n(f.restocks) : "—"} label={f.restocks ? <>restocks on file · {n(f.soldouts)} sell-outs</> : "restocks on file since tracking began"} live={!!f.restocks} />
         </StatGrid>
       </section>

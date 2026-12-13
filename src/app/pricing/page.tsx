@@ -28,7 +28,7 @@ export default async function Pricing() {
 
       <div className="pane mt-6 grid p-5 sm:p-6 gap-5 lg:grid-cols-[1fr_auto] lg:items-center">
         <div>
-          <div className="font-semibold">{d.fastest}</div>
+          <div className="font-semibold">{d.speedTitle}</div>
           <Points className="mt-3" items={[
             { text: <Md text={d.everyFast} tag="b" b="text-ink" /> },
             // medianBand: "60–80 seconds"; the range is the language's to word.
@@ -38,7 +38,7 @@ export default async function Pricing() {
         </div>
         <StatGrid cols={3} className="lg:min-w-[26rem]">
           <Stat tone="accent" label={d.rechecked} value={`${SPEED.fastSec}`} unit={u.s} />
-          <Stat tone="accent" label={d.toPhone} value={`~${SPEED.alertSec}`} unit={u.s} />
+          <Stat tone="accent" label={d.toPush} value={`~${SPEED.alertSec}`} unit={u.s} />
           <Stat value={ds ? `${ds.medianSec}` : "~60"} unit={u.s} label={d.listing} tone="warn" />
         </StatGrid>
       </div>

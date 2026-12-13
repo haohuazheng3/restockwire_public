@@ -142,7 +142,7 @@ export default async function GrabRestockGuide() {
       points: [
         { text: <>Note the <b className="text-ink">store name</b>, then swipe back to the app</>, plain: "Note the store name and swipe back to the Apple Store app" },
         { text: <>A tap opens Safari and a brand-new checkout</>, plain: "Tapping the notification opens apple.com in Safari with a brand-new checkout", no: true },
-        { text: <>It arrives <b className="text-ink">~{SPEED.alertSec} s</b> after two matching checks</>, plain: `The push arrives about ${SPEED.alertSec} seconds after two matching checks` },
+        { text: <>It is sent <b className="text-ink">~{SPEED.alertSec} s</b> after two matching checks</>, plain: `The push is sent about ${SPEED.alertSec} seconds after two matching checks` },
       ],
       art: <AlertBannerMock />,
     },
@@ -236,7 +236,7 @@ export default async function GrabRestockGuide() {
         <p className="mt-3 text-ink-2"><b className="text-ink">{sell ? `About ${band}.` : "About a minute."}</b> {sell ? <>{pct(sell.within2min)} were gone inside two minutes; median of {n(sell.n)} timed US restocks since {longDate(t.since)}.</> : <>Going by every restock timed so far.</>}</p>
         <StatGrid cols={3} className="mt-5">
           <Stat value={sell ? `${sell.medianSec}` : "~60"} unit="s" label="Median listing before sell-out" />
-          <Stat value={`${SPEED.alertSec}`} unit="s" label="Restock confirmed → push on your phone" />
+          <Stat value={`${SPEED.alertSec}`} unit="s" label="Restock confirmed → push sent" />
           <Stat value={`${YOU_SEC}`} unit="s" label="Your four taps, after one practice run" tone="accent" />
         </StatGrid>
         <div className="mt-5 flex h-10 w-full overflow-hidden rounded-full border border-line-2" role="img" aria-label={budget.map((b) => `${b.label}: ${b.sec} seconds`).join("; ")}>

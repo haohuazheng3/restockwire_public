@@ -51,7 +51,7 @@ export const alerts: CDict["alerts"] = {
     choosePlan: { other: "요금제를 고르면 바로 시작돼요" },
     perMo: "/월",
     fitsYour: " · 내 알림 {n}개 포함",
-    speedLine: "내 매장은 {fast}마다, 나머지 전국 매장은 {all}마다 확인해요. 재입고가 확인되면 약 {push} 만에 휴대폰으로 알려 드려요.",
+    speedLine: "내 매장은 {fast}마다, 나머지 전국 매장은 {all}마다 확인해요. 재입고가 확정되면 약 {push} 만에 푸시를 보내요.",
     afterSpeed: " 매월 청구, 언제든 해지 가능. Stripe에서 카드나 Link로 결제해요.",
     alertsOn: "✓ 알림 작동 중. ",
     goesTo: "알림은 {device}(으)로 와요.",
@@ -59,6 +59,24 @@ export const alerts: CDict["alerts"] = {
     getOnPhone: "{link}.",
     getOnPhoneLink: "휴대폰에서 알림 설정하기",
     myAlerts: "내 알림",
+  },
+
+  windows: {
+    title: "하나만 바꾼다면, 어떤 변경이 게시를 가장 많이 잡을까요?",
+    had: "이 선택의 게시: 최근 {days} {windows}",
+    windowsN: { other: "#번" },
+    daysN: { other: "#일" },
+    best: " · 가장 큰 변경: {what}, {gain}",
+    noGain: " · 근처에서 하나 바꿔도 늘지 않아요",
+    gainN: { other: "+#번" },
+    tooFew: "최근 {days} 게시가 적어 순위를 매길 수 없어요(기록 {n}번)",
+    counting: "기록을 읽는 중…",
+    listed: "Apple 페이지에 올라 있던 시간은 모두 {time}. 겹친 게시는 한 번으로 셉니다.",
+    storeAt: "{store}, 약 {dist}",
+    cost: { other: "알림 #개 더" },
+    addButton: "넣기",
+    add: "{what} 넣기",
+    note: "RestockWire가 Apple 픽업 페이지를 기록한 결과예요. 올라 있던 횟수일 뿐, 앞으로의 예상이나 구매 가능성이 아니에요. 한 번의 게시는 재입고부터 품절까지(아직 올라 있으면 지금까지)예요.",
   },
 
   matrix: {
