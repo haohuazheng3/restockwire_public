@@ -1,5 +1,5 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
-import { NextResponse } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { adminTokenFrom, verifyAdminToken } from "@/lib/admin/session";
 import { publicRouteCheck } from "@/lib/seo/routes";
 import { servePageCache } from "@/lib/pageCache";
@@ -14,7 +14,7 @@ const isAdminPublic = createRouteMatcher(["/admin/login", "/api/admin/login", "/
  * cookie (or a whitelisted Clerk email); otherwise pages go to /admin/login and APIs get 401.
  * Internal .md files never exist as routes (404 by Next).
  */
-export default clerkMiddleware(async (auth, req) => {
+const withClerk = clerkMiddleware(async (auth, req) => {
   const check = publicRouteCheck(req.nextUrl.pathname, req.nextUrl.search);
   // Languages (docs/i18n.md §6): a native tree (/ja-jp/…) is its language, an app page the person's (cookie),
   // everything else English. The root layout reads the result for <html lang>, the header and the footer.
@@ -70,6 +70,57 @@ export default clerkMiddleware(async (auth, req) => {
   return withLang(NextResponse.next({ request: { headers: langHeaders() } }));
 });
 
+/*
+ * FlowGlance AEO beacon — keep it when editing this file.
+ * AI crawlers (GPTBot, ClaudeBot, PerplexityBot…) never run JavaScript, so the fw.js snippet cannot
+ * see them. When one requests a page, the hit is posted to FlowGlance after the response is on its
+ * way, and a failed post is dropped. People never trigger this: the last two `config.matcher`
+ * entries fire only on those user agents or on a signed agent's `signature-agent` header, and a
+ * crawler on a path this file did not handle before is reported and passed straight through.
+ */
+const FW_SITE_KEY = process.env.NEXT_PUBLIC_FLOWGLANCE_KEY;
+const FW_AI_CRAWLER = /ChatGPT-User|OAI-SearchBot|OAI-AdsBot|GPTBot|Claude-User|Claude-SearchBot|ClaudeBot|anthropic-ai|Perplexity-User|PerplexityBot|MistralAI-User|meta-externalfetcher|meta-externalagent|Meta-ExternalFetcher|Meta-ExternalAgent|FacebookBot|Google-NotebookLM|Google-CloudVertexBot|DuckAssistBot|Applebot\/|YouBot|Amazonbot|CCBot|Bytespider|cohere-ai|cohere-training-data-crawler|AI2Bot|Diffbot|PanguBot|Timpibot|omgili/i;
+const FW_BEACON_HEADERS = ["host", "signature-agent", "signature-input", "signature", "sec-fetch-dest", "sec-purpose", "next-router-prefetch", "rsc"];
+const FW_NOT_A_PAGE = /^\/(?:api|_next|_vercel)(?:\/|$)|\.(?:js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|mp4|webm)$/i;
+// The paths this file handled before the beacon was added (its own matcher entries).
+const FW_OWN_SCOPE = /^\/(?!_next|[^?]*\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|txt|xml|mjs))|^\/(?:api|trpc)|^\/(?:[^/]+\/)?(?:in-stock|apple-stores)(?:\/|$)/;
+
+/** True for an AI crawler or a signed agent. Reports the page it asked for; never throws, never waits. */
+function reportAiCrawler(req: NextRequest, event: NextFetchEvent): boolean {
+  const ua = req.headers.get("user-agent") ?? "";
+  if (!FW_AI_CRAWLER.test(ua) && !req.headers.has("signature-agent")) return false;
+  const path = req.nextUrl.pathname;
+  if (!FW_SITE_KEY || FW_NOT_A_PAGE.test(path)) return true;
+  try {
+    const h: Record<string, string> = {};
+    for (const name of FW_BEACON_HEADERS) {
+      const value = req.headers.get(name);
+      if (value) h[name] = value;
+    }
+    event.waitUntil(
+      fetch("https://flowglance.com/api/crawl", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          k: FW_SITE_KEY,
+          p: path,
+          ua,
+          ip: req.headers.get("cf-connecting-ip") ?? req.headers.get("true-client-ip") ?? req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
+          h,
+        }),
+      }).catch(() => {}),
+    );
+  } catch {
+    // reporting must never affect the response
+  }
+  return true;
+}
+
+export default function proxy(req: NextRequest, event: NextFetchEvent) {
+  if (reportAiCrawler(req, event) && !FW_OWN_SCOPE.test(req.nextUrl.pathname)) return NextResponse.next();
+  return withClerk(req, event);
+}
+
 export const config = {
-  matcher: ["/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|txt|xml|mjs)).*)", "/(api|trpc)(.*)", "/in-stock/:path*", "/apple-stores/:path*", "/:cc/in-stock/:path*", "/:cc/apple-stores/:path*"],
+  matcher: ["/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|txt|xml|mjs)).*)", "/(api|trpc)(.*)", "/in-stock/:path*", "/apple-stores/:path*", "/:cc/in-stock/:path*", "/:cc/apple-stores/:path*", { source: "/((?!_next/|_vercel/|api/|.*\\.(?:js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|mp4|webm)$).*)", has: [{ type: "header", key: "user-agent", value: ".*(ChatGPT-User|OAI-SearchBot|OAI-AdsBot|GPTBot|Claude-User|Claude-SearchBot|ClaudeBot|anthropic-ai|Perplexity-User|PerplexityBot|MistralAI-User|meta-externalfetcher|meta-externalagent|Meta-ExternalFetcher|Meta-ExternalAgent|FacebookBot|Google-NotebookLM|Google-CloudVertexBot|DuckAssistBot|Applebot/|YouBot|Amazonbot|CCBot|Bytespider|cohere-ai|cohere-training-data-crawler|AI2Bot|Diffbot|PanguBot|Timpibot|omgili).*" }] }, { source: "/((?!_next/|_vercel/|api/|.*\\.(?:js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|mp4|webm)$).*)", has: [{ type: "header", key: "signature-agent" }] }],
 };
