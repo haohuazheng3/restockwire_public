@@ -17,7 +17,9 @@ import {
   routes,
   sellers,
   shopNames,
+  fastSeconds,
 } from "@/lib/gpu/catalog";
+import { TierNote } from "@/components/site/TierNote";
 import { lineBySlug, listed } from "@/lib/gpu/listings";
 import { capLabel } from "@/lib/gpu/limits";
 import { defaultCap } from "@/lib/gpu/rules";
@@ -160,6 +162,7 @@ function Intro({ r }: { r: Report }) {
         </div>
         <h1>{p.heading}</h1>
         <p className="ps-answer">{answer(r)}</p>
+        <TierNote seconds={fastSeconds} />
         {seen && (
           <div className="ps-asof">
             Latest public check · <Stamp at={r.latest} />

@@ -7,7 +7,8 @@ import { StockIcon } from "@/components/stock/StockIcon";
 import { plans, monitoredShops, retailers, type Retailer } from "@/lib/pokemon/catalog";
 import { productMsrp } from "@/lib/pokemon/prices";
 import { publicDelayMs } from "@/lib/pokemon/publicCycle";
-import { normalMs } from "@/lib/pokemon/cadence";
+import { normalMs, watchedMs } from "@/lib/pokemon/cadence";
+import { TierNote } from "@/components/site/TierNote";
 import { stockClock } from "@/lib/pokemon/stockClock";
 import { buyerUrl } from "@/lib/pokemon/buying";
 import { atRetail, boardRows, type PublicBoard } from "@/lib/pokemon/liveBoard";
@@ -110,6 +111,7 @@ export default function PokemonLive({ initial = null }: { initial?: PublicBoard 
             Check Pokémon TCG stock free at {new Intl.ListFormat("en-US").format(monitoredShops.map(k => retailers[k]))}.
             {" "}RestockWire sends Phone Push and email alerts when a matching offer returns.
           </p>
+          <TierNote seconds={watchedMs / 1000} />
         </div>
         <div className="flex items-center gap-3 sm:flex-col sm:gap-2">
           <Link href={setup} className="btn btn-primary min-h-11 shrink-0 whitespace-nowrap"><StockIcon name="bell" />Set up alerts</Link>

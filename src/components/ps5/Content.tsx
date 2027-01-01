@@ -14,7 +14,9 @@ import {
   psAccount,
   usPrices,
   type Model,
+  fastSeconds,
 } from "@/lib/ps5/catalog";
+import { TierNote } from "@/components/site/TierNote";
 import { corePages, crumbs, topics, type Topic, type PageSpec, pageFor } from "@/lib/ps5/pages";
 import { answer, type Report, retailList, storeTime } from "@/lib/ps5/report";
 import { allQuestions, recordFacts, recordSubject } from "@/lib/ps5/record";
@@ -143,6 +145,7 @@ function Intro({ r }: { r: Report }) {
         </div>
         <h1>{p.heading}</h1>
         <p className="ps-answer">{answer(r)}</p>
+        <TierNote seconds={fastSeconds} />
         {seen && (
           <div className="ps-asof">
             {p.geo?.store ? (

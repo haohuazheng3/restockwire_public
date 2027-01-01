@@ -38,7 +38,8 @@ import { warehouseNeighbors, warehouseZip } from "@/lib/pokemon/warehouseNeighbo
 import { priceGuide, priceGuidePath } from "@/lib/pokemon/prices";
 import { LocalHistory } from "./LocalHistory";
 import { HistoryCard } from "./History";
-import { publicDelayMinutes, publicSeconds } from "@/lib/pokemon/guides";
+import { fastSeconds, publicDelayMinutes, publicSeconds } from "@/lib/pokemon/guides";
+import { TierNote } from "@/components/site/TierNote";
 import { publicNow } from "@/lib/pokemon/publicCycle";
 import { publicListing } from "./publicListing";
 
@@ -122,6 +123,7 @@ function Directory({ geo, local, archive, online, market }: {
         </div>
         <h1 className="display text-3xl text-balance sm:text-5xl">{heading({ path: geo.path, geo })}</h1>
         <p className="text-base font-semibold" data-pokemon-verdict="">{stock.length ? stock.length+" locations reported stock" : "No confirmed in-store offers"} · Item {warehouseItem}</p>
+        <TierNote seconds={fastSeconds} stacked />
         <div>
           <Link className="btn btn-primary btn-sm" href={setupEntry(bundles.find((l) => l.sku === warehouseItem)!.path)! + "&near=1&step=2"}>
             <StockIcon name="bell" /> Set nearby alert · Item {warehouseItem}
@@ -392,6 +394,7 @@ function Board({
         <p className="max-w-3xl leading-relaxed" data-pokemon-verdict="">{verdict}{" "}
           <a className="text-sm font-semibold text-accent hover:underline" href="#offer-history">See history ↓</a>
         </p>
+        <TierNote seconds={fastSeconds} stacked />
         {(item || (site && site.type !== "Warehouse")) && <p className="text-sm font-semibold text-ink-2">
           {site && site.type !== "Warehouse" && <span>{site.type} · </span>}
           {item && <>Item {item.sku} · <Link className="text-accent hover:underline" href={priceGuidePath+"#"+item.product.id}>

@@ -561,3 +561,26 @@ footer .rw-disclosure > summary { font-size: .875rem; }
   .rw-crumbs > span:nth-last-child(2) { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   :where(main, dialog) .input:not(.input-code) { font-size: max(1rem, 16px); }
 }
+
+/* The two-speed line under a section page's opening: small, set off by a thin accent rule. */
+.tier-note {
+  margin-top: 0.55rem;
+  max-width: 56rem;
+  padding-left: 0.6rem;
+  border-left: 2px solid var(--accent);
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0;
+  text-wrap: pretty;
+}
+/* In a spaced stack the line above already leaves a gap: pull the note up to it. */
+.tier-note.is-stacked {
+  margin-top: -0.5rem;
+}
+@media (min-width: 640px) {
+  .tier-note.is-stacked {
+    margin-top: -0.8rem;
+  }
+}

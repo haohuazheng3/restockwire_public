@@ -20,6 +20,8 @@ import { Help, Plans } from "./Membership";
 import { Releases } from "./Releases";
 import { PriceGuide } from "./PriceGuide";
 import { StockView } from "./Stock";
+import { fastSeconds } from "@/lib/pokemon/guides";
+import { TierNote } from "@/components/site/TierNote";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ parts?: string[] }>; searchParams?: Promise<{before?:string|string[]}> };
@@ -104,6 +106,7 @@ export default async function Page({ params, searchParams }: Props) {
         <PublicDelay />
       </div>
       <h1 className="display max-w-4xl break-words text-3xl text-balance sm:text-5xl">{page.kind === "plans" ? "Pokémon alert plans" : page.kind === "help" ? "Pokémon help" : page.title.split(" | ")[0]}</h1>
+      <TierNote seconds={fastSeconds} stacked />
       {page.kind === "buying" || page.kind === "buyer" ? <BuyingGuide guide={page.buyer} /> :
         page.kind === "retailerHistory" ? <RetailerHistory store={page.store!} /> :
         page.kind === "history" || page.kind === "sellout" ? <HistoryView page={page} /> : page.kind === "msrp" ? <PriceGuide archive={await history()} /> : page.kind === "releases" ? <Releases /> : page.kind === "plans" || page.kind === "plan" ? (
