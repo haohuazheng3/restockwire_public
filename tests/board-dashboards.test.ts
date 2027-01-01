@@ -99,6 +99,13 @@ describe("the rows of each dashboard, in the source", () => {
     expect(notifications).not.toMatch(/<section\b/);
   });
 
+  it("PS5 and graphics cards: Sign out keeps its width beside a long title on a phone", () => {
+    // "My graphics card alerts" wraps at 375 px; the button beside it must not wrap into two lines with it.
+    expect(read("src/components/ps5/ps5.css")).toMatch(
+      /\.ps-account > \.ps-between:first-child > button \{\s*flex-shrink: 0;\s*white-space: nowrap;\s*\}/,
+    );
+  });
+
   it("the pages put the restock rows and Delete account after the dashboard's own rows", () => {
     for (const p of ["src/app/account/ps5/page.tsx", "src/app/account/gpu/page.tsx"]) {
       const page = read(p);
