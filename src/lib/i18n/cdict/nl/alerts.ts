@@ -137,6 +137,7 @@ export const alerts: CDict["alerts"] = {
   },
 
   signIn: {
+    loadFailed: "Inloggen kon niet worden geladen. Controleer je verbinding en probeer het opnieuw.",
     sendCode: "Mail me een code",
     sending: "Versturen",
     verify: "Bevestigen",

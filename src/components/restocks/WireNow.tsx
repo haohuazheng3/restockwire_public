@@ -1,10 +1,9 @@
 /**
- * "On the wire · iPhone Duo {here}": the bulletin a place page opens with (lib/content/wireNow.ts says why and where).
- * The wire's order: the newest listing first → what is listed at this moment → four 14-day tiles → the dated method
- * line → one quotable paragraph → the last three listings as a grouped list → alerts pushed. Server component; every
- * number comes from `WireNow`, every string from the dictionary (12 languages). Apple-style tiles and grouped rows
- * (Viz.Stat, .ios-row), never a card grid.
+ * Current pickup status first. The dated restock history and methodology
+ * remain in the server-rendered document and can be expanded in every locale.
  */
+import { StockDetails } from "@/components/stock/StockDetails";
+import { StockIcon } from "@/components/stock/StockIcon";
 import type { ReactNode } from "react";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
 import { PART_INDEX, storeByNumber, storePath, storeTimeZone, type Store } from "@/lib/apple/catalog";
@@ -30,6 +29,7 @@ export interface WireNowProps {
   /** The place's restock-hour page, when it has one. */
   restockTimesHref?: string | null;
   alertHref?: string;
+  context?: ReactNode;
 }
 
 /* ---------------------------------------------------------------- formats */
@@ -66,7 +66,7 @@ function lifetime(r: WireListing, w: Units & { upRange: (a: string, b: string) =
 
 /* ---------------------------------------------------------------- component */
 
-export function WireNow({ d, label, name, one = false, stores, country = "us", restockTimesHref, alertHref }: WireNowProps) {
+export function WireNow({ d, label, name, one = false, stores, country = "us", restockTimesHref, alertHref, context }: WireNowProps) {
   const lang = pageLocale().lang;
   const w = t().modules.wireNow;
   const F = t().views.restockTimes.fmt;
@@ -112,6 +112,8 @@ export function WireNow({ d, label, name, one = false, stores, country = "us", r
   if (tiles.length < 4) tiles.push(todayTile);
   const cols = (tiles.length >= 4 ? 4 : tiles.length === 3 ? 3 : 2) as 2 | 3 | 4;
 
+  const showStats = d.checkedAt && d.listed.length > 0 && !d.unknown;
+
   /* 5. the quotable paragraph */
   const busiest = d.peakHour != null ? F.range(d.peakHour, d.peakHour + 1) : null;
   const median = d.medianSec != null ? about(d.medianSec, lang, w) : null;
@@ -141,47 +143,61 @@ export function WireNow({ d, label, name, one = false, stores, country = "us", r
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />
-      <section className="pane p-5 sm:p-6" aria-label={w.eyebrow(label)} data-block="wire-now">
-        <p className="eyebrow inline-flex items-center gap-2"><span className="dot dot-ok dot-live" aria-hidden /> {w.eyebrow(label)}</p>
-        <p className="mt-2 max-w-3xl text-lg leading-relaxed text-ink">{wireLine}</p>
-        <p className="mt-1 max-w-3xl leading-relaxed text-ink-2">{verdict} {others}</p>
-        {tiles.length > 0 && <StatGrid cols={cols} className="mt-4">{tiles}</StatGrid>}
-        <p className="mt-3 text-xs text-ink-3">
-          <time dateTime={d.checkedAt ?? d.at}>{w.wireTime(nowStamp)}</time> · {w.reads(checkNote)} · {w.window(d.days)} · {w.method}
-        </p>
-        {summary && (
-          <p className="mt-4 max-w-3xl leading-relaxed text-ink-2">
-            {summary}
-            {restockTimesHref && <> <Link href={restockTimesHref} className="font-medium text-accent underline-offset-2 hover:underline">{w.hourByHour}</Link></>}
-          </p>
+      <section className="pane px-4 pt-4 pb-1 sm:px-5" aria-label={w.eyebrow(label)} data-block="wire-now">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <h2 className="inline-flex items-center gap-2 font-semibold">
+            <span className={`dot ${!d.checkedAt ? "dot-warn" : d.listed.length ? "dot-ok dot-live" : ""}`} aria-hidden />
+            {w.eyebrow(label)}
+          </h2>
+          <time className="text-xs tabular-nums text-ink-3" dateTime={d.checkedAt ?? d.at}>{w.wireTime(nowStamp)}</time>
+        </div>
+        {showStats ? <StatGrid cols={cols} className="mt-3">{tiles}</StatGrid> : (
+          <p className="mt-2 text-sm leading-relaxed text-ink-2">{verdict}</p>
         )}
-        {d.lastThree.length > 0 && (
-          <div className="mt-4">
-            <h3 className="eyebrow">{w.lastThree(d.lastThree.length, label)}</h3>
-            <ol className="ios-list mt-2">
-              {d.lastThree.map((r) => {
-                const life = lifetime(r, w);
-                const z = tzOf(r.storeNumber);
-                return (
-                  <li key={`${r.storeNumber}-${r.partNumber}-${r.at}`} className="ios-row flex items-center gap-3 px-4 py-2.5 text-sm">
-                    <span className="flex w-9 shrink-0 justify-center"><Swatch color={colorOf(r.partNumber)} /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-medium text-ink">{cfg(r.partNumber)}{!one && storeOf(r.storeNumber) ? <> · {storeLink(r.storeNumber)}</> : null}</span>
-                      {life && <span className="block text-xs text-ink-3">{life}</span>}
-                    </span>
-                    <time dateTime={r.at} className="shrink-0 text-end tabular-nums text-ink-2"><span className="block">{clock(lang, r.at, z)}</span><span className="block text-xs text-ink-3">{day(lang, r.at, z)}</span></time>
-                  </li>
-                );
-              })}
-            </ol>
-          </div>
-        )}
-        {(d.alerts && d.alerts.sent > 0) || alertHref ? (
-          <p className="mt-3 text-sm text-ink-2">
-            {d.alerts && d.alerts.sent > 0 ? w.alerts({ sent: d.alerts.sent, stores: d.alerts.stores, total: d.storesTotal, days: d.alerts.days, label, one }) : null}
-            {alertHref && <> <Link href={alertHref} className="font-medium text-accent underline-offset-2 hover:underline">{w.alertMe(name)} →</Link></>}
+        <StockDetails className="mt-3 border-t border-line" title={
+          <span className="flex items-center gap-2"><StockIcon name="chart" />{w.tRestocks(d.days)} · {d.unknown ? "–" : N(d.n, lang)}</span>
+        }>
+          {showStats && <p>{verdict}</p>}
+          <p>{wireLine}</p>
+          <p>{context ?? others}</p>
+          {!d.unknown && !showStats && tiles.length > 0 && <StatGrid cols={cols} className="mt-4">{tiles}</StatGrid>}
+          <p className="mt-3 text-xs text-ink-3">
+            {w.reads(checkNote)} · {w.window(d.days)} · {w.method}
           </p>
-        ) : null}
+          {summary && (
+            <p className="max-w-3xl leading-relaxed text-ink-2">
+              {summary}
+              {restockTimesHref && <> <Link href={restockTimesHref} className="font-medium text-accent underline-offset-2 hover:underline">{w.hourByHour}</Link></>}
+            </p>
+          )}
+          {d.lastThree.length > 0 && (
+            <div className="mt-4">
+              <h3 className="eyebrow">{w.lastThree(d.lastThree.length, label)}</h3>
+              <ol className="ios-list mt-2">
+                {d.lastThree.map((r) => {
+                  const life = lifetime(r, w);
+                  const z = tzOf(r.storeNumber);
+                  return (
+                    <li key={`${r.storeNumber}-${r.partNumber}-${r.at}`} className="ios-row flex items-center gap-3 px-4 py-2.5 text-sm">
+                      <span className="flex w-9 shrink-0 justify-center"><Swatch color={colorOf(r.partNumber)} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium text-ink">{cfg(r.partNumber)}{!one && storeOf(r.storeNumber) ? <> · {storeLink(r.storeNumber)}</> : null}</span>
+                        {life && <span className="block text-xs text-ink-3">{life}</span>}
+                      </span>
+                      <time dateTime={r.at} className="shrink-0 text-end tabular-nums text-ink-2"><span className="block">{clock(lang, r.at, z)}</span><span className="block text-xs text-ink-3">{day(lang, r.at, z)}</span></time>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          )}
+          {(d.alerts && d.alerts.sent > 0) || alertHref ? (
+            <p className="mt-3 text-sm text-ink-2">
+              {d.alerts && d.alerts.sent > 0 ? w.alerts({ sent: d.alerts.sent, stores: d.alerts.stores, total: d.storesTotal, days: d.alerts.days, label, one }) : null}
+              {alertHref && <> <Link href={alertHref} className="inline-flex items-center gap-1.5 py-1 font-medium text-accent hover:underline"><StockIcon name="bell" />{w.alertMe(name)}</Link></>}
+            </p>
+          ) : null}
+        </StockDetails>
       </section>
     </>
   );

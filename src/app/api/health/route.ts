@@ -3,9 +3,6 @@ import { sql } from "drizzle-orm";
 import { db, dbStatus, hasDatabase } from "@/lib/db";
 import { readState } from "@/lib/stock/sweep";
 import { env } from "@/lib/env";
-import { freshness, intlVerdict } from "@/lib/stock/fallback";
-import type { CountryCode } from "@/lib/apple/countries";
-import { intlRunner } from "@/lib/stock/cluster";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,19 +42,11 @@ export async function GET(req: Request) {
       const t0 = Date.now();
       await db().execute(sql`select 1`);
       checks.database = { ok: true, detail: `${Date.now() - t0} ms` };
-      const hb = await readState<{ at?: string; mode?: string; host?: string; cadenceSec?: number; intl?: { cadenceSec?: number; countries?: CountryCode[]; paused?: boolean } | null }>("heartbeat");
+      const hb = await readState<{ at?: string }>("heartbeat");
       const age = hb ? Date.now() - new Date(hb.value.at ?? hb.updatedAt).getTime() : Infinity;
-      // The other countries may run on the standby host: then their stats are in its alive record.
-      const intlInfo = (hb?.value.intl ?? (await intlRunner().catch(() => null))?.intl ?? null) as { cadenceSec?: number; countries?: CountryCode[]; paused?: boolean } | null;
-      const f = await freshness({ intlCadenceSec: intlInfo?.cadenceSec }).catch(() => null);
-      const share = f && f.pairs > 0 ? f.freshPairs / f.pairs : null;
-      const intl = intlInfo ? intlVerdict(f, intlInfo.countries) : null;
-      checks.poller = {
-        ok: age < HEARTBEAT_STALE_MS && (share == null || share >= 0.5),
-        detail: (hb ? `${hb.value.mode ?? "?"} on ${hb.value.host ?? "?"}, ${Math.round(age / 1000)} s ago` : "no heartbeat yet") +
-          (f && share != null ? ` · ${Math.round(share * 100)}% of ${f.stores} stores' phones checked in the last minute${f.staleStores.length ? ` · ${f.staleStores.length} stale` : ""}` : "") +
-          (intl ? ` · other countries${intlInfo?.paused ? " (paused)" : ""}: ${intl.summary}` : ""),
-      };
+      // Historic rows outside a member's selection intentionally stop changing.
+      // Checking freshness against the entire former catalog would report a false outage.
+      checks.poller = { ok: age < HEARTBEAT_STALE_MS, detail: hb ? `source heartbeat ${Math.round(age / 1000)} s ago` : "no heartbeat yet" };
     } catch (e) {
       checks.database = { ok: false, detail: e instanceof Error ? e.message : String(e) };
     }
@@ -72,9 +61,10 @@ export async function GET(req: Request) {
       const r = (await db().execute(sql`select count(*)::int as n, coalesce(sum(count),0)::int as hits from error_groups where resolved_at is null and last_seen_at > now() - interval '24 hours'`)).rows[0] as { n: number; hits: number };
       checks.errors = { ok: r.n === 0, detail: `${r.n} unresolved group(s), ${r.hits} hit(s) in 24 h` };
       // This site's stock arrives through the relay (poller/relay.ts) from the poller cluster.
-      const relay = await readState<{ at?: string; lagSec?: number | null; source?: string }>("relay:alive");
+      const relay = await readState<{ at?: string; lagSec?: number | null; source?: string; pairs?: number; recentPairs?: number }>("relay:alive");
       const relayAge = relay ? Date.now() - new Date(relay.value.at ?? relay.updatedAt).getTime() : Infinity;
-      checks.relay = { ok: relayAge < 60_000 && (relay?.value.lagSec ?? 0) < 120, detail: relay ? `${Math.round(relayAge / 1000)} s ago from ${relay.value.source ?? "?"}, data lag ${relay.value.lagSec ?? "?"} s` : "no relay heartbeat" };
+      const coverage = !relay?.value.pairs || (relay.value.recentPairs ?? 0) >= relay.value.pairs / 2;
+      checks.relay = { ok: relayAge < 60_000 && (relay?.value.lagSec ?? 0) < 120 && coverage, detail: relay ? `${Math.round(relayAge / 1000)} s ago from ${relay.value.source ?? "?"}, data lag ${relay.value.lagSec ?? "?"} s` : "no relay heartbeat" };
     } catch (e) {
       checks.errors = { ok: false, detail: e instanceof Error ? e.message : String(e) };
     }

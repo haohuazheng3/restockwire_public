@@ -1,11 +1,9 @@
-import { PRODUCTS } from "@/lib/seo/products";
-import { GEAR_QUESTION_SLUGS } from "@/content/gear-questions";
 import { NATIVE_LOCALES } from "@/lib/i18n/locales";
 import { describe, expect, it } from "vitest";
 import { publicRouteCheck } from "@/lib/seo/routes";
-import { storesOf, storePath, placeTarget, statesWithStores, citiesWithStores, hasStatePage } from "@/lib/apple/catalog";
+import { storesOf, storePath, placeTarget } from "@/lib/apple/catalog";
 import { INTL_CODES } from "@/lib/apple/countries";
-import sitemap, { countryEntries } from "@/app/sitemap";
+import { retiredPath } from "@/lib/publicSurface";
 import { switchHref, type SwitchCountry } from "@/components/site/CountrySwitcher";
 import { hreflangFor } from "@/components/pages/shared";
 import { liveKey, parseLiveKey } from "@/lib/liveScope";
@@ -93,50 +91,14 @@ describe("country routes (proxy: real 404 / 308 before the page streams)", () =>
   });
 });
 
-describe("sitemap: every indexable country page, once, and nothing else", () => {
-  const base = "https://restockwire.com";
-  const now = new Date();
-  const per = Object.fromEntries(INTL_CODES.map((cc) => [cc, countryEntries(cc, base, now, () => now).map((e) => e.url)]));
-  it("counts per country (home + index + region/city pages + stores + 3 models + log + map + restock times), with no page for a product the site does not carry", () => {
-    const counts = Object.fromEntries(INTL_CODES.map((cc) => [cc, per[cc].length]));
-    expect(counts).toEqual({ ca: 44, uk: 56, au: 33, de: 31, fr: 33, it: 30, es: 23, jp: 21, kr: 16, hk: 14, sg: 11, ae: 16, ch: 13, nl: 12, se: 11, tw: 10, at: 8, be: 8 });
-    // Apple HomeView and Apple TV 4K left the site on 2026-12-11: no stock page and no answer page in any country.
-    for (const cc of INTL_CODES) expect(per[cc].filter((u) => /apple-(homeview|tv-4k)/.test(u)), cc).toEqual([]);
-    for (const cc of INTL_CODES) expect(per[cc]).toContain(`${base}/${cc}/when-does-iphone-duo-restock`);
-  });
-  it("lists no URL the proxy would redirect or reject, and every store", () => {
-    for (const cc of INTL_CODES) {
-      for (const url of per[cc]) {
-        const u = new URL(url);
-        expect(publicRouteCheck(u.pathname, u.search), url).toBeNull();
-        // Product pages here: the three model pages only; the rest sit in /sitemap-wide.xml.
-        if (u.pathname.includes("/in-stock/")) expect(u.pathname).toMatch(new RegExp(`^/${cc}/in-stock/iphone-(duo|18-pro|18-pro-max)$`));
+describe("retired locale trees", () => {
+  it("covers every country and translated home including store and product pages", () => {
+    const old = [...INTL_CODES, ...NATIVE_LOCALES.map((l) => l.id)];
+    for (const locale of old) {
+      for (const suffix of ["", "/apple-stores", "/in-stock/iphone-duo", "/restock-log", "/live-map"]) {
+        expect(retiredPath("/" + locale + suffix)).toBe(true);
       }
-      for (const s of storesOf(cc)) expect(per[cc]).toContain(`${base}${storePath(s)}`);
     }
-  });
-  it("has no duplicates and lists every page, native versions included (index scope lifted 2026-11-18)", async () => {
-    const every = (await sitemap()).map((e) => e.url);
-    expect(new Set(every).size).toBe(every.length);
-    for (const url of every) { const u = new URL(url); expect(publicRouteCheck(u.pathname, u.search), url).toBeNull(); }
-    const OWN = /\/(apple-pickup-status|restock-reports|fastest-selling-apple-stores|compare-apple-stores|restock-alerts-on-apple-watch|restock-alerts-in-focus-mode|restock-alerts-on-android)(\/|$)/;
-    const ownUrls = every.filter((u) => OWN.test(new URL(u).pathname));
-    for (const l of NATIVE_LOCALES) expect(ownUrls, l.id).toContain(`${base}/${l.id}/apple-pickup-status`);
-    for (const cc of INTL_CODES) expect(ownUrls, cc).toContain(`${base}/${cc}/apple-pickup-status`);
-    expect(ownUrls).toContain(`${base}/restock-alerts-on-apple-watch`);
-    expect(ownUrls).not.toContain(`${base}/jp/restock-alerts-on-apple-watch`);
-    const all = every.filter((u) => !OWN.test(new URL(u).pathname));
-    const prefixes = [...INTL_CODES, ...NATIVE_LOCALES.map((l) => l.id)];
-    const us = all.filter((u) => !prefixes.some((p) => u === `${base}/${p}` || u.startsWith(`${base}/${p}/`)));
-    for (const p of ["/when-does-iphone-duo-restock", "/when-does-iphone-duo-restock/california", "/in-stock/iphone-duo", "/in-stock/iphone-duo-512gb", "/in-stock/iphone-18-pro-max-burgundy"]) expect(us).toContain(`${base}${p}`);
-    // US product pages here: the three models and every storage and color page (the rest: /sitemap-wide.xml).
-    expect(us.filter((u) => u.includes("/in-stock/"))).toHaveLength(3 + PRODUCTS.filter((p) => p.kind === "storage" || p.kind === "color").length);
-    // Apple HomeView and Apple TV 4K left the site on 2026-12-11: the answer-page registry is empty and no listed URL names either one.
-    expect(GEAR_QUESTION_SLUGS).toEqual([]);
-    expect(every.filter((u) => /apple-(homeview|tv-4k)/.test(u))).toEqual([]);
-    // Every other country: all of its country pages, in English and in each native version.
-    for (const cc of INTL_CODES) for (const url of per[cc]) expect(all, url).toContain(url);
-    for (const l of NATIVE_LOCALES) expect(all, l.id).toContain(`${base}/${l.id}`);
   });
 });
 
@@ -171,7 +133,7 @@ describe("country switch keeps the page type where the other country has it", ()
     expect(switchHref("/apple-stores", C("ca"))).toBe("/ca/apple-stores");
     expect(switchHref("/apple-stores", C("at", false))).toBe("/at");
     expect(switchHref("/in-stock/iphone-duo", C("jp"))).toBe("/jp/in-stock/iphone-duo");
-    expect(switchHref("/uk/in-stock/iphone-18-pro-max", C("us"))).toBe("/in-stock/iphone-18-pro-max");
+    expect(switchHref("/uk/in-stock/iphone-18-pro-max", C("us"))).toBe("/");
     expect(switchHref("/uk/live-map", C("de"))).toBe("/de/live-map");
     expect(switchHref("/restock-log", C("fr"))).toBe("/fr/restock-log");
     expect(switchHref("/apple-stores/texas", C("uk"))).toBe("/uk");

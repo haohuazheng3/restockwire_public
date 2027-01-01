@@ -34,18 +34,18 @@ export const account = {
     pill: { checking: "Checking…", "in-app-browser": "Use Safari", "needs-install": "App not added", unsupported: "Not supported", "needs-signin": "Sign in", denied: "Blocked", ready: "Off", on: "On" },
     explain: {
       checking: "Looking at this device…",
-      inAppBrowser: "This in-app browser cannot notify you: tap ··· and pick **Open in Safari** (or Chrome).",
-      needsInstall: "iPhone and iPad deliver notifications only to the Home Screen app.",
-      unsupported: "This browser cannot show notifications, so your alerts arrive by email.",
-      needsSignin: "Notifications need you signed in on this device.",
+      inAppBrowser: "For notifications, tap ··· and choose **Open in Safari** or Chrome.",
+      needsInstall: "On iPhone and iPad, add the app to your Home Screen for alerts.",
+      unsupported: "This browser doesn’t support notifications. We’ll email you.",
+      needsSignin: "Sign in to enable notifications.",
       deniedIos: "Switch them on in **Settings → Notifications → RestockWire**, then reload.",
       denied: "Switch them on in this site's browser settings, then reload.",
-      readyIos: "Alerts reach you by email until this device is on. Tap **Turn on notifications**, then **Allow**, and they land here within seconds.",
-      readyDevice: "Alerts reach you by email until this device is on. Tap **Turn on notifications** and they land here within seconds.",
-      readyBrowser: "Alerts reach you by email until this browser is on. Tap **Turn on notifications** and they land here within seconds.",
-      on: "A restock lands here within seconds, app open or closed.",
+      readyIos: "Tap **Turn on notifications**, then **Allow**. Until then, check your email.",
+      readyDevice: "We’ll email you until notifications are on.",
+      readyBrowser: "We’ll email you until browser notifications are on.",
+      on: "Get restock alerts even with the app closed.",
       /** Added after "on" on a computer when no phone or tablet of the account takes notifications: a computer only shows pushes while awake. What email does is said by `channels` below. */
-      onComputer: "On a computer they only appear while it's awake — add your phone too.",
+      onComputer: "Computers must be awake. Add your phone, too.",
     },
     /** Another device on the account already gets the alerts; {label} is a device name ("iPhone app", "2 devices"). */
     elsewhere: {
@@ -56,7 +56,7 @@ export const account = {
     },
     turnOnToo: "Add this device",
     sendTest: "Send a test push",
-    showMeHow: "How to do it",
+    showMeHow: "Show steps",
     signIn: "Sign in",
     installApp: "Add the app",
     turnOn: "Turn on notifications",
@@ -86,7 +86,7 @@ export const account = {
       noTest: "The test push failed to send",
       noServiceWorker: "No service worker available",
     },
-    onNotice: "This device takes notifications. Send a test push to watch one arrive.",
+    onNotice: "Notifications are on. Try a test push.",
   },
 
   /**
@@ -128,22 +128,18 @@ export const account = {
   },
   /** The dashboard's alert card: its title there, and the email part under the device part (EmailAlerts). {email} is the account's address; the pill reuses push.pill on/ready. */
   channels: {
-    title: "How alerts reach you",
-    email: "Alerts by email",
+    title: "Alert delivery",
+    email: "Email alerts",
+    always: "{email} gets every restock alert by email.",
     /** The device part's heading, and what its pill on the folded dashboard row stands for (beside the email pill). */
-    device: "Pushes to your devices",
-    offer: "Optional extra: turn this on and {email} gets a copy of each restock alert, alongside the push.",
-    on: "{email} gets a copy of each restock alert, alongside the push.",
-    only: "With no device taking notifications, {email} is where your restock alerts arrive.",
-    computer: "A computer shows a push only while awake, so {email} gets each restock alert as well.",
-    failed: "The change was not saved. Tap again.",
+    device: "Device alerts",
   },
   /** The dashboard's language setting. */
   language: {
     title: "Language",
-    label: "Language of this page, your alerts and your emails",
-    help: "Pushes, alert emails and Stripe checkout use this language; prices stay in each store's currency and times in each store's own time zone.",
-    alertsIn: "Alerts go out in {lang} at the moment.",
+    label: "Site and alert language",
+    help: "Also used for email and checkout. Prices and times stay local to each store.",
+    alertsIn: "Alerts currently use {lang}.",
     saving: "Saving…",
   },
   /** The dashboard's last section, "Delete this account" (DeleteAccountSection): {plan}, {date} and {email} arrive ready. */

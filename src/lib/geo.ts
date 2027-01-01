@@ -4,7 +4,8 @@
  * place an SEO page handed in, or a store a page pre-ticked. Another country's pages hand in their own
  * store list (`pool`): ranking and search then run over it, without ZIPs.
  */
-import { STORES, distanceMiles, stateCodeOf, type Store } from "@/lib/apple/catalog-us";
+import { STORES } from "@/lib/apple/pickupStores";
+import { distanceMiles, stateCodeOf, type Store } from "@/lib/apple/catalog-core";
 
 /** The fields ranking and search read: a whole Store, or the slim copy another country's page sends the browser. */
 export type GeoStore = Pick<Store, "storeNumber" | "name" | "city" | "state" | "lat" | "lng"> & Partial<Pick<Store, "slug" | "country" | "region" | "regionCode" | "stateCode" | "street" | "postalCode">>;

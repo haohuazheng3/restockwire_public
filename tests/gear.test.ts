@@ -152,9 +152,9 @@ describe("a figure that names no parts is a phone figure", () => {
 });
 
 describe("the site carries none of the three products", () => {
-  it("offers the three phones and nothing else", () => {
+  it("offers only Duo to continuing pickup members", () => {
     expect(OFFERED_GEAR).toEqual([]);
-    expect(OFFERED_MODELS.map((m) => m.key)).toEqual(["duo", "18-pro", "18-pro-max"]);
+    expect(OFFERED_MODELS.map((m) => m.key)).toEqual(["duo"]);
     expect([isOfferedGear("homeview"), isOfferedGear("apple-tv-4k"), isOfferedGear("mac-studio"), isOfferedGear("duo")]).toEqual([false, false, false, false]);
     // The catalogue still knows all three, which is what keeps their rows out of phone figures.
     expect(GEAR.map((g) => g.key)).toEqual(["homeview", "apple-tv-4k", "mac-studio"]);
@@ -189,7 +189,8 @@ describe("the site carries none of the three products", () => {
   it("has no answer page: empty registry, no route file, a 404 from the route check", () => {
     expect([GEAR_QUESTIONS, GEAR_QUESTION_SLUGS, GEAR_COUNTRY_QUESTION_SLUGS]).toEqual([[], [], []]);
     const app = join(process.cwd(), "src", "app");
-    const left = [...readdirSync(app), ...readdirSync(join(app, "[cc]"))].filter((d) => /apple-(homeview|tv-4k)|mac-studio/.test(d));
+    expect(existsSync(join(app, "[cc]"))).toBe(false);
+    const left = readdirSync(app).filter((d) => /apple-(homeview|tv-4k)|mac-studio/.test(d));
     expect(left).toEqual([]);
     expect(existsSync(join(process.cwd(), "src", "components", "pages", "GearQuestionPage.tsx"))).toBe(false);
     for (const path of [
@@ -226,7 +227,7 @@ describe("the site carries none of the three products", () => {
   });
 });
 
-describe("alert rules: the helpers still resolve the two products, the site takes no such rule", () => {
+describe("alert rules: discontinued items cannot be selected, checked or sent", () => {
   const us = STORES[0].storeNumber, uk = storesOf("uk")[0].storeNumber, de = storesOf("de")[0].storeNumber;
   const sub: SubRow = { userId: "m1", plan: "plus", status: "active", alertLimit: 10 };
   const rule = (o: Partial<RuleRow>): RuleRow => ({ id: "r", userId: "m1", active: true, paused: false, createdAt: new Date("2026-12-06T00:00:00Z"), model: "homeview", storages: ["Wall-mounted"], colors: ["Silver"], storeNumbers: [us], ...o });
@@ -243,24 +244,23 @@ describe("alert rules: the helpers still resolve the two products, the site take
     expect(unsoldAt(hv, [de])).toEqual(expect.any(String));
     expect(unsoldAt([{ model: "apple-tv-4k" as const, storage: "128GB", color: "Black" }], [uk, de])).toBeNull();
   });
-  it("resolve to the country's part and price, and match that configuration alone", () => {
+  it("do not turn retired rules into active configurations", () => {
     const w = { model: "homeview", storages: ["Tabletop"], colors: ["Rose Pink"], storeNumbers: [us] };
-    expect(ruleConfig(w)).toMatchObject({ partNumber: "MDH44LL/A", price: 299 });
-    expect(ruleConfig({ ...w, storages: ["Wall-mounted"], colors: ["Silver"], storeNumbers: [uk] })).toMatchObject({ partNumber: "MDV64ZD/A", price: 299 });
-    expect(ruleMatches(w, "homeview", "Tabletop", "Rose Pink", us)).toBe(true);
+    expect(ruleConfig(w)).toBeNull();
+    expect(ruleConfig({ ...w, storages: ["Wall-mounted"], colors: ["Silver"], storeNumbers: [uk] })).toBeNull();
+    expect(ruleMatches(w, "homeview", "Tabletop", "Rose Pink", us)).toBe(false);
     expect(ruleMatches(w, "homeview", "Tabletop", "Starlight", us)).toBe(false);
     expect(ruleMatches(w, "apple-tv-4k", "128GB", "Black", us)).toBe(false);
   });
-  it("move the store onto the 5-second lane with the product's part, in any country", () => {
+  it("stay off the paid lane even with a live plan", () => {
     const targets = targetsFromRules([rule({}), rule({ id: "r2", model: "apple-tv-4k", storages: ["128GB"], colors: ["Black"] }), rule({ id: "r3", model: "apple-tv-4k", storages: ["128GB"], colors: ["Black"], storeNumbers: [de] })], [sub]);
-    expect(targets.get(us)).toEqual(["MDV64LL/A", TV].sort());
-    expect(targets.get(de)).toEqual(["MLFF4FD/A"]);
+    expect(targets.size).toBe(0);
     expect(targetsFromRules([rule({})], []).size).toBe(0);
   });
   it("are absent from the alert panel in every country", () => {
     for (const cc of ["us", "uk", "de", "jp"] as const) {
       const cat = buildPhoneCatalog(cc);
-      expect(Object.keys(cat.configs).sort(), cc).toEqual(["18-pro", "18-pro-max", "duo"]);
+      expect(Object.keys(cat.configs), cc).toEqual(["duo"]);
       expect(cat.configs.duo.length, cc).toBeGreaterThan(0);
     }
   });
@@ -269,10 +269,10 @@ describe("alert rules: the helpers still resolve the two products, the site take
     expect(wizardStartFrom(q({ model: "homeview", storage: "Tabletop", color: "Silver" }))).toMatchObject({ requested: false, initialModel: "duo" });
     expect(wizardStartFrom(q({ model: "apple-tv-4k" }))).toMatchObject({ requested: false, initialModel: "duo" });
     expect(wizardStartFrom(q({ model: "mac-studio", storage: "M5 Max" }))).toMatchObject({ requested: false, initialModel: "duo" });
-    expect(wizardStartFrom(q({ model: "18-pro" }))).toMatchObject({ requested: true, initialModel: "18-pro" });
+    expect(wizardStartFrom(q({ model: "18-pro" }))).toMatchObject({ requested: false, initialModel: "duo" });
     // No model is preselected, so the panel opens on its default phone.
     expect(startFromPool(q({ model: "homeview", storage: "Wall-mounted" }), [], buildPhoneCatalog("us").configs)).toMatchObject({ model: undefined, storage: undefined });
     expect(startFromPool(q({ model: "apple-tv-4k" }), [], buildPhoneCatalog("de").configs).model).toBeUndefined();
-    expect(startFromPool(q({ model: "18-pro" }), [], buildPhoneCatalog("us").configs).model).toBe("18-pro");
+    expect(startFromPool(q({ model: "18-pro" }), [], buildPhoneCatalog("us").configs).model).toBeUndefined();
   });
 });

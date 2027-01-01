@@ -95,7 +95,7 @@ describe.skipIf(!lite)("declarative pushes against the database", () => {
     expect(JSON.parse(to("classic")[0].body)).toMatchObject({ kind: "restock", r: expect.any(String) });
     expect(to("quiet").map((s) => JSON.parse(s.body).web_push)).toEqual([8030]);
     const [banner, companion] = to("two");
-    expect(JSON.parse(banner.body).notification.navigate).toMatch(/^https:\/\/restockwire\.com\/apple-stores\//);
+    expect(JSON.parse(banner.body).notification.navigate).toMatch(/^https:\/\/restockwire\.com\/account\?from=push&store=R\d+&part=.+/);
     expect(JSON.parse(companion.body)).toMatchObject({ silent: true, tag: payload.tag });
     expect(companion.topic).not.toBe(banner.topic);
     expect(companion.ttl).toBe(60);

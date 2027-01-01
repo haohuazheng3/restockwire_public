@@ -7,7 +7,8 @@
 import "dotenv/config";
 import { sql } from "drizzle-orm";
 import { db, schema } from "../src/lib/db";
-import { ALL_STORES, PART_INDEX, modelKeyFor, stateCodeOf, priceFor } from "../src/lib/apple/catalog";
+import { ALL_STORES, PART_INDEX, isGearKey, modelKeyFor, stateCodeOf, priceFor } from "../src/lib/apple/catalog";
+import { isPickupPart } from "../src/lib/apple/pickupParts";
 
 async function main() {
   const d = db();
@@ -26,7 +27,8 @@ async function main() {
         set: { name: sql`excluded.name`, city: sql`excluded.city`, lat: sql`excluded.lat`, lng: sql`excluded.lng`, active: true, country: sql`excluded.country`, region: sql`excluded.region`, timezone: sql`coalesce(excluded.timezone, ${schema.stores.timezone})` },
       });
   }
-  const parts = [...PART_INDEX.values()];
+  // Never recreate or reactivate discontinued phones when refreshing the store directory.
+  const parts = [...PART_INDEX.values()].filter((c) => isPickupPart(c.partNumber) || isGearKey(modelKeyFor(c.model)));
   await d
     .insert(schema.skus)
     .values(parts.map((c) => ({ partNumber: c.partNumber, sku: c.sku, model: modelKeyFor(c.model), modelName: c.model, storage: c.storage, color: c.color, priceUsd: priceFor(c.partNumber, "us") ?? null, active: true })))

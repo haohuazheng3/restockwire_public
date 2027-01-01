@@ -49,10 +49,14 @@
   "src/lib/apple/client.ts",
   "src/lib/apple/countries.ts",
   "src/lib/apple/data.ts",
+  "src/lib/apple/offered.ts",
+  "src/lib/apple/pickupParts.ts",
+  "src/lib/apple/pickupStores.ts",
   "src/lib/db/index.ts",
   "src/lib/db/schema.ts",
   "src/lib/env.ts",
   "src/lib/errors.ts",
+  "src/lib/i18n/countryNames.ts",
   "src/lib/i18n/locales.ts",
   "src/lib/i18n/notify/ar.ts",
   "src/lib/i18n/notify/de.ts",
@@ -84,6 +88,5 @@
   "src/lib/stock/notOffered.ts",
   "src/lib/stock/notify.ts",
   "src/lib/stock/phoneOnly.ts",
-  "src/lib/stock/quietPhoneMail.ts",
   "src/lib/stock/sweep.ts"
 ]

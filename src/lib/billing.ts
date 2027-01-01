@@ -1,5 +1,6 @@
 import Stripe from "stripe";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { PICKUP_MODEL } from "./apple/offered";
 import { db, schema } from "./db";
 import { stripe } from "./stripe";
 import { env } from "./env";
@@ -31,6 +32,7 @@ export function keepGoingParams(sub: Pick<Stripe.Subscription, "cancel_at_period
 
 /** Upsert a subscription row from a Stripe subscription object (idempotent). */
 export async function syncSubscription(sub: Stripe.Subscription): Promise<void> {
+  if (sub.metadata?.app === "restockwire-pokemon") return;
   const userId = sub.metadata?.userId;
   if (!userId) return;
   const item = sub.items.data[0];
@@ -61,8 +63,8 @@ export async function syncSubscription(sub: Stripe.Subscription): Promise<void> 
   // Link the customer id to the user for the billing portal.
   const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
   await db().update(schema.users).set({ stripeCustomerId: customerId }).where(eq(schema.users.id, userId));
-  // Every rule of this user hangs off the current subscription (informational; coverage is computed).
-  await db().update(schema.watches).set({ subscriptionId: sub.id, updatedAt: new Date() }).where(eq(schema.watches.userId, userId));
+  // Do not attach retired drafts to a later subscription or renewal.
+  await db().update(schema.watches).set({ subscriptionId: sub.id, updatedAt: new Date() }).where(and(eq(schema.watches.userId, userId), eq(schema.watches.model, PICKUP_MODEL)));
 }
 
 /** Postgres 23503, as the driver reports it or wrapped by drizzle ("Failed query", the reason in .cause). */
@@ -295,7 +297,7 @@ export async function setCancelAtPeriodEnd(subscriptionId: string, cancel: boole
   try {
     // Resuming undoes the end however it was set (a portal cancellation has cancel_at only: keepGoingParams).
     const s = stripe();
-    let params: Stripe.SubscriptionUpdateParams | null = { cancel_at_period_end: true };
+    let params: Stripe.SubscriptionUpdateParams | null = { cancel_at_period_end: true, proration_behavior: "none" };
     if (!cancel) params = keepGoingParams(await s.subscriptions.retrieve(subscriptionId));
     const updated = params ? await s.subscriptions.update(subscriptionId, params) : await s.subscriptions.retrieve(subscriptionId);
     await syncSubscription(updated);

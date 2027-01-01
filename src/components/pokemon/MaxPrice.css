@@ -1,0 +1,49 @@
+/* Keep a wide touch target around the track. Offset the filled portion by the
+   thumb radius so the color meets the handle even close to the endpoints. */
+.pokemon-price-range {
+  --fill: calc(var(--pct) * (100% - 1.375rem) + .6875rem);
+  --bar: linear-gradient(to right, var(--accent) 0 var(--fill), var(--fill-3) var(--fill) 100%);
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 2.75rem;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.pokemon-price-range::-webkit-slider-runnable-track {
+  height: .375rem;
+  border-radius: 1rem;
+  background: var(--bar);
+}
+.pokemon-price-range::-moz-range-track {
+  height: .375rem;
+  border-radius: 1rem;
+  background: var(--bar);
+}
+.pokemon-price-range::-webkit-slider-thumb {
+  appearance: none;
+  height: 1.375rem;
+  width: 1.375rem;
+  margin-top: -.5rem;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px #0002;
+}
+.pokemon-price-range::-moz-range-thumb {
+  box-sizing: border-box;
+  height: 1.375rem;
+  width: 1.375rem;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px #0002;
+}
+.pokemon-price-range:active::-webkit-slider-thumb { box-shadow: 0 0 0 .375rem var(--accent-soft); }
+.pokemon-price-range:active::-moz-range-thumb { box-shadow: 0 0 0 .375rem var(--accent-soft); }
+.pokemon-price-range:disabled { cursor: default; opacity: .6; }
+@media (forced-colors: active) {
+  .pokemon-price-range { appearance: auto; }
+}

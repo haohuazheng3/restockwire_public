@@ -137,6 +137,7 @@ export const alerts: CDict["alerts"] = {
   },
 
   signIn: {
+    loadFailed: "La connexion n’a pas pu se charger. Vérifiez votre réseau et réessayez.",
     sendCode: "M’envoyer un code",
     sending: "Envoi",
     verify: "Confirmer",

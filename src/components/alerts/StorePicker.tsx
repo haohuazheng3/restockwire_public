@@ -11,7 +11,8 @@
  * The dashboard can switch country (`switchable`); a country's list is then fetched from /api/stores/{cc}.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { STORES, distanceMiles, cityLine, appleName } from "@/lib/apple/catalog-us";
+import { STORES } from "@/lib/apple/pickupStores";
+import { distanceMiles, cityLine, appleName } from "@/lib/apple/catalog-core";
 import { ALL_CODES, COUNTRIES, countryByIso, prefixOf, type CountryCode } from "@/lib/apple/countries";
 import { centroid, driveMinutes, formatDrive, formatRoad, rankStores, searchAnchor, zipAt, type Anchor, type GeoStore } from "@/lib/geo";
 import { useZipPoint } from "@/lib/useZipPoint";

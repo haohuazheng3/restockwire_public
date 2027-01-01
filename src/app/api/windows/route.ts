@@ -1,13 +1,16 @@
+import { auth } from "@clerk/nextjs/server";
+import { userPlan } from "@/lib/billing";
 import { NextResponse } from "next/server";
 import { unstable_cache } from "next/cache";
 import { sql } from "drizzle-orm";
 import { db, hasDatabase } from "@/lib/db";
 import { PART_INDEX, STORE_INDEX, catalogOf, countryOfStore, modelKeyFor, partNumbersFor, storesOf, type ProductKey } from "@/lib/apple/catalog";
-import { OFFERED_MODELS } from "@/lib/apple/offered";
+import { isPickupPart } from "@/lib/apple/pickupParts";
 import type { CountryCode } from "@/lib/apple/countries";
 import { trackingSince } from "@/lib/content/restockTimes";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { recordError, errorMessage } from "@/lib/errors";
+import { memberReport } from "@/lib/stock/memberReports";
 import {
   LOCAL_EVENT_ID_FROM, MIN_SAMPLE, WINDOW_DAYS, anchorFor, configCandidates, configKey, nearestStores, pairKey, parseSelection, pickupWindows, sameListing,
   type Config, type Interval, type WindowsResponse,
@@ -24,16 +27,9 @@ const METHOD = "From RestockWire's log of Apple's pickup page, where a change is
 const headers = { "cache-control": "private, no-store", "x-content-type-options": "nosniff" };
 const fail = (status: number, error: string, detail?: string) => NextResponse.json({ error, ...(detail ? { detail } : {}) }, { status, headers });
 
-/** A part of one of the phones this site offers (the catalogue also knows parts it only keeps out of phone counts). */
-const PHONE_KEYS = new Set<string>(OFFERED_MODELS.map((m) => m.key));
-const isPhonePart = (p: string) => {
-  const i = PART_INDEX.get(p);
-  return Boolean(i) && PHONE_KEYS.has(modelKeyFor(i!.model));
-};
-
 /**
  * Windows per (store, part) over the last WINDOW_DAYS: [store, part, startMs, endMs], one per logged restock per
- * recorder. The fast lane's events (ids from LOCAL_EVENT_ID_FROM) and the mirrored ones are read apart, each restock
+ * recorder. The fast lane's events (ids from LOCAL_EVENT_ID_FROM) and the shared cluster's are read apart, each restock
  * ending at the next event of its own recorder (its sell-out), else at the last check that saw the pair listed (still
  * listed: ≈ now); the route then joins the two copies (sameListing). Cached 5 minutes per normalized selection
  * (sorted stores × sorted parts); no person's data is in the key or the result.
@@ -48,7 +44,7 @@ const windowRows = unstable_cache(
       from (
         select store_number, part_number, kind, at, lead(at) over w as next_at
         from availability_events
-        where not first_seen and at > now() - make_interval(days => ${WINDOW_DAYS})
+        where id >= ${LOCAL_EVENT_ID_FROM} and not first_seen and at > now() - make_interval(days => ${WINDOW_DAYS})
           and store_number in (${inList(stores)}) and part_number in (${inList(parts)})
         window w as (partition by store_number, part_number, (id >= ${LOCAL_EVENT_ID_FROM}) order by at, id)
       ) e
@@ -56,7 +52,7 @@ const windowRows = unstable_cache(
       where e.kind = 'restock'`);
     return (r.rows as { store_number: string; part_number: string; s: number; e: number }[]).map((x) => [x.store_number, x.part_number, Number(x.s), Number(x.e)]);
   },
-  ["pickup-windows-v1"],
+  ["pickup-windows-local-v2"],
   { revalidate: 300 },
 );
 
@@ -69,20 +65,23 @@ const configOf = (part: string): Config | null => {
  * POST /api/windows {parts, stores, lat?, lng?} — for iPhone configurations (part numbers, any country) × stores,
  * the past WINDOW_DAYS' pickup windows and which single change would have added the most: another colour or storage
  * of a chosen configuration at the chosen stores, or one of the nearest unchosen stores with every chosen
- * configuration. Free and anonymous; rate-limited per IP; the location only measures distances and is neither stored
+ * configuration. Paid accounts only, rate-limited per IP. Location only measures distances and is neither stored
  * nor returned.
  */
 export async function POST(req: Request) {
+  const { userId } = await auth();
+  if (!userId) return NextResponse.json({ error: "Sign in first" }, { status: 401, headers });
+  if ((await userPlan(userId)).plan.key === "free") return NextResponse.json({ error: "Active pickup plan required" }, { status: 403, headers });
   const text = await req.text().catch(() => "");
   if (text.length > MAX_BODY) return fail(413, "too_large");
   let body: unknown;
   try { body = JSON.parse(text); } catch { return fail(400, "bad_body"); }
-  const sel = parseSelection(body, isPhonePart, (s) => STORE_INDEX.has(s));
+  const sel = parseSelection(body, isPickupPart, (s) => STORE_INDEX.has(s));
   if ("error" in sel) return fail(400, sel.error, sel.detail);
   try {
     if (!(await rateLimit(`windows:${clientIp(req)}`, RATE_PER_MIN, 60_000))) return fail(429, "rate_limited");
   } catch {
-    /* the limiter's database did not answer: a public read never fails on it */
+    /* The limiter's database did not answer. The membership check already passed. */
   }
 
   const configs = [...new Map(sel.parts.map(configOf).filter((c): c is Config => c !== null).map((c) => [configKey(c), c])).values()];
@@ -106,7 +105,12 @@ export async function POST(req: Request) {
   let rows: [string, string, number, number][] = [];
   if (hasDatabase() && parts.length) {
     try {
-      rows = await windowRows(allStores, parts);
+      const [local, comparison] = await Promise.all([
+        windowRows(allStores, parts),
+        memberReport({ kind: "windows", stores: allStores, parts }),
+      ]);
+      if (!comparison) return fail(503, "unavailable");
+      rows = [...local, ...comparison];
     } catch (e) {
       await recordError("web", `pickup windows: ${errorMessage(e)}`).catch(() => undefined);
       return fail(503, "unavailable");

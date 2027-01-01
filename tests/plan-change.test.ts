@@ -108,6 +108,16 @@ describe("changePlan", () => {
     expect(st.calls[0]).toMatchObject({ items: [{ price: "price_pro" }], proration_behavior: "none" });
     expect(st.calls[1]).toMatchObject({ items: [{ price: "price_max" }], proration_behavior: "always_invoice", payment_behavior: "pending_if_incomplete" });
   });
+  it("downgrade followed by cancellation keeps Duo access to the paid end and requests zero prorations", async () => {
+    const { changePlan, setCancelAtPeriodEnd } = await billing();
+    st.sub = fresh("max");
+    const renewal = await changePlan("sub_1", "plus");
+    const canceled = await setCancelAtPeriodEnd("sub_1", true);
+    expect(canceled.endsAt).toEqual(renewal.startsAt);
+    expect(st.calls.map((p) => p.proration_behavior)).toEqual(["none", "none"]);
+    expect(st.sub.cancel_at_period_end).toBe(true);
+    expect(planInForce("plus", st.sub.metadata, END).plan).toBe("max");
+  });
   it("a plain upgrade is charged at once, as before", async () => {
     st.sub = fresh("plus");
     const r = await (await billing()).changePlan("sub_1", "pro");

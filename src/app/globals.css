@@ -424,6 +424,39 @@ html[data-theme="dark"] .ios-list { box-shadow: inset 0 0 0 1px rgba(255, 255, 2
 }
 @keyframes sheet-in { from { transform: translateY(100%); } }
 html.dialog-open { overflow: hidden; }
+/* The Pokémon picker shares the alert lightbox's backdrop and entrance.
+   Only its middle pane scrolls, keeping steps and actions within reach. */
+html.pokemon-setup-open { overflow: hidden; }
+.pokemon-setup-dialog[open] {
+  display: flex; flex-direction: column; overflow: hidden;
+  height: min(88dvh, 47rem); max-height: min(88dvh, var(--setup-height, 100dvh));
+  bottom: var(--setup-bottom, 0px);
+}
+.pokemon-setup-dialog[open]:has(.pokemon-prices, .pokemon-summary, .pokemon-signin, .setup-fit) { height: fit-content; }
+.pokemon-setup-dialog[open]:has(.pokemon-signin) { width: min(29rem, calc(100vw - 2rem)); }
+.pokemon-setup-dialog .pokemon-stage { position: relative; scrollbar-width: thin; scroll-padding-block: 1rem; }
+.pokemon-setup-dialog[data-compact] { width: min(26rem, calc(100vw - 2rem)); }
+.pokemon-setup-dialog[open][data-compact] { height: fit-content; }
+.pokemon-setup-dialog[open]:has(.pokemon-confirmation) { height: fit-content; }
+@media (max-width: 639px) {
+  .pokemon-setup-dialog[open] {
+    width: 100vw; height: 92dvh; max-height: min(92dvh, var(--setup-height, 100dvh));
+  }
+  .pokemon-setup-dialog[open]:has(.pokemon-signin) { width: 100vw; }
+}
+@media (max-height: 500px), (max-width: 639px) and (max-height: 680px) {
+  .pokemon-setup-dialog[open] { height: 98dvh; max-height: min(98dvh, var(--setup-height, 100dvh)); }
+  .pokemon-setup-dialog .pokemon-dialog-head { padding-block: 0; }
+  .pokemon-setup-dialog .pokemon-steps, .pokemon-setup-dialog .pokemon-actions { padding-block: .25rem; }
+  .pokemon-setup-dialog .pokemon-grip { display: none; }
+  .pokemon-setup-dialog .pokemon-stage > :not(:last-child) { margin-block-end: .375rem; }
+  .pokemon-setup-dialog .pokemon-formats { display: flex; overflow-x: auto; scrollbar-width: thin; }
+  .pokemon-setup-dialog .pokemon-formats button { flex: none; padding-inline: .875rem; }
+}
+.pokemon-setup-dialog[data-keyboard] .pokemon-steps,
+.pokemon-setup-dialog[data-keyboard] .pokemon-grip { display: none; }
+.pokemon-setup-dialog[data-keyboard] .pokemon-dialog-head { padding-block: 0; }
+.pokemon-setup-dialog[data-keyboard] .pokemon-actions { padding-block: .25rem; }
 /* "Where did you hear about us" (SourceSurvey): a grid of brand tiles, one tap answers. */
 .source-tile {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .4rem; width: 100%;
@@ -485,3 +518,46 @@ html:not([lang="en"]) .btn, html:not([lang="en"]) .chip { white-space: normal; m
 
 /* Phones: a long button label wraps inside its panel instead of running past the edge. */
 @media (max-width: 480px) { .btn { white-space: normal; max-width: 100%; text-align: center; line-height: 1.25; } }
+
+/* Shared controls and progressive disclosure, including native no-script navigation. */
+.rw-disclosure > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  min-height: 3rem; padding-block: .65rem; list-style: none; cursor: pointer;
+  color: var(--ink); font-weight: 550; line-height: 1.4; text-align: start;
+}
+.rw-disclosure > summary::-webkit-details-marker { display: none; }
+.rw-disclosure > summary::after {
+  content: ""; display: block; width: .47rem; height: .47rem; flex: 0 0 auto;
+  margin: -.18rem .35rem 0 0; border: solid var(--ink-3); border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+}
+.rw-disclosure[open] > summary::after { transform: rotate(225deg); margin-top: .24rem; }
+.rw-disclosure[open] > summary, .rw-disclosure > summary:hover { color: var(--accent); }
+footer .rw-disclosure { border-top: 1px solid var(--line); }
+footer .rw-disclosure > summary { font-size: .875rem; }
+.rw-crumbs { align-items: center; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+.rw-crumbs > span { flex: none; }
+.rw-crumbs > span:last-child { flex-shrink: 1; min-width: 4em; text-overflow: ellipsis; overflow: hidden; }
+.rw-info h2 { font-size: 1.2rem; margin: 1.6rem 0 .4rem; }
+.rw-info h2:not(:first-child) { padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.rw-info > :first-child { margin-top: 0; }
+.rw-info > :last-child { margin-bottom: 0; }
+.rw-info a.btn-primary { color: var(--accent-ink); }
+:where(main, dialog) .input {
+  background-color: color-mix(in srgb, var(--pane-solid) 55%, var(--input-bg));
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+:where(main, dialog) .input:focus {
+  background-color: var(--pane-solid);
+  box-shadow: 0 0 0 4px var(--accent-soft), inset 0 0 0 1.5px var(--accent);
+}
+:where(main, dialog, header) .btn-primary {
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 #ffffff24, 0 2px 5px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+@media (max-width: 639px) {
+  .rw-crumbs > span:not(:nth-last-child(-n+2)) { display: none; }
+  .rw-crumbs > span:first-of-type { display: inline; }
+  .rw-crumbs > span:nth-last-child(2) { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  :where(main, dialog) .input:not(.input-code) { font-size: max(1rem, 16px); }
+}

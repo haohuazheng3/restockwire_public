@@ -13,9 +13,8 @@
  *  - turnOffPush / finishTurnOff: "Turn off" is remembered on the device, and none of the repairs
  *    above runs again until "Turn on" is tapped.
  */
-import { urlBase64ToBytes } from "./payload";
 import { platformFromUA, isInAppBrowser, type Platform } from "./platform";
-import { bytesToUrlBase64, RESYNC_AFTER_MS, resyncDecision, subscriptionNeedsRenewal, type ServerDevice } from "./policy";
+import { urlBase64ToBytes, bytesToUrlBase64, RESYNC_AFTER_MS, resyncDecision, subscriptionNeedsRenewal, type ServerDevice } from "./policy";
 
 export const SW_URL = "/sw.js";
 const SYNC_KEY = "pc:push:sync"; // JSON { endpoint, at }
@@ -459,4 +458,20 @@ declare global {
 }
 export function installPrompt(): InstallPromptEvent | null {
   return typeof window === "undefined" ? null : (window.__pcInstallPrompt ?? null);
+}
+
+/** Chromium grants one prompt per event, inside the user gesture. Take it
+ * before the first await so a second button cannot consume the same event. */
+export async function promptToInstall(): Promise<"accepted" | "dismissed" | "unavailable"> {
+  const event = installPrompt();
+  if (!event) return "unavailable";
+  window.__pcInstallPrompt = null;
+  try {
+    await event.prompt();
+    return (await event.userChoice).outcome;
+  } catch {
+    return "unavailable";
+  } finally {
+    window.dispatchEvent(new Event("pc:installprompt"));
+  }
 }

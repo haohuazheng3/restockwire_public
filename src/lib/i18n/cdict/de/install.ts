@@ -79,6 +79,6 @@ export const install: CDict["install"] = {
     androidAlert: { title: "RestockWire erlauben, dir Benachrichtigungen zu senden?", dontAllow: "Nicht zulassen", allow: "Zulassen" },
     desktopAlert: { wantsTo: "restockwire.com möchte", show: "Benachrichtigungen anzeigen", block: "Blockieren", allow: "Zulassen" },
     desktopInstall: { callout: "Installieren", title: "RestockWire installieren", text: "Startet künftig als eigenes Fenster", cancel: "Abbrechen", install: "Installieren" },
-    lockScreen: { date: "Donnerstag, 29. Oktober", now: "jetzt", title: "iPhone 18 Pro Max 512GB Burgunder", body: "Apple Kurfürstendamm · Berlin – Heute verfügbar. Jetzt auf apple.com sichern." },
+    lockScreen: { date: "Donnerstag, 29. Oktober", now: "jetzt", title: "iPhone Duo 512GB Nachthimmel", body: "Apple Kurfürstendamm · Berlin – Heute verfügbar. Jetzt auf apple.com sichern." },
   },
 };

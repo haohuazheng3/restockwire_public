@@ -46,6 +46,8 @@ describe("reading a Clerk error", () => {
     const d = CDICTS.de.alerts.signIn;
     expect(clerkMessage(fromClerk("brand_new_cause", "short", "The long wording."), d.clerk, false, d.failed)).toBe("The long wording.");
     expect(clerkMessage({}, d.clerk, false, d.failed)).toBe(d.failed);
+    const en = CDICTS.en.alerts.signIn;
+    expect(clerkMessage({ code: "form_code_incorrect" }, en.clerk, true, en.failed)).toBe(en.clerk.form_code_incorrect);
     expect(clerkMessage(fromClerk("toString", "x"), d.clerk, false, d.failed)).toBe("x"); // inherited keys are not sentences
   });
 

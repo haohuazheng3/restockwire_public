@@ -138,6 +138,7 @@ export const alerts: CDict["alerts"] = {
   },
 
   signIn: {
+    loadFailed: "تعذّر تحميل تسجيل الدخول. تحقّق من اتصالك وأعِد المحاولة.",
     sendCode: "أرسل لي رمزًا بالبريد",
     sending: "جارٍ الإرسال",
     verify: "تأكيد",

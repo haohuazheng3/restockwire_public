@@ -1,7 +1,8 @@
 import { desc, eq, gt, sql, and, inArray, isNull, ne } from "drizzle-orm";
 import { db, schema } from "../db";
 import { readState } from "../stock/sweep";
-import { ALL_PART_NUMBERS } from "../apple/catalog";
+import { US_PICKUP_PARTS, PICKUP_PARTS } from "../apple/pickupParts";
+import { PICKUP_MODEL } from "../apple/offered";
 
 /** The overview is the US poller's (see ops.ts): other countries' requests, rounds and rows are left out. */
 const US_REQUEST = isNull(schema.pollLog.country);
@@ -18,10 +19,10 @@ export async function adminOverview() {
   const sweeps = await d.select().from(schema.sweeps).where(ne(schema.sweeps.mode, "intl")).orderBy(desc(schema.sweeps.startedAt)).limit(30);
   const [subs] = await d.select({ active: sql<number>`count(*) filter (where status in ('active','trialing','past_due'))::int`, total: sql<number>`count(*)::int` }).from(schema.subscriptions);
   const [users] = await d.select({ n: sql<number>`count(*)::int`, day: sql<number>`count(*) filter (where created_at > ${day})::int` }).from(schema.users);
-  const [watches] = await d.select({ n: sql<number>`count(*) filter (where active)::int` }).from(schema.watches);
+  const [watches] = await d.select({ n: sql<number>`count(*) filter (where active)::int` }).from(schema.watches).where(eq(schema.watches.model, PICKUP_MODEL));
   const [notes] = await d.select({ sent: sql<number>`count(*) filter (where status='sent' and created_at > ${day})::int`, failed: sql<number>`count(*) filter (where status='failed' and created_at > ${day})::int`, p50: sql<number>`coalesce(percentile_cont(0.5) within group (order by latency_ms) filter (where status='sent' and created_at > ${day}),0)::int` }).from(schema.notifications);
-  const [stock] = await d.select({ available: sql<number>`count(*) filter (where status='available')::int`, unknown: sql<number>`count(*) filter (where status='unknown')::int`, total: sql<number>`count(*)::int`, oldest: sql<Date | null>`min(last_checked_at)`, newest: sql<Date | null>`max(last_checked_at)` }).from(schema.storeSkuStatus).where(inArray(schema.storeSkuStatus.partNumber, ALL_PART_NUMBERS));
-  const [events] = await d.select({ restocks: sql<number>`count(*) filter (where kind='restock' and at > ${day})::int`, soldout: sql<number>`count(*) filter (where kind='soldout' and at > ${day})::int` }).from(schema.availabilityEvents).where(inArray(schema.availabilityEvents.partNumber, ALL_PART_NUMBERS));
+  const [stock] = await d.select({ available: sql<number>`count(*) filter (where status='available')::int`, unknown: sql<number>`count(*) filter (where status='unknown')::int`, total: sql<number>`count(*)::int`, oldest: sql<Date | null>`min(last_checked_at)`, newest: sql<Date | null>`max(last_checked_at)` }).from(schema.storeSkuStatus).where(inArray(schema.storeSkuStatus.partNumber, US_PICKUP_PARTS));
+  const [events] = await d.select({ restocks: sql<number>`count(*) filter (where kind='restock' and at > ${day})::int`, soldout: sql<number>`count(*) filter (where kind='soldout' and at > ${day})::int` }).from(schema.availabilityEvents).where(inArray(schema.availabilityEvents.partNumber, US_PICKUP_PARTS));
   const errors = await d.select().from(schema.errorGroups).where(isNull(schema.errorGroups.resolvedAt)).orderBy(desc(schema.errorGroups.lastSeenAt)).limit(50);
   const [errCount] = await d.select({ n: sql<number>`count(*)::int` }).from(schema.errorGroups).where(and(isNull(schema.errorGroups.resolvedAt), gt(schema.errorGroups.lastSeenAt, day)));
   return { heartbeat, config, watchdog, egress, reqHour, reqDay, sweeps, subs, users, watches, notes, stock, events, errors, errCount: errCount?.n ?? 0 };
@@ -46,11 +47,11 @@ export async function recentPollLog(limit = 100, onlyFailures = false) {
 }
 
 export async function recentNotifications(limit = 50) {
-  return db().select({ n: schema.notifications, email: schema.users.email }).from(schema.notifications).leftJoin(schema.users, eq(schema.users.id, schema.notifications.userId)).orderBy(desc(schema.notifications.createdAt)).limit(limit);
+  return db().select({ n: schema.notifications, email: schema.users.email }).from(schema.notifications).leftJoin(schema.users, eq(schema.users.id, schema.notifications.userId)).where(inArray(schema.notifications.partNumber, PICKUP_PARTS)).orderBy(desc(schema.notifications.createdAt)).limit(limit);
 }
 
 export async function recentUsers(limit = 50) {
-  return db().select({ u: schema.users, subs: sql<number>`(select count(*) from subscriptions s where s.user_id = ${schema.users.id} and s.status in ('active','trialing','past_due'))::int`, watches: sql<number>`(select count(*) from watches w where w.user_id = ${schema.users.id} and w.active)::int` }).from(schema.users).orderBy(desc(schema.users.createdAt)).limit(limit);
+  return db().select({ u: schema.users, subs: sql<number>`(select count(*) from subscriptions s where s.user_id = ${schema.users.id} and s.status in ('active','trialing','past_due'))::int`, watches: sql<number>`(select count(*) from watches w where w.user_id = ${schema.users.id} and w.model = ${PICKUP_MODEL} and w.active)::int` }).from(schema.users).orderBy(desc(schema.users.createdAt)).limit(limit);
 }
 
 export async function inbox(limit = 30) {

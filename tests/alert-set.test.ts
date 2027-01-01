@@ -11,6 +11,12 @@ describe("alert set", () => {
     expect(alertSetOf(rows)).toEqual({ phones: [A, B], stores: ["R415", "R095"] });
   });
 
+  it("ignores retired selections without overwriting an existing Duo alert", () => {
+    const rows = [rule("1", "18-pro", "256GB", "Night Sky", "R095"), rule("2", "duo", "256GB", "Night Sky", "R415")];
+    expect(alertSetOf(rows)).toEqual({ phones: [A], stores: ["R415"] });
+    expect(reconcile(rows, { phones: [{ ...B, model: "18-pro-max" }], stores: ["R095"] })).toEqual({ add: [], retire: [] });
+  });
+
   it("adds the missing combinations store-major and retires the rest", () => {
     const rows = [rule("1", "duo", "256GB", "Night Sky", "R415"), rule("2", "duo", "512GB", "Star White", "R415"), rule("3", "duo", "512GB", "Star White", "R009")];
     const r = reconcile(rows, { phones: [A, B], stores: ["R415", "R095"] });

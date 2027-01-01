@@ -182,7 +182,6 @@ async function tick(when: Date, times = 1) {
   await Promise.all(Array.from({ length: times }, () => flushQuietPhoneMail(when)));
   return Object.fromEntries(emails.map((e) => [e.to, e.stores]).sort());
 }
-const notes = (user: string) => pg.query<{ note: string | null; n: number }>(`select note, count(*)::int n from quiet_phone_mail where user_id = '${user}' and closed_at is not null group by 1 order by 1`).then((r) => Object.fromEntries(r.rows.map((x) => [x.note, x.n])));
 const open = () => pg.query<{ n: number }>("select count(*)::int n from quiet_phone_mail where sent_at is null and closed_at is null").then((r) => r.rows[0].n);
 
 beforeAll(async () => {
@@ -221,91 +220,46 @@ beforeAll(async () => {
 
 beforeEach(() => { ops.length = 0; errors.length = 0; emailFails = false; });
 
-const EVERY_ALERT = ["mac", "nodevice"]; // emailed on the spot, as before this rule
+// Owner, 2026-12-29: email sits underneath every alert. All members get each restock alert in the inbox at once,
+// whatever their devices do, which leaves the merged email for silent phones with nothing to collect.
+const ALL_MEMBERS = ["ending", "fresh", "live", "mac", "mixed", "never", "nodevice", "quiet"];
 
 describe.skipIf(!lite)("restocks, as the poller alerts for them", () => {
-  it("a wave of two stores: pushed at once to everyone; the quiet phones' email comes ten minutes later, as one", async () => {
+  it("two stores in a row: each one pushed to the devices and emailed to all members, right away", async () => {
     const first = await restock("R041", at(0));
     expect(first.pushed).toEqual(["ending", "fresh", "live", "mac", "mixed", "never", "quiet"]);
-    expect(first.emailed).toEqual(EVERY_ALERT); // nothing yet for the quiet phones
+    expect(first.emailed).toEqual(ALL_MEMBERS);
     const second = await restock("R055", at(0, 1));
-    expect(second.emailed).toEqual(EVERY_ALERT);
-    expect(await tick(at(0, 5))).toEqual({}); // still collecting
-    // Three hosts reach the tick in the same second: one email per member.
-    expect(await tick(at(0, 10), 3)).toEqual({ ending: ["R041", "R055"], never: ["R041", "R055"], quiet: ["R041", "R055"] });
-    expect(ops.filter((m) => m.startsWith("alert email sent too: no phone confirmed a push in 7 days (2 line(s), 2 store(s))"))).toHaveLength(3);
-    expect(await open()).toBe(0);
+    expect(second.emailed).toEqual(ALL_MEMBERS);
     expect(errors).toEqual([]);
-    // The alert log is unchanged: the merged email is not a notification row.
+  });
+
+  it("the queue for merged emails stays empty, and its tick sends nothing", async () => {
+    expect(await open()).toBe(0);
+    expect(await tick(at(0, 10), 3)).toEqual({});
+    expect(await tick(at(2))).toEqual({});
+  });
+
+  it("the alert log keeps one row per alert: an email row only where no push went out", async () => {
     const mail = await pg.query<{ user_id: string }>("select distinct user_id from notifications where channel = 'email' and status = 'sent'");
     expect(mail.rows.map((r) => r.user_id)).toEqual(["nodevice"]);
   });
 
-  it("the same store again that day: pushed, not emailed again", async () => {
-    const r = await restock("R041", at(2));
-    expect(r.pushed).toContain("quiet");
-    expect(r.emailed).toEqual(EVERY_ALERT);
-    expect(await tick(at(2, 11))).toEqual({});
-    expect((await notes("quiet"))["no new store"]).toBe(1);
-  });
-
-  it("a new store: emailed; not the member whose plan is ending, who had theirs this week", async () => {
-    await restock("R132", at(3));
-    expect(await tick(at(3, 11))).toEqual({ never: ["R132"], quiet: ["R132"] });
-    expect((await notes("ending"))["plan ending: one a week"]).toBe(1);
-  });
-
-  it("three a day at most, however many stores come back", async () => {
-    await restock("R616", at(4));
-    expect(await tick(at(4, 11))).toEqual({ never: ["R616"], quiet: ["R616"] }); // the third today
-    await restock("R192", at(5));
-    expect(await tick(at(5, 11))).toEqual({});
-    expect((await notes("quiet"))["daily ceiling"]).toBe(1);
-  });
-
-  it("sold out before the ten minutes are up: no email about it", async () => {
-    await restock("R763", at(30));
-    await pg.exec("update store_sku_status set status = 'unavailable' where store_number = 'R763'");
-    expect(await tick(at(30, 11))).toEqual({});
-    expect((await notes("never"))["sold out again"]).toBe(1);
-  });
-
-  it("the phone confirms a push while the email waits: no email, and none after", async () => {
-    await restock("R763", at(40));
-    await pg.exec(`update push_subscriptions set last_delivered_at = ${iso(at(40, 5))} where id = 'd_quiet'`);
-    expect(await tick(at(40, 11))).toEqual({ never: ["R763"] });
-    expect((await notes("quiet"))["a phone confirmed a push"]).toBe(1);
-    const later = await restock("R192", at(41));
-    expect(later.pushed).toContain("quiet");
-    const queued = await pg.query<{ n: number }>("select count(*)::int n from quiet_phone_mail where user_id = 'quiet' and sent_at is null and closed_at is null");
-    expect(queued.rows[0].n).toBe(0); // not even queued any more
-    await tick(at(41, 11));
-  });
-
-  it("an email that fails is not retried late", async () => {
+  it("a failing email is reported and costs no push", async () => {
     emailFails = true;
-    await restock("R041", at(60));
-    expect(await tick(at(60, 11))).toEqual({});
-    expect(errors.filter((m) => m.startsWith("quiet-phone alert email failed"))).toHaveLength(1);
-    expect((await notes("never"))["send failed"]).toBe(1);
-    emailFails = false;
-    expect(await tick(at(60, 30))).toEqual({});
-  });
-
-  it("a week on, the member whose plan is ending hears of a store once more", async () => {
-    await restock("R055", at(8 * 24));
-    const sent = await tick(at(8 * 24, 11));
-    expect(sent.ending).toEqual(["R055"]);
-    expect(sent.never).toEqual(["R055"]);
+    const r = await restock("R132", at(1));
+    expect(r.pushed).toHaveLength(7);
+    expect(r.emailed).toEqual([]);
+    expect(errors.filter((m) => m.startsWith("alert email failed"))).toHaveLength(8);
   });
 });
 
 describe("the alert path", () => {
   const src = readFileSync("src/lib/stock/notify.ts", "utf8");
-  it("queues for quiet phones only where the email is not already going, and only alerts that were pushed", () => {
-    expect(src).toContain("if (!emailToo && phonesQuiet(devices, now)) {");
-    expect(src).toContain("const pushed = g.hits.filter((h) => !byEmail.includes(h));");
-    expect(src).toContain("const mail = emailPlan(g.hits, byEmail, devices.length > 0, emailToo);");
+  it("sends every alert by email at once and queues nothing for a silent phone", () => {
+    expect(src).not.toContain("phonesQuiet");
+    expect(src).not.toContain("queueQuietPhoneMail");
+    expect(src).toContain("const mail = emailPlan(g.hits, byEmail);");
   });
   it("every poller host sends the merged emails on its tick", () => {
     const loop = readFileSync("poller/relay.ts", "utf8");

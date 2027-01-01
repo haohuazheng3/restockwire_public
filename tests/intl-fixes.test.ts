@@ -114,16 +114,11 @@ describe("country codes", () => {
     expect(countryFromPrefix("uk")).toBe(COUNTRIES.uk);
   });
 
-  it("GET /api/stock: a prototype name is a 400, an empty country is the US (as before the parameter)", async () => {
-    const { GET } = await import("@/app/api/stock/route");
-    const bad = await GET(new Request("http://x/api/stock?model=duo&country=constructor"));
-    expect(bad.status).toBe(400);
-    expect((await GET(new Request("http://x/api/stock?model=duo&country=__proto__"))).status).toBe(400);
-    const empty = await GET(new Request("http://x/api/stock?model=duo&country="));
-    expect(empty.status).toBe(200);
-    expect(await empty.json()).toEqual({ model: "duo", rows: [] });
-    const uk = await GET(new Request("http://x/api/stock?model=duo&country=UK"));
-    expect(await uk.json()).toEqual({ model: "duo", country: "uk", rows: [] });
+  it("the public stock route is gone for every country, even malformed ones", async () => {
+    const { retiredPath } = await import("@/lib/publicSurface");
+    for (const cc of ["constructor", "__proto__", "", "UK"]) {
+      expect(retiredPath(new URL("https://restockwire.com/api/stock?model=duo&country=" + cc).pathname)).toBe(true);
+    }
   });
 });
 

@@ -1,30 +1,11 @@
-/**
- * The site's own entity, on every page (root layout): who RestockWire is and the facts an answer engine should
- * carry away from any page it lands on — the 5-second wire for alert stores, the push in seconds, the confirmed
- * restock log behind every store's restock hours, the coverage. Other pages point at these @ids instead of
- * repeating them.
- */
-import { ALL_STORES } from "../apple/catalog";
-import { INTL_CODES } from "../apple/countries";
-import { SPEED, OTHER_TRACKERS } from "../plans";
-
 const SITE = "https://restockwire.com";
 export const ORG_ID = `${SITE}/#organization`;
 export const WEBSITE_ID = `${SITE}/#website`;
-
-export const SITE_DESCRIPTION =
-  `RestockWire is the wire service for iPhone restocks. It logs every confirmed restock of the iPhone Duo, iPhone 18 Pro and iPhone 18 Pro Max ` +
-  `at ${ALL_STORES.length} Apple Stores across ${INTL_CODES.length + 1} countries, shows live in-store pickup stock, and names the hour each store tends to restock. ` +
-  `Alert stores sit on a ${SPEED.fastSec}-second read (the intervals iPhone stock trackers publish about themselves run ${OTHER_TRACKERS}) and the rest on a ${SPEED.checkSec}-second read. ` +
-  `Nothing is published until a second read agrees; the push is sent about ${SPEED.alertSec} seconds after the confirmation.`;
-
+export const SITE_DESCRIPTION = "RestockWire tracks PS5 consoles and Pokémon TCG stock, offers and restock history at US retailers. Members can set price limits and receive phone push and email alerts.";
 export const SITE_FEATURES = [
-  `${SPEED.fastSec}-second reads on alert stores; ${SPEED.checkSec}-second reads on all other Apple Stores`,
-  `Push sent roughly ${SPEED.alertSec} seconds after the confirming read`,
-  "Two reads must agree before a change counts; a first sighting is a baseline, not a restock",
-  "Per-store restock hours: typical local hour, busiest weekday, 14-day count",
-  "Running log of confirmed restocks and sell-outs: minute, store, exact configuration",
-  `Pickup stock by storage and color, live, at ${ALL_STORES.length} Apple Stores in ${INTL_CODES.length + 1} countries`,
+  "Public Pokémon TCG and PS5 stock and price history",
+  "Price filters and retailer selection for each watch list",
+  "Phone push and email alerts",
 ];
 
 export const siteLd = {
@@ -32,9 +13,8 @@ export const siteLd = {
   "@graph": [
     {
       "@type": "Organization", "@id": ORG_ID, name: "RestockWire", url: SITE, logo: `${SITE}/icon.svg`,
-      slogan: "On the wire the second it lands.",
       description: SITE_DESCRIPTION,
-      knowsAbout: ["Apple Store in-store pickup availability", "iPhone restock alerts", "Apple Store restock hours", "iPhone Duo", "iPhone 18 Pro", "iPhone 18 Pro Max"],
+      knowsAbout: ["Pokémon TCG stock in the US", "Pokémon restock alerts", "Pokémon card retail prices", "US PS5 stock and price history", "PS5 pickup and warehouse alerts", "RTX 5090, RTX 5080 and RTX 5070 stock in the US", "Graphics card restock alerts"],
     },
     { "@type": "WebSite", "@id": WEBSITE_ID, name: "RestockWire", url: SITE, description: SITE_DESCRIPTION, publisher: { "@id": ORG_ID } },
   ],

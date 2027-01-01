@@ -1,7 +1,7 @@
 /* RestockWire service worker: Web Push only (no offline cache — stock pages must be live). */
 /* global self */
 
-var SW_VERSION = "2026-12-13.1";
+var SW_VERSION = "2026-12-24.1";
 
 self.addEventListener("install", function () { self.skipWaiting(); });
 self.addEventListener("activate", function (event) { event.waitUntil(self.clients.claim()); });
@@ -185,8 +185,8 @@ self.addEventListener("push", function (event) {
   }
   var options = {
     body: data.body || "",
-    icon: "/icons/icon-192.png",
-    badge: "/icons/badge-96.png",
+    icon: "/icons/icon-192.png?v=20261224",
+    badge: "/icons/badge-96.png?v=20261224",
     tag: data.tag || undefined,
     renotify: Boolean(data.tag),
     timestamp: data.at ? Date.parse(data.at) || Date.now() : Date.now(),

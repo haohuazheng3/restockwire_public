@@ -133,6 +133,7 @@ export const alerts: CDict["alerts"] = {
   },
 
   signIn: {
+    loadFailed: "ログイン画面を読み込めませんでした。通信状況を確認して、もう一度お試しください。",
     sendCode: "コードをメールで受け取る",
     sending: "送信中",
     verify: "確認",

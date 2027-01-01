@@ -1,7 +1,7 @@
 /**
  * Turn restock transitions into alerts: a push notification to every device the user turned on,
- * or an email when no device has (email is the fallback, not the default). A member who switched "Alerts by email"
- * on (users.email_with_push, the dashboard, 2026-12-02) gets the email as well as the push (see emailPlan).
+ * plus an email every time (owner, 2026-12-29: email sits underneath everything, on for all members, and no setting
+ * takes it away; push is the part a member adds; see emailPlan).
  *
  *  match: active, unpaused rules of the same store × exact configuration (model, storage, colour)
  *  dedupe: one notification per (watch, event) — unique index, and checked before sending
@@ -20,13 +20,13 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { db, schema } from "../db";
 import { PART_INDEX, STORE_INDEX, itemFor, modelKeyFor } from "../apple/catalog";
+import { PICKUP_MODEL } from "../apple/offered";
+import { isPickupPart } from "../apple/pickupParts";
 import { sendAlertEmail } from "../mail/resend";
 import { recordError, errorMessage } from "../errors";
 import { enabledSubscriptionsFor, notifyPushStopped, pushConfigured, sendPushNudge, sendPushToRows } from "../push/server";
 import { logOps } from "../ops";
 import { restockPayload } from "../push/payload";
-import { hasMobileDevice, phonesQuiet } from "../push/platform";
-import { queueQuietPhoneMail } from "./quietPhoneMail";
 import { coveredWatchIds, effectivePlan } from "../plans";
 import type { Transition } from "./ingest";
 import { langOfUser } from "../i18n/notify";
@@ -119,7 +119,7 @@ export interface NotifyStats {
 
 /** One rule = one store × one exact configuration; a legacy-shaped row (arrays not of length 1) never matches. */
 export function ruleMatches(w: { model: string; storages: string[]; colors: string[]; storeNumbers: string[] }, modelKey: string, storage: string, color: string, storeNumber: string): boolean {
-  if (w.model !== modelKey) return false;
+  if (modelKey !== PICKUP_MODEL || w.model !== modelKey) return false;
   if (w.storages.length !== 1 || w.colors.length !== 1 || w.storeNumbers.length !== 1) return false;
   return w.storages[0] === storage && w.colors[0] === color && w.storeNumbers[0] === storeNumber;
 }
@@ -162,14 +162,14 @@ export function storeFilter(storeNumbers: string[]) {
 }
 
 /**
- * Which of a member's alerts go out by email, and which of those are recorded as email notifications. Email is the
- * fallback (no device, or every push to that store failed). A member whose devices are all computers (see
- * hasMobileDevice), or who switched the email copy on themselves (users.email_with_push), is `emailToo`: every alert
- * goes by email as well, but only the fallback ones are recorded: a pushed alert already owns that rule × event's
- * notification row.
+ * Which of a member's alerts go out by email, and which of those are recorded as email notifications. Since 2026-12-29
+ * (owner) the answer to the first is "all of them": email sits underneath every alert, with or without a device, so
+ * switching push on costs a member no email. `users.email_with_push` (the 2026-12-02 dashboard switch) is not read any
+ * more. Recorded are only the fallback ones (no device, or every push to that store failed): a pushed alert already
+ * owns that rule × event's notification row.
  */
-export function emailPlan<T>(all: T[], fallback: T[], hasDevices: boolean, emailToo: boolean): { send: T[]; record: T[] } {
-  return { send: hasDevices && emailToo ? all : fallback, record: fallback };
+export function emailPlan<T>(all: T[], fallback: T[]): { send: T[]; record: T[] } {
+  return { send: all, record: fallback };
 }
 
 export function notifyRestocks(transitions: Transition[], eventIds: number[], now = new Date()): Promise<NotifyStats> {
@@ -182,22 +182,21 @@ async function sendRestockAlerts(transitions: Transition[], eventIds: number[], 
     .map((t, i) => ({ t, eventId: eventIds[i] }))
     // First sightings (a store or part we had no status for: coverage grew, a SKU was added, rows expired
     // as stale while the poller was down) are not restocks — alerting on them would spam every watcher.
-    .filter((x) => x.t.kind === "restock" && !x.t.firstSeen);
+    .filter((x) => x.t.kind === "restock" && !x.t.firstSeen && isPickupPart(x.t.partNumber));
   if (restocks.length === 0) return stats;
   const d = db();
 
-  const models = [...new Set(restocks.map((x) => modelKeyFor(PART_INDEX.get(x.t.partNumber)?.model ?? "")))];
   const candidates = await d
-    .select({ watch: schema.watches, email: schema.users.email, locale: schema.users.locale, emailWithPush: schema.users.emailWithPush })
+    .select({ watch: schema.watches, email: schema.users.email, locale: schema.users.locale })
     .from(schema.watches)
     .innerJoin(schema.users, eq(schema.users.id, schema.watches.userId))
-    .where(and(eq(schema.watches.active, true), eq(schema.watches.paused, false), inArray(schema.watches.model, models), storeFilter([...new Set(restocks.map((x) => x.t.storeNumber))])));
+    .where(and(eq(schema.watches.active, true), eq(schema.watches.paused, false), eq(schema.watches.model, PICKUP_MODEL), storeFilter([...new Set(restocks.map((x) => x.t.storeNumber))])));
 
   // Plan coverage: the oldest `limit` active rules of each user send (no plan = 0, plus = 10, pro = 20).
   const userIds = [...new Set(candidates.map((c) => c.watch.userId))];
   const [allRules, subs] = userIds.length
     ? await Promise.all([
-        d.select({ id: schema.watches.id, userId: schema.watches.userId, active: schema.watches.active, createdAt: schema.watches.createdAt }).from(schema.watches).where(inArray(schema.watches.userId, userIds)),
+        d.select({ id: schema.watches.id, userId: schema.watches.userId, active: schema.watches.active, createdAt: schema.watches.createdAt }).from(schema.watches).where(and(inArray(schema.watches.userId, userIds), eq(schema.watches.model, PICKUP_MODEL))),
         d.select().from(schema.subscriptions).where(inArray(schema.subscriptions.userId, userIds)),
       ])
     : [[], []];
@@ -385,19 +384,9 @@ async function sendRestockAlerts(transitions: Transition[], eventIds: number[], 
         }
       }));
     }
-    // Computers only (no phone or tablet among the live devices): every alert also goes by email (owner, 2026-11-18).
-    // So does every alert of a member who switched "Alerts by email" on in the dashboard (owner, 2026-12-02).
-    const emailToo = g.c.emailWithPush || !hasMobileDevice(devices);
-    // Phones that confirmed no push for a week (platform.ts phonesQuiet): the push service still answers 201 for an
-    // app that was deleted or silenced, so the member got nothing at all. The alerts that were pushed are queued for
-    // one merged "in stock" email, sent a few minutes later and only for a new store (quietPhoneMail.ts, owner
-    // 2026-11-25). Not the ones whose push failed outright: those go by email below, as the fallback always did.
-    if (!emailToo && phonesQuiet(devices, now)) {
-      const pushed = g.hits.filter((h) => !byEmail.includes(h));
-      await queueQuietPhoneMail(pushed.map((h) => ({ userId, watchId: h.watch.id, eventId: h.eventId ?? null, storeNumber: h.t.storeNumber, partNumber: h.t.partNumber, quote: h.t.quote })), now)
-        .catch((e) => recordError("poller", `quiet-phone email not queued: ${errorMessage(e)}`, { userId }));
-    }
-    const mail = emailPlan(g.hits, byEmail, devices.length > 0, emailToo);
+    // All of it goes by email as well (emailPlan). Nothing is put in the quiet-phone queue from here any more
+    // (quietPhoneMail.ts, 2026-11-25): a member whose phone went silent now has each alert in the inbox straight away.
+    const mail = emailPlan(g.hits, byEmail);
     if (mail.send.length === 0) return;
     try {
       const providerId = await sendAlertEmail(g.c.email, mail.send.map(lineOf), mail.send[0].watch.id, lang);

@@ -133,6 +133,7 @@ export const alerts: CDict["alerts"] = {
   },
 
   signIn: {
+    loadFailed: "No se pudo cargar el inicio de sesión. Comprueba tu conexión e inténtalo de nuevo.",
     sendCode: "Envíame un código",
     sending: "Enviando",
     verify: "Confirmar",

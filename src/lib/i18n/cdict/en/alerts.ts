@@ -13,7 +13,7 @@ export const alerts = {
   /** The home page's block (AlertSetup). */
   setup: {
     title: "Set up alerts",
-    lead: "Choose your products, then the stores within reach. Each product gets watched at each store you pick.",
+    lead: "One alert covers one configuration at one store.",
   },
   /** The lightbox's steps (phones → stores → turn on): the progress line and the buttons. */
   steps: { of: "Step {n} of {total}", next: "Next", back: "Back", finish: "Turn on" },
@@ -24,28 +24,28 @@ export const alerts = {
     listSep: ", ",
     phonesTitle: "Products",
     storesTitle: "Stores",
-    phonesNone: "Nothing picked: tick a configuration",
-    storesNone: "Nothing picked: tick the stores within reach",
+    phonesNone: "Choose storage and color",
+    storesNone: "Choose pickup locations",
     phones: { one: "# product", other: "# products" } as Forms,
     stores: { one: "# store", other: "# stores" } as Forms,
     alerts: { one: "# alert", other: "# alerts" } as Forms,
     /** "1 phone × 3 stores = 3 alerts" ({phones}, {stores}, {alerts}: the three forms above). */
     sum: "{phones} × {stores} = {alerts}",
-    pickBoth: "Choose one product and one store at minimum.",
+    pickBoth: "Choose a product and a store.",
     /** {price}: "$5". */
-    fits: "{plan} covers it: {limit} alerts for {price}/month.",
-    overAny: "Beyond the largest plan ({most}).",
-    tickStore: "Next, a store: every product is watched at every store you tick.",
-    tickPhone: "Next, a product: it gets watched at every store you ticked.",
-    tickEach: "Pick a product and a store; every product is watched at every store.",
-    offUntilPlan: "Saved. Alerts stay paused until a plan is active.",
-    onWith: "{plan}: {on} of {limit} running",
+    fits: "{plan} · {limit} alerts · {price}/mo",
+    overAny: "Maximum of {most} alerts.",
+    tickStore: "Choose a pickup store.",
+    tickPhone: "Choose a product.",
+    tickEach: "Choose a product and a store.",
+    offUntilPlan: "Paused until you choose a plan.",
+    onWith: "{plan} · {on} of {limit} active",
     /** After onWith: " · {n} off". */
     off: " · {n} off",
-    overPlan: "{n} alerts is more than {plan}'s {limit}. Move up a plan, or untick some first.",
-    overMost: "{n} alerts is more than the largest plan's {most}. Untick some first.",
-    overPlanHave: "{have} alerts saved; {plan} sends {limit}. Untick a few, or step up a plan.",
-    upgradeTo: "Switch to {plan}: {limit} alerts, ${price}/mo",
+    overPlan: "{n} exceeds {plan}’s {limit} alerts. Remove a pick or upgrade.",
+    overMost: "{n} exceeds the {most}-alert limit. Remove a pick.",
+    overPlanHave: "{have} saved. {plan} covers {limit}. Remove picks or upgrade.",
+    upgradeTo: "Upgrade to {plan} · {limit} alerts · ${price}/mo",
     saving: "Saving",
     saved: "✓ Saved",
     notSaved: "Not saved",
@@ -54,21 +54,21 @@ export const alerts = {
     checkoutUnavailable: "Checkout is down for now",
     seePlans: "Compare plans",
     signIn: "Sign in",
-    signInLead: "Your account is your email address: a 6-digit code arrives by email, and there is no password. First visit? That same code creates the account, and your alerts come next.",
-    turnOn: { one: "Start this alert", other: "Start these # alerts" } as Forms,
-    thenPlan: "Next comes a plan: {plan} covers them at {price}/month, cancel anytime.",
-    untickFew: "The largest plan holds {most}, so untick a few first.",
+    signInLead: "Sign in or join with a 6-digit email code.",
+    turnOn: { one: "Sign in to save this alert", other: "Sign in to save # alerts" } as Forms,
+    thenPlan: "Choose a plan next. {plan} · {price}/mo · Cancel anytime.",
+    untickFew: "Select up to {most} alerts to continue.",
     continueWith: { one: "Next, with # alert", other: "Next, with # alerts" } as Forms,
     /** Before choosePlan, just after signing in. */
     savedN: { one: "# alert saved. ", other: "# alerts saved. " } as Forms,
-    choosePlan: { one: "Pick a plan and it starts", other: "Pick a plan and they start" } as Forms,
+    choosePlan: { one: "Choose a plan to start", other: "Choose a plan to start" } as Forms,
     /** After "$5" in bold. */
     perMo: "/mo",
     fitsYour: " · covers your {n}",
     /** {fast}, {all}, {push}: "5 s", "15 s", "3 s" (format.unit). The only intervals the site states: 15 s and 5 s. */
-    speedLine: "Your stores are read every {fast} and the rest of the country every {all}; once a restock is confirmed, the push goes out in about {push}.",
+    speedLine: "Checks every {fast} at your stores, {all} elsewhere. Push sent ~{push} after confirmation.",
     /** After speedLine. */
-    afterSpeed: " Billed monthly, cancel anytime. Pay through Stripe by card or Link.",
+    afterSpeed: " Monthly via Stripe. Card or Link. Cancel anytime.",
     alertsOn: "✓ Alerts running. ",
     /** {device}: the phone's name ("iPhone"), else `phone`. */
     goesTo: "They arrive on your {device}.",
@@ -81,21 +81,21 @@ export const alerts = {
 
   /** "Which change catches the most listings?" under the editor's sum line (PickupWindows): a count of the past, no odds. */
   windows: {
-    title: "Which one change catches the most listings?",
+    title: "Compare past listings",
     /** The folded line. {windows}: windowsN; {days}: daysN. */
-    had: "{windows} for these picks in the past {days}",
+    had: "{windows} in the past {days}",
     windowsN: { one: "# listing", other: "# listings" } as Forms,
     daysN: { one: "# day", other: "# days" } as Forms,
     /** After `had`: the change that adds most. {gain}: gainN; {what}: a colour, storage or store. */
-    best: " · top change: {what}, {gain}",
+    best: " · {what} {gain}",
     /** After `had`: no candidate adds a listing. */
-    noGain: " · no single change nearby adds one",
+    noGain: " · no gain from a single change",
     gainN: { one: "+# listing", other: "+# listings" } as Forms,
     /** The comparison is too small. {days}: daysN; {n}: listings counted in all. */
-    tooFew: "Not enough listings in the past {days} to rank changes ({n} logged)",
+    tooFew: "Too few listings to compare ({n} in {days})",
     counting: "Reading the log…",
     /** {time}: "46 min" (the selection's listings added up). */
-    listed: "On Apple's page for {time} in total; overlapping listings count once.",
+    listed: "Listed for {time} total. Overlaps count once.",
     /** A store to add: {store}, {dist} ("3 mi" or "5 km", by road, estimated). */
     storeAt: "{store}, ~{dist}",
     /** The alerts a change adds. */
@@ -103,7 +103,7 @@ export const alerts = {
     addButton: "Add",
     /** The button's label for screen readers; {what}: a colour, storage or store. */
     add: "Add {what}",
-    note: "From RestockWire's log of Apple's pickup page. It counts what was listed, not what will be, and says nothing about your chance of buying. A listing runs from a restock to its sell-out, or to now if it is still up.",
+    note: "Apple pickup listings until sell-out or now. Past listings can’t predict future stock.",
   },
 
   /** The phone grid (PhoneMatrix). */
@@ -122,9 +122,9 @@ export const alerts = {
     searchRegion: "City, {noun} or store",
     locating: "Locating",
     nearMe: "Near me",
-    nearestYou: "Closest to you",
+    nearestYou: "Nearest stores",
     locatedNow: "Location refreshed. Closest stores on top.",
-    locBlocked: "This site can't read your location. Turn it on in browser or phone settings, or search a place.",
+    locBlocked: "Allow location in settings or search by place.",
     /** The reader is in another country with tracked stores. {country}: its name; {inCountry}: "in Canada", "in the UK" (English). */
     elsewhere: "Located {inCountry}? Switch to its stores",
     zipNotFound: "Unknown ZIP, showing the closest to that area",
@@ -172,7 +172,8 @@ export const alerts = {
 
   /** Email + code (EmailSignIn). */
   signIn: {
-    sendCode: "Email me a code",
+    loadFailed: "Sign-in didn’t load. Check your connection and try again.",
+    sendCode: "Send code",
     sending: "Sending",
     verify: "Confirm",
     verifying: "Confirming",
@@ -184,13 +185,13 @@ export const alerts = {
     incomplete: "Sign-in not finished ({status}); please retry",
     failed: "That did not work",
     /** {email}: the address, as an element. */
-    codeSent: "Code on its way to {email}",
+    codeSent: "Code sent to {email}",
     resend: "send again",
     changeEmail: "use another email",
     /** Shown under the code field from the second code on: the earlier one is cancelled. */
-    newestCode: "Use the latest code only; earlier ones are void. Mail can lag a minute.",
+    newestCode: "Use the newest code. It may take a minute.",
     /** {terms}, {privacy}: termsLink and privacyLink as links. */
-    terms: "No password: your email address is the account, confirmed with a 6-digit code. Continuing means you accept the {terms} and {privacy}.",
+    terms: "By continuing, you accept our {terms} and {privacy}.",
     termsLink: "Terms",
     privacyLink: "Privacy Policy",
     /**
@@ -275,7 +276,7 @@ export const alerts = {
     /** Contact page, a paying member: the way out without writing in (before the cancelSub button). */
     contactCancel: "No need to write in: you can end {plan} yourself. Renewal stops at once, alerts keep running until {date}, and an email confirms it.",
     /** An account that never paid (dashboard Plan row, contact page): members signed in with another address wrote in. */
-    otherEmail: "Signed in as {email}: this account has no plan. Paid with another address? Sign out, then sign in with that one to manage or end the plan.",
+    otherEmail: "Signed in as {email}: this account has no plan. Paid with another address? Switch accounts to manage it.",
     savedOff: { one: "# alert saved, paused until a plan is active.", other: "# alerts saved, paused until a plan is active." } as Forms,
     startNow: "Alerts begin as soon as a plan is active.",
     /** After savedOff / startNow. */
@@ -290,7 +291,7 @@ export const alerts = {
     nowOn: "Current plan: {plan}, {limit} alerts.",
     cancelledUntil: "Cancelled. {plan} runs until {date}, with no further charges.",
     billing: "Billing and invoices",
-    paidNote: "Moving up bills only the days remaining; moving down waits for the next renewal.",
+    paidNote: "Upgrades bill the remaining days. Downgrades start at renewal.",
     checkoutNote: "Pay through Stripe by card or Link.",
   },
 

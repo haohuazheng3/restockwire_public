@@ -3,12 +3,13 @@
  * data-dependent lookup over a given set of countries. Two modules feed it:
  *
  *  • catalog.ts — every country (the server, the poller, alerts, scripts, tests). Import from there.
- *  • catalog-us.ts — the US only, for client components and the modules they import: the same names over the
- *    US data alone, so the browser never downloads the other 18 countries' stores and catalogues.
+ *  • catalog-us.ts — US-only lookups for records from the shared feed.
+ *    The member editor imports pickupStores.ts and receives its Duo configurations from the server.
  *
  * Nothing here imports a data file, so this module costs a client bundle a few kilobytes of code only.
  */
 import { COUNTRIES, ALL_CODES, appleShopUrl, prefixOf, type CountryCode } from "./countries";
+import { PICKUP_PHONE } from "./offered";
 
 export type ModelKey = "18-pro" | "18-pro-max" | "duo";
 /**
@@ -104,7 +105,7 @@ export interface RawCatalogItem { model: string; storage: string; color: string;
 
 /** Duo first everywhere: it is the scarce one and what nearly every visitor is here for. */
 export const MODELS: { key: ModelKey; name: string; short: string; slug: string; blurb: string }[] = [
-  { key: "duo", name: "iPhone Duo", short: "Duo", slug: "iphone-duo", blurb: "The foldable" },
+  PICKUP_PHONE,
   { key: "18-pro", name: "iPhone 18 Pro", short: "18 Pro", slug: "iphone-18-pro", blurb: "6.3-inch Pro" },
   { key: "18-pro-max", name: "iPhone 18 Pro Max", short: "18 Pro Max", slug: "iphone-18-pro-max", blurb: "6.9-inch Pro" },
 ];

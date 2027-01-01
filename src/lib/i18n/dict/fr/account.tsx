@@ -110,7 +110,7 @@ export const account: Dict["account"] = {
 
   install: {
     metaTitle: "Installer l’app : les alertes de retour en stock sur l’écran verrouillé",
-    metaDescription: "Placez RestockWire sur votre écran d’accueil : une notification vous parvient à la seconde où un iPhone Duo, 18 Pro ou Pro Max est proposé au retrait dans un magasin près de chez vous.",
+    metaDescription: "Placez RestockWire sur votre écran d’accueil : une notification vous parvient à la seconde où un iPhone Duo est proposé au retrait dans un magasin près de chez vous.",
   },
 
   pricing: {

@@ -1,0 +1,450 @@
+[
+  {
+    "series": "30th Celebration",
+    "name": "Elite Trainer Box",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0H78BB9TY",
+      "target": "https://www.target.com/p/-/A-1010892076",
+      "walmart": "https://www.walmart.com/ip/20640569221"
+    },
+    "note": "The standard 30th anniversary ETB. The Costco multipack has its own alert."
+  },
+  {
+    "series": "30th Celebration",
+    "name": "Booster Bundle",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0H783FY5Z",
+      "target": "https://www.target.com/p/-/A-1011407490",
+      "walmart": "https://www.walmart.com/ip/20638470762"
+    },
+    "note": "Single Booster Bundle listings only. A bundle sold with an ETB is a separate product."
+  },
+  {
+    "series": "Ascended Heroes",
+    "name": "Elite Trainer Box",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0G3CY83L5",
+      "target": "https://www.target.com/p/-/A-95082118",
+      "walmart": "https://www.walmart.com/ip/19629303589"
+    },
+    "note": "Look for Ascended Heroes on the box. The Booster Bundle has a separate watch."
+  },
+  {
+    "series": "Prismatic Evolutions",
+    "name": "Elite Trainer Box",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0DLPL7LC5",
+      "target": "https://www.target.com/p/-/A-1011206804",
+      "walmart": "https://www.walmart.com/ip/13816151308"
+    },
+    "note": "Standard Scarlet & Violet edition. Special store editions and resale bundles are excluded."
+  },
+  {
+    "series": "Ascended Heroes",
+    "name": "Booster Bundle",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0G3CV6Z9D",
+      "target": "https://www.target.com/p/-/A-95120834",
+      "walmart": "https://www.walmart.com/ip/18728422476"
+    },
+    "note": "The compact Ascended Heroes bundle, separate from the Elite Trainer Box."
+  },
+  {
+    "series": "30th Celebration",
+    "name": "Ultra-Premium Collection",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0H784PD4X",
+      "target": "https://www.target.com/p/-/A-1012850570",
+      "walmart": "https://www.walmart.com/ip/20754568004"
+    },
+    "variants": [
+      { "store": "target", "name": "Day" },
+      { "store": "target", "name": "Night", "url": "https://www.target.com/p/-/A-1012850572" }
+    ],
+    "note": "One watch covers Day and Night. Target lists each design separately. Other stores may choose the design."
+  },
+  {
+    "series": "Destined Rivals",
+    "name": "Elite Trainer Box",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0F2BDXW4J",
+      "walmart": "https://www.walmart.com/ip/15718673510"
+    },
+    "note": "The Scarlet & Violet Destined Rivals ETB. Marketplace-only offers do not trigger an alert."
+  },
+  {
+    "series": "30th Celebration",
+    "name": "Poster Collection",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0H77W4411",
+      "target": "https://www.target.com/p/-/A-1010892067",
+      "walmart": "https://www.walmart.com/ip/21000300041"
+    },
+    "note": "The poster set, separate from tins, ex boxes and premium collections."
+  },
+  {
+    "series": "30th Celebration",
+    "name": "Ditto Premium Collection",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0H7815T4Y",
+      "target": "https://www.target.com/p/-/A-1012663804",
+      "walmart": "https://www.walmart.com/ip/20679905827"
+    },
+    "note": "Look for Ditto on the collection. A regular ex Box does not count as a restock."
+  },
+  {
+    "series": "30th Celebration",
+    "name": "Mini Tin",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0H7F8BHC3",
+      "target": "https://www.target.com/p/-/A-1012422107",
+      "walmart": "https://www.walmart.com/ip/20843972501"
+    },
+    "note": "One small tin. Artwork may be selected at random."
+  },
+  {
+    "series": "30th Celebration",
+    "name": "ex Box",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0H7818RCM",
+      "target": "https://www.target.com/p/-/A-1010892068",
+      "walmart": "https://www.walmart.com/ip/20724308586"
+    },
+    "variants": [
+      { "store": "target", "name": "Sylveon" },
+      { "store": "target", "name": "Greninja", "url": "https://www.target.com/p/-/A-1010892065" }
+    ],
+    "note": "One watch covers Sylveon ex and Greninja ex. Target lists each design separately. Other stores may choose the design."
+  },
+  {
+    "series": "30th Celebration",
+    "name": "Tin",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0H784PJ49",
+      "target": "https://www.target.com/p/-/A-1010892069",
+      "walmart": "https://www.walmart.com/ip/21107314648"
+    },
+    "note": "The full-size tin. A Mini Tin has a different watch."
+  },
+  {
+    "series": "Prismatic Evolutions",
+    "name": "Super-Premium Collection",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0DYR8D7YC",
+      "target": "https://www.target.com/p/-/A-1012055696",
+      "walmart": "https://www.walmart.com/ip/16743965892"
+    },
+    "note": "Super-Premium Collection for Prismatic Evolutions. This is distinct from the ETB."
+  },
+  {
+    "series": "30th Celebration",
+    "name": "Elite Trainer Box and Booster Bundle 2-pack",
+    "links": {
+      "costco": "https://www.costco.com/p/-/4201053980"
+    },
+    "note": "Two Elite Trainer Boxes and two Booster Bundles sold together. A Costco membership may be required."
+  },
+  {
+    "series": "30th Celebration",
+    "name": "Ultra-Premium Collection 2-Pack Day and Night",
+    "links": {
+      "costco": "https://www.costco.com/p/-/4201063569"
+    },
+    "note": "The Day and Night collections come together in one Costco two-pack."
+  },
+  {
+    "series": "30th Celebration",
+    "name": "Mew Figure Collection",
+    "links": {
+      "target": "https://www.target.com/p/-/A-1012793603"
+    },
+    "note": "The figure collection featuring Mew. Mewtwo is a separate release."
+  },
+  {
+    "series": "30th Celebration",
+    "name": "Mewtwo Figure Collection",
+    "links": {
+      "target": "https://www.target.com/p/-/A-1012850573"
+    },
+    "note": "The figure collection featuring Mewtwo. Mew is a separate release."
+  },
+  {
+    "series": "Chaos Rising",
+    "name": "Booster Bundle",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0GR6Q72ND",
+      "target": "https://www.target.com/p/-/A-95298172",
+      "walmart": "https://www.walmart.com/ip/19986002628"
+    },
+    "note": "One six-pack Mega Evolution bundle. Separate from the Elite Trainer Box and booster display.",
+    "pick": true
+  },
+  {
+    "series": "Chaos Rising",
+    "name": "Elite Trainer Box",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0GR6N18F6",
+      "target": "https://www.target.com/p/-/A-95267143",
+      "walmart": "https://www.walmart.com/ip/19988614228"
+    },
+    "note": "Standard Mega Evolution box. Check for the Fennekin promo before purchasing.",
+    "pick": true
+  },
+  {
+    "series": "Prismatic Evolutions",
+    "name": "Booster Bundle",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0DN98RVZM",
+      "target": "https://www.target.com/p/-/A-93954446",
+      "walmart": "https://www.walmart.com/ip/14803962651"
+    },
+    "note": "The six-pack Prismatic Evolutions bundle. The ETB and Super-Premium Collection have separate alerts.",
+    "pick": true
+  },
+  {
+    "series": "151",
+    "name": "Booster Bundle",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0C8YBXDYQ",
+      "target": "https://www.target.com/p/-/A-88897904",
+      "walmart": "https://www.walmart.com/ip/1160437186"
+    },
+    "note": "One six-pack 151 bundle. Some retailers use the set code Scarlet & Violet 3.5.",
+    "pick": true
+  },
+  {
+    "series": "Phantasmal Flames",
+    "name": "Elite Trainer Box",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0FPM3LQJ4",
+      "target": "https://www.target.com/p/-/A-94860231",
+      "walmart": "https://www.walmart.com/ip/17780209250"
+    },
+    "note": "The standard Phantasmal Flames ETB. Watch this edition separately from a six-pack Booster Bundle.",
+    "pick": true
+  },
+  {
+    "series": "30th Celebration",
+    "name": "Binder Collection",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0H7818YHY",
+      "target": "https://www.target.com/p/-/A-1010892074",
+      "walmart": "https://www.walmart.com/ip/20693210409"
+    },
+    "note": "Watch the anniversary binder with five 30th Celebration booster packs."
+  },
+  {
+    "series": "Phantasmal Flames",
+    "name": "Booster Bundle",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0FPLLR939",
+      "target": "https://www.target.com/p/-/A-94884496",
+      "walmart": "https://www.walmart.com/ip/17785924366"
+    },
+    "note": "One sealed bundle of six Phantasmal Flames packs. The ETB has its own alert."
+  },
+  {
+    "series": "White Flare",
+    "name": "Elite Trainer Box",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0F6Q92F5H",
+      "target": "https://www.target.com/p/-/A-94636860",
+      "walmart": "https://www.walmart.com/ip/16446322202"
+    },
+    "note": "The standard nine-pack White Flare box with a Tornadus promo."
+  },
+  {
+    "series": "Ascended Heroes",
+    "name": "Premium Poster Collection",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0G4XJPN8Q",
+      "target": "https://www.target.com/p/-/A-95093981",
+      "walmart": "https://www.walmart.com/ip/19009204107"
+    },
+    "variants": [
+      { "store": "target", "name": "Mega Lucario" },
+      { "store": "target", "name": "Mega Gardevoir", "url": "https://www.target.com/p/-/A-95093982" }
+    ],
+    "note": "One watch covers Mega Lucario and Mega Gardevoir. Some stores choose the design."
+  },
+  {
+    "series": "Perfect Order",
+    "name": "Elite Trainer Box and Booster Bundle 2-pack",
+    "links": {
+      "costco": "https://www.costco.com/p/-/4201042378"
+    },
+    "note": "Costco sells two Perfect Order ETBs and two Booster Bundles together. One watch covers the full 30-pack order."
+  },
+  {
+    "series": "Ascended Heroes",
+    "name": "5 Mini Tins and 5 Promo Cards 2-pack",
+    "links": {
+      "costco": "https://www.costco.com/p/-/4201046749"
+    },
+    "note": "The online bundle pairs two sets of five Ascended Heroes Mini Tins. It includes ten promo cards and 20 booster packs."
+  },
+  {
+    "series": "30th Celebration",
+    "name": "Mew and Mewtwo Figure Collection 2-pack",
+    "links": {
+      "costco": "https://www.costco.com/p/-/4201057705"
+    },
+    "note": "One Costco online stock alert covers both the Mew and Mewtwo Figure Collections in this two-pack."
+  },
+  {
+    "series": "Delta Reign",
+    "name": "Elite Trainer Box",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0HG3MQDWP",
+      "target": "https://www.target.com/p/-/A-1012793604",
+      "walmart": "https://www.walmart.com/ip/20964873413"
+    },
+    "note": "The Delta Reign Elite Trainer Box. The smaller Booster Bundle is tracked separately."
+  },
+  {
+    "series": "Delta Reign",
+    "name": "Booster Bundle",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0HG3RVZLW",
+      "target": "https://www.target.com/p/-/A-1013166578",
+      "walmart": "https://www.walmart.com/ip/21005957188"
+    },
+    "note": "The Delta Reign Booster Bundle. Look for the Booster Bundle label on the smaller box."
+  },
+  {
+    "series": "Delta Reign",
+    "name": "Booster Display Box",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0HGTBCCXX",
+      "target": "https://www.target.com/p/-/A-1013166576",
+      "walmart": "https://www.walmart.com/ip/21025306402"
+    },
+    "note": "One sealed display of 36 Delta Reign packs, often called a booster box. A case of several displays is a different offer."
+  },
+  {
+    "series": "Pitch Black",
+    "name": "Elite Trainer Box",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0GYVHLP4L",
+      "target": "https://www.target.com/p/-/A-1011483406",
+      "walmart": "https://www.walmart.com/ip/20161351456"
+    },
+    "note": "Standard nine-pack edition. Pokémon Center exclusives use a different package."
+  },
+  {
+    "series": "Pitch Black",
+    "name": "Booster Bundle",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0GYTRYV7P",
+      "target": "https://www.target.com/p/-/A-1011483414",
+      "walmart": "https://www.walmart.com/ip/20243261734"
+    },
+    "note": "One six-pack Pitch Black box. Check the quantity before ordering a full display."
+  },
+  {
+    "series": "Pitch Black",
+    "name": "Booster Display Box",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0GZ9S9KDR",
+      "target": "https://www.target.com/p/-/A-1011483413",
+      "walmart": "https://www.walmart.com/ip/20140716298"
+    },
+    "note": "One sealed display of 36 Pitch Black packs, often called a booster box. The six-pack Booster Bundle has its own alert."
+  },
+  {
+    "series": "Black Bolt",
+    "name": "Elite Trainer Box",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0F6PTRKTH",
+      "target": "https://www.target.com/p/-/A-94636862",
+      "walmart": "https://www.walmart.com/ip/16498668973"
+    },
+    "note": "The standard nine-pack Black Bolt box with a Thundurus promo. White Flare has its own alert."
+  },
+  {
+    "series": "Perfect Order",
+    "name": "Booster Bundle",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0GG11K25W",
+      "target": "https://www.target.com/p/-/A-95230447",
+      "walmart": "https://www.walmart.com/ip/19380764160"
+    },
+    "note": "One six-pack Perfect Order bundle. The Costco multipack has its own alert."
+  },
+  {
+    "series": "Ascended Heroes",
+    "name": "ex Box",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0G78HDPPR",
+      "target": "https://www.target.com/p/-/A-95163305"
+    },
+    "variants": [
+      { "store": "target", "name": "Mega Meganium" },
+      { "store": "target", "name": "Mega Feraligatr", "url": "https://www.target.com/p/-/A-95163306" },
+      { "store": "target", "name": "Mega Emboar", "url": "https://www.target.com/p/-/A-1008581387" }
+    ],
+    "note": "One watch covers Mega Meganium ex, Mega Feraligatr ex and Mega Emboar ex. Target lists each box separately. Amazon picks one."
+  },
+  {
+    "series": "30th Celebration",
+    "name": "Knock Out Collection",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0H7FDBNSB",
+      "target": "https://www.target.com/p/-/A-1010892070",
+      "walmart": "https://www.walmart.com/ip/20638470037"
+    },
+    "note": "The smallest anniversary box, with two packs, a foil Eevee card and a coin."
+  },
+  {
+    "series": "Mega Charizard X ex",
+    "name": "Ultra-Premium Collection",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0FPDLTVVV",
+      "target": "https://www.target.com/p/-/A-94681790",
+      "walmart": "https://www.walmart.com/ip/17823811037"
+    },
+    "note": "The 18-pack collection with a playmat, deck box and metal coin. Target and Walmart leave “Mega” out of the name."
+  },
+  {
+    "series": "Unova Heavy Hitters",
+    "name": "Premium Collection",
+    "links": {
+      "target": "https://www.target.com/p/-/A-1013645543",
+      "walmart": "https://www.walmart.com/ip/18962764923"
+    },
+    "note": "Six Black Bolt and six White Flare packs with Zekrom ex and Reshiram ex promos."
+  },
+  {
+    "series": "First Partner",
+    "name": "Illustration Collection Series 2",
+    "links": {
+      "target": "https://www.target.com/p/-/A-1011209279"
+    },
+    "note": "Three packs in all. One holds three of the nine Series 2 promo cards. Series 1 is a different product."
+  },
+  {
+    "series": "Black Bolt",
+    "name": "Booster Bundle",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0F6PMVQWQ",
+      "target": "https://www.target.com/p/-/A-94681770",
+      "walmart": "https://www.walmart.com/ip/16484003729"
+    },
+    "note": "The six-pack Black Bolt bundle. The Elite Trainer Box has its own watch."
+  },
+  {
+    "series": "Ascended Heroes",
+    "name": "Tin",
+    "links": {
+      "amazon": "https://www.amazon.com/dp/B0H6DTXPK1",
+      "target": "https://www.target.com/p/-/A-1012644665",
+      "walmart": "https://www.walmart.com/ip/20497167347"
+    },
+    "variants": [
+      { "store": "target", "name": "Mega Meganium" },
+      { "store": "target", "name": "Mega Feraligatr", "url": "https://www.target.com/p/-/A-1012644666" },
+      { "store": "target", "name": "Mega Emboar", "url": "https://www.target.com/p/-/A-1012644667" }
+    ],
+    "note": "One watch covers the Mega Meganium ex, Mega Feraligatr ex and Mega Emboar ex tins. Target lists each tin separately. Walmart and Amazon pick one."
+  }
+]

@@ -1,0 +1,41 @@
+/* Graphics card pages use the PS5 sheet (components/ps5/ps5.css) as it is. The only addition: a card at one retailer
+   can have dozens of listings, so the listing tables carry a heading row per brand, line, card or retailer. */
+.ps5 .ps-data tr.gpu-group th {
+  max-width: none;
+  padding: 20px 0 8px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  border-bottom: 1px solid var(--line);
+}
+.ps5 .ps-data tbody:first-of-type tr.gpu-group th {
+  padding-top: 12px;
+}
+.ps5 .ps-data tr.gpu-group th small {
+  display: inline;
+  margin: 0 0 0 8px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+.ps5 .ps-data td .ps-chip + .ps-chip {
+  margin-left: 6px;
+}
+@media (max-width: 760px) {
+  .ps5 .ps-data tr.gpu-group {
+    display: block;
+    padding: 16px 0 8px;
+  }
+  .ps5 .ps-data tr.gpu-group th {
+    display: block;
+    padding: 0;
+    border: none;
+    font-size: 13px;
+  }
+  .ps5 .ps-data tbody + tbody tr:first-child {
+    padding-top: 16px;
+  }
+  .ps5 .ps-data td .ps-chip + .ps-chip {
+    margin: 4px 0 0;
+  }
+}

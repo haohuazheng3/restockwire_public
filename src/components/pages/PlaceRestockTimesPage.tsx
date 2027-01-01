@@ -6,6 +6,8 @@
  * own confirmed observation over the place's stores (lib/content/restockTimes.ts, duoRestockTimesAt), compared with
  * the national figures where that says something. English only: these pages exist for the US tree.
  */
+import { StockDetails } from "@/components/stock/StockDetails";
+import { StockIcon } from "@/components/stock/StockIcon";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { cache } from "react";
@@ -293,40 +295,44 @@ export async function PlaceRestockTimesPage({ place }: { place: RestockPlace }) 
     : [];
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-8">
+    <div className="mx-auto max-w-3xl px-4 pt-5 sm:pt-7">
       <JsonLd data={ld} />
       <Breadcrumbs items={crumbs} />
-      <h1 className="display mt-3 text-3xl sm:text-5xl">{h1}</h1>
-      <p className="mt-4 text-lg leading-relaxed text-ink-2">
+      <h1 className="display mt-3 text-balance text-2xl sm:text-4xl">{h1}</h1>
+      <p className="mt-3 text-base leading-relaxed text-ink-2">
         {t.unknown || t.n === 0 ? lead : pattern ? (
           <>Mostly <b className="text-ink">between {rangeLabel(w.from, w.to)} {zone.word}</b>: that window holds <b className="text-ink">{pct(w.share)} of the {n(t.n)} iPhone Duo restocks</b> RestockWire confirmed at the {k} Apple Stores in {place.name} since {longDate(t.since)}{sell ? <>, with the median one gone in <b className="text-ink">{about(sell.medianSec)}</b></> : null}.</>
         ) : (
           <>No usual hour yet: the iPhone Duo came back <b className="text-ink">{plural(t.n, "time")} since {longDate(t.since)}</b> across the {k} Apple Stores in {place.name}, on {plural(t.days, "day")}, and we name an hour only after {PATTERN_MIN} restocks over {PATTERN_MIN_DAYS} different days{sell ? <>; the median one was gone in <b className="text-ink">{about(sell.medianSec)}</b></> : null}.</>
         )}
       </p>
-      <p className="mt-2 text-sm text-ink-3">{plural(k, "Apple Store")} on the wire, checked {CHECK_NOTE} · counting since {longDate(t.since)} · last update {updatedStamp(t.at, zone.tz)}</p>
-      {heroTiles.length > 0 && <StatGrid cols={4} className="mt-6">{heroTiles}</StatGrid>}
-      {!t.unknown && t.n > 0 && (
-        <Points className="mt-4" items={[
-          ...(t.latest && latestStore ? [{ text: <>Last one: <b className="text-ink">{cfg(t.latest.partNumber)}</b> at <Link href={storePath(latestStore)} className="underline underline-offset-2">{appleName(latestStore)}</Link>, {localStamp(t.latest.at, latestStore)} local time</> }] : []),
-          ...(pattern && us.peakHour != null ? [{ text: <>{place.name} {Math.abs(w.share - uw.share) < 0.03 ? "tracks the US pattern" : w.share > uw.share ? "packs more into its window than the US does" : "spreads wider through the day than the US does"}: nationally <b className="text-ink">{pct(uw.share)}</b> of {n(us.n)} restocks land {rangeLabel(uw.from, uw.to)} store local time</> }] : []),
-          ...(t.peakWeekday != null ? [{ text: <>Busiest weekday: <b className="text-ink">{WEEKDAYS[t.peakWeekday]}</b></> }] : []),
-          { text: <>No schedule from Apple: <b className="text-ink">our own confirmed checks</b>, refreshed roughly every five minutes</>, no: true },
-        ]} />
-      )}
-      {!t.unknown && t.n === 0 && (
-        <Points className="mt-4" items={[
-          { text: <><b className="text-ink">{duoNow} of {k}</b> stores list one for pickup at this moment</> },
-          { text: <>Every table below starts filling at the first confirmed restock</>, step: true },
-          { text: <>Meanwhile, the pattern across all US stores: <Link href="/when-does-iphone-duo-restock" className="underline underline-offset-2">the national page</Link></>, step: true },
-        ]} />
-      )}
-      <div className="mt-6 flex flex-wrap gap-3">
-        <Link href={alert} className="btn btn-primary">Put {place.name} stores on my wire</Link>
-        <Link href={place.storesHref} className="btn btn-ghost">{place.name} stock, live</Link>
+      <p className="mt-2 text-xs text-ink-3">{plural(k, "Apple Store")} · checked {CHECK_NOTE} · since {longDate(t.since)} · last update {updatedStamp(t.at, zone.tz)}</p>
+      {heroTiles.length > 0 && <StatGrid cols={4} className="mt-4">{heroTiles}</StatGrid>}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link href={alert} className="btn btn-primary btn-sm min-h-10"><StockIcon name="bell" />Set up alerts</Link>
+        <Link href={place.storesHref} className="btn btn-ghost btn-sm min-h-10"><StockIcon name="log" />Check live stock</Link>
       </div>
-      <nav aria-label="On this page" className="mt-6 flex flex-wrap gap-2 text-sm">
-        {sections.map((s) => <a key={s.id} href={`#${s.id}`} className="chip px-3 py-1.5 text-xs">{s.nav}</a>)}
+      {!t.unknown && (
+        <StockDetails title={"Restock details"} className="mt-3 border-y border-line">
+          {t.n > 0 && (
+            <Points className="mt-1" items={[
+              ...(t.latest && latestStore ? [{ text: <>Last one: <b className="text-ink">{cfg(t.latest.partNumber)}</b> at <Link href={storePath(latestStore)} className="underline underline-offset-2">{appleName(latestStore)}</Link>, {localStamp(t.latest.at, latestStore)} local time</> }] : []),
+              ...(pattern && us.peakHour != null ? [{ text: <>{place.name} {Math.abs(w.share - uw.share) < 0.03 ? "tracks the US pattern" : w.share > uw.share ? "packs more into its window than the US does" : "spreads wider through the day than the US does"}: nationally <b className="text-ink">{pct(uw.share)}</b> of {n(us.n)} restocks land {rangeLabel(uw.from, uw.to)} store local time</> }] : []),
+              ...(t.peakWeekday != null ? [{ text: <>Busiest weekday: <b className="text-ink">{WEEKDAYS[t.peakWeekday]}</b></> }] : []),
+              { text: <>No schedule from Apple: <b className="text-ink">our own confirmed checks</b>, refreshed roughly every five minutes</>, no: true },
+            ]} />
+          )}
+          {t.n === 0 && (
+            <Points className="mt-1" items={[
+              { text: <><b className="text-ink">{duoNow} of {k}</b> stores list one for pickup at this moment</> },
+              { text: <>Every table below starts filling at the first confirmed restock</>, step: true },
+              { text: <>Meanwhile, the pattern across all US stores: <Link href="/when-does-iphone-duo-restock" className="underline underline-offset-2">the national page</Link></>, step: true },
+            ]} />
+          )}
+        </StockDetails>
+      )}
+      <nav aria-label="On this page" className="mt-4 flex flex-wrap gap-2 text-sm">
+        {sections.map((s) => <a key={s.id} href={`#${s.id}`} className="chip chip-sm">{s.nav}</a>)}
       </nav>
       <Figure id={photo1} eager />
 
@@ -528,7 +534,7 @@ export async function PlaceRestockTimesPage({ place }: { place: RestockPlace }) 
             { title: "Stage apple.com checkout", hint: "stop one step short" },
             { title: "Act on the push", hint: "four taps, about 20 seconds" },
           ]} />
-          <p><Link href={alert} className="btn btn-primary">Put {place.name} stores on my wire</Link></p>
+          <p><Link href={alert} className="btn btn-primary">Set up alerts</Link></p>
           <ChipLinks items={[{ href: "/iphone-duo-restock-alerts", label: "What an alert does" }, { href: "/iphone-duo-restock-checkout-guide", label: "The 20-second checkout" }, { href: "/phone-alerts", label: "Home Screen app" }]} />
         </section>
 

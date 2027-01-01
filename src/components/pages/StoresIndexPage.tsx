@@ -4,6 +4,7 @@
  * every region, restock charts, FAQ, sources — with the US keeping its sales-tax angle and other countries
  * their own tax rule. Austria and Belgium have one store each: their /apple-stores is that store's page (308).
  */
+import { StockIcon } from "@/components/stock/StockIcon";
 import type { Metadata } from "next";
 import { STATS_DAYS } from "@/lib/stock/window";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
@@ -99,15 +100,15 @@ export async function StoresIndexPage({ country: c }: { country: Country }) {
   const top = [...states].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 10);
   const thin = states.filter((s) => s.count <= 2).map((s) => s.name);
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8">
+    <div className="mx-auto max-w-6xl px-4 pt-5 sm:pt-7">
       <JsonLd data={itemListJsonLd("US Apple Store list", STORES)} />
-      <h1 className="display text-3xl sm:text-5xl">{hubTitle(c)}</h1>
-      <p className="mt-3 max-w-3xl text-lg leading-relaxed text-ink-2">Live now: <b className="text-ink">{d.stockNow.duo}</b> US stores offer an iPhone Duo for pickup, <b className="text-ink">{d.stockNow["18-pro-max"]}</b> an iPhone 18 Pro Max, <b className="text-ink">{d.stockNow["18-pro"]}</b> an 18 Pro. The full count is <b className="text-ink">{STORES.length} Apple Stores</b> in {cities.length} cities, spread over {states.length - 1} states plus Washington, D.C. Open your state below; a tag flags the three without sales tax.</p>
-      <div className="mt-6 flex flex-wrap gap-2"><Link href={`/live-map?model=${DEFAULT_MODEL}`} className="btn btn-ghost btn-sm">Live map</Link><Link href="/restock-log" className="btn btn-ghost btn-sm">Restock log</Link><Link href={alert} className="btn btn-primary btn-sm">Alert me</Link></div>
-      {/* The bulletin first (lib/content/wireNow.ts). */}
-      <div className="mt-5"><WireNow d={d.now} label="in the US" name="the US" stores={STORES} country="us" restockTimesHref="/when-does-iphone-duo-restock" alertHref={alert} /></div>
+      <h1 className="display text-balance text-2xl sm:text-4xl">{hubTitle(c)}</h1>
+      <p className="mt-2 text-sm text-ink-2">{STORES.length} Apple Stores · {cities.length} cities · {states.length - 1} states and Washington, D.C.</p>
+      <div className="mt-4 flex flex-wrap gap-2"><Link href={`/live-map?model=${DEFAULT_MODEL}`} className="btn btn-ghost btn-sm min-h-10"><StockIcon name="pin" />Live map</Link><Link href="/restock-log" className="btn btn-ghost btn-sm min-h-10"><StockIcon name="log" />Restock log</Link><Link href={alert} className="btn btn-primary btn-sm min-h-10"><StockIcon name="bell" />Alert me</Link></div>
+      <div className="mt-4"><ModelPlaceCards place={US_PLACE} stockNow={d.stockNow} of={STORES.length} unit="stores listing it" /></div>
+      <div className="mt-5"><WireNow d={d.now} label="in the US" name="the US" stores={STORES} country="us" restockTimesHref="/when-does-iphone-duo-restock" alertHref={alert}
+        context={<>US stores offering pickup · iPhone Duo <b>{d.stockNow.duo}</b> · iPhone 18 Pro <b>{d.stockNow["18-pro"]}</b> · iPhone 18 Pro Max <b>{d.stockNow["18-pro-max"]}</b></>} /></div>
 
-      <div className="mt-6"><ModelPlaceCards place={US_PLACE} stockNow={d.stockNow} of={STORES.length} unit="stores listing it" /></div>
       <div className="mt-3"><PlaceStatStrip stores={STORES.length} cities={cities.length} stockNow={d.stockNow} stats={d.duo} model="duo" scoped="Duo" /></div>
 
       <section className="mt-10 max-w-3xl" aria-labelledby="how-many">
@@ -125,6 +126,7 @@ export async function StoresIndexPage({ country: c }: { country: Country }) {
       </section>
 
       <h2 className="mt-10 text-2xl font-semibold">Every US state with an Apple Store, busiest first</h2>
+      <p className="mt-1 text-sm text-ink-2">The three states without sales tax are marked below.</p>
       <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {[...states].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).map((s) => {
           const mine = cities.filter((x) => x.state === s.name).sort((a, b) => b.stores.length - a.stores.length || a.name.localeCompare(b.name));

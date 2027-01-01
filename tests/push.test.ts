@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { platformFromUA, browserFromUA, isInAppBrowser } from "@/lib/push/platform";
-import { deviceLabel, restockPayload, restockTag, sanitizePartNumber, testPayload, urlBase64ToBytes } from "@/lib/push/payload";
+import { deviceLabel, restockPayload, restockTag, sanitizePartNumber, testPayload } from "@/lib/push/payload";
+import { urlBase64ToBytes } from "@/lib/push/policy";
 import {
   bytesToUrlBase64, classifyPushFailure, decideSubscribeWrite, endpointHash, pushTopic, resyncDecision, retryDelayMs, sendWithRetry,
   shouldDisableAfterFailures, subscriptionNeedsRenewal, vapidKeyMatches, RESYNC_AFTER_MS, RENEW_BEFORE_EXPIRY_MS,
@@ -45,14 +46,14 @@ describe("platform detection", () => {
 describe("push payload", () => {
   const item = PART_INDEX.get("MJQ34LL/A")!;
   const store = STORE_INDEX.get("R032")!;
-  it("fits a lock screen and opens the store page", () => {
+  it("opens the selected store and item in the private dashboard", () => {
     const p = restockPayload([{ item, store, quote: "Available Today" }], "w1", new Date("2026-10-29T12:00:00Z"));
     expect(p.v).toBe(1);
     expect(p.kind).toBe("restock");
     expect(p.title).toBe(`${item.model} ${item.storage} ${item.color}`);
     expect(p.body).toContain(`Apple ${store.name}`);
     expect(p.body).toContain("Available Today");
-    expect(p.url).toMatch(/^\/apple-stores\/[a-z-]+\/[a-z0-9-]+\/[a-z0-9-]+\?from=push$/); // /apple-stores/{state}/{city}/{store}
+    expect(p.url).toBe(`/account?from=push&store=${store.storeNumber}&part=${encodeURIComponent(item.partNumber)}`);
     expect(p.data?.buyUrl).toBe(appleBuyUrl(item));
     expect(p.data?.buyUrl).toMatch(/^https:\/\/www\.apple\.com\/shop\/buy-iphone\//);
     expect(p.data?.storeNumber).toBe("R032");

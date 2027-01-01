@@ -79,9 +79,22 @@ export function isBrowserNoise(name: string, message: string, stack: string): bo
   // walking three store pages opened three groups and /api/health read "not ok" for a day.
   if (/^ResizeObserver loop (completed with undelivered notifications|limit exceeded)\.?$/i.test(m)) return true;
   if (/NotFoundError/i.test(name + " " + m) && /(insertBefore|removeChild)' on 'Node'.*not a child of this node/i.test(m)) return true;
+  // Microsoft's link scanner (Outlook Safe Links / Bing preview, a CefSharp headless browser) calls back into its own
+  // host object and rejects with this exact text when the page has none; no code here has such a method. 2026-12-23:
+  // one scan of a Pokémon page opened a group with 10 hits within a second and /api/health read "not ok".
+  if (/^Object Not Found Matching Id:\d+, MethodName:\w+, ParamCount:\d+$/.test(m)) return true;
   const ownFrame = stack.split("\n").some((l) => /restockwire\.com|\/_next\//.test(l) && !/global code@/.test(l));
   if (!ownFrame && /^TypeError$/i.test(name) && /^(Load failed|Failed to fetch|NetworkError when attempting to fetch resource\.?|The network connection was lost\.?|cancelled|The request timed out\.?)$/i.test(m)) return true;
   return false;
+}
+
+/**
+ * Reports sent by crawlers' headless browsers (facebookexternalhit / meta-webindexer, Googlebot, Bingbot …) are dropped
+ * by the client error route: a crawler that fetched an old page after a deploy asks for a chunk that is gone, and no
+ * visitor was on that page (2026-12-23: meta-webindexer ChunkLoadError opened a group, /api/health "not ok").
+ */
+export function isCrawlerUa(ua: string | null | undefined): boolean {
+  return !!ua && /\b(bot|crawler|spider|webindexer|facebookexternalhit|headlesschrome|lighthouse)\b|bot\//i.test(ua);
 }
 
 export function errorMessage(e: unknown): string {

@@ -105,7 +105,7 @@ export const account: Dict["account"] = {
 
   install: {
     metaTitle: "安裝 App：補貨通知直達鎖定畫面",
-    metaDescription: "把 RestockWire 加入主畫面，你附近的門市一開放 iPhone Duo、18 Pro 或 Pro Max 門市取貨，通知馬上就到。",
+    metaDescription: "把 RestockWire 加入主畫面，你附近的門市一開放 iPhone Duo 門市取貨，通知馬上就到。",
   },
 
   pricing: {

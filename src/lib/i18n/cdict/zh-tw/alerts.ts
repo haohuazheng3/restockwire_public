@@ -138,6 +138,7 @@ export const alerts: CDict["alerts"] = {
   },
 
   signIn: {
+    loadFailed: "無法載入登入功能。請檢查網路連線後再試一次。",
     sendCode: "寄驗證碼給我",
     sending: "寄送中",
     verify: "確認",

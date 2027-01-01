@@ -79,6 +79,6 @@ export const install: CDict["install"] = {
     androidAlert: { title: "要允許「RestockWire」傳送通知給你嗎？", dontAllow: "不允許", allow: "允許" },
     desktopAlert: { wantsTo: "restockwire.com 要求取得以下權限：", show: "顯示通知", block: "封鎖", allow: "允許" },
     desktopInstall: { callout: "安裝", title: "要安裝 RestockWire 嗎？", text: "以獨立視窗執行", cancel: "取消", install: "安裝" },
-    lockScreen: { date: "10月29日 星期四", now: "現在", title: "iPhone 18 Pro 256GB 黑色", body: "Apple 信義 A13（台北）今天有貨可取 · 點按即到 apple.com 預訂" },
+    lockScreen: { date: "10月29日 星期四", now: "現在", title: "iPhone Duo 512GB 夜空色", body: "Apple 信義 A13（台北）今天有貨可取 · 點按即到 apple.com 預訂" },
   },
 };

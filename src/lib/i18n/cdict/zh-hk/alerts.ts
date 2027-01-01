@@ -136,6 +136,7 @@ export const alerts: CDict["alerts"] = {
   },
 
   signIn: {
+    loadFailed: "未能載入登入功能。請檢查網絡連線後再試。",
     sendCode: "以電郵傳送驗證碼",
     sending: "正在傳送",
     verify: "確認",

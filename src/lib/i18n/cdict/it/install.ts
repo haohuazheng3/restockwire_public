@@ -79,6 +79,6 @@ export const install: CDict["install"] = {
     androidAlert: { title: "Consentire a RestockWire di inviarti notifiche?", dontAllow: "Non consentire", allow: "Consenti" },
     desktopAlert: { wantsTo: "restockwire.com vuole", show: "Mostrare notifiche", block: "Blocca", allow: "Consenti" },
     desktopInstall: { callout: "Installa", title: "Installa RestockWire", text: "Gira in una finestra tutta sua", cancel: "Annulla", install: "Installa" },
-    lockScreen: { date: "giovedì 29 ottobre", now: "ora", title: "iPhone 18 Pro 512GB Nero", body: "Apple Via del Corso · Roma — Disponibile oggi. Apri apple.com per prenotarlo." },
+    lockScreen: { date: "giovedì 29 ottobre", now: "ora", title: "iPhone Duo 512GB Cielo notturno", body: "Apple Via del Corso · Roma — Disponibile oggi. Apri apple.com per prenotarlo." },
   },
 };

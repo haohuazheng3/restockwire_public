@@ -110,12 +110,8 @@ export const account: CDict["account"] = {
   channels: {
     title: "提醒怎樣送到你手上",
     email: "電郵提醒",
+    always: "每次補貨提醒都會寄一份到 {email}。",
     device: "裝置推送通知",
-    offer: "額外功能：開啟後，每次補貨提醒除了推送，亦會同時寄一份到 {email}。",
-    on: "每次補貨提醒除了推送，亦會同時寄一份到 {email}。",
-    only: "暫時未有裝置接收通知，補貨提醒會寄到 {email}。",
-    computer: "電腦只會在未睡眠時顯示推送，所以每次補貨提醒亦會寄到 {email}。",
-    failed: "更改未能儲存，請再按一次。",
   },
   language: {
     title: "語言",

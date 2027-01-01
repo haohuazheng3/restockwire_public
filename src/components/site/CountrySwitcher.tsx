@@ -18,7 +18,7 @@ import { fill } from "@/lib/i18n/format";
 
 export interface SwitchCountry { cc: CountryCode; name: string; short: string; /** Has a store index of its own (one-store countries do not). */ index: boolean; /** The country's name in each language the site speaks. */ names?: Record<string, string> }
 
-const MODEL_SLUGS = new Set(["iphone-duo", "iphone-18-pro", "iphone-18-pro-max"]);
+const MODEL_SLUGS = new Set(["iphone-duo"]);
 
 /** Where the switch goes for a page (English form; the link localizes it): pure, so it is tested. */
 export function switchHref(pathname: string, to: SwitchCountry): string {
@@ -62,6 +62,8 @@ export function CountrySwitcher({ countries }: { countries: SwitchCountry[] }) {
     return () => { document.removeEventListener("mousedown", off); document.removeEventListener("keydown", esc); };
   }, [open]);
   useEffect(() => { const t = window.setTimeout(() => setOpen(false), 0); return () => window.clearTimeout(t); }, [pathname]);
+  // Online card listings are US-only. The country switch leads to Apple pickup pages.
+  if (pathname.startsWith("/pokemon") || pathname === "/account/pokemon") return null;
   const nameOf = (c: SwitchCountry) => (loc.lang === "en" ? c.name : c.names?.[loc.lang] ?? c.name);
   const badge = here.native ? here.id.split("-")[0].toUpperCase() : current.cc === "us" ? "US" : current.cc.toUpperCase();
   const currentLang = appPage ? (app?.lang ?? "en") : here.lang;

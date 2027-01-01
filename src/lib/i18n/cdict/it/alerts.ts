@@ -136,6 +136,7 @@ export const alerts: CDict["alerts"] = {
   },
 
   signIn: {
+    loadFailed: "Impossibile caricare l’accesso. Controlla la connessione e riprova.",
     sendCode: "Mandami un codice per email",
     sending: "Invio",
     verify: "Conferma",

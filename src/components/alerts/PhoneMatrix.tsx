@@ -1,10 +1,7 @@
 "use client";
-/**
- * Phones: a tab per model and, under it, every exact configuration as a grid — storage down the side,
- * colour across the top. Ticking a cell adds that phone (to every chosen store), unticking removes it.
- */
-import { useState } from "react";
-import { ALL_MODELS, COLOR_META, STORAGE_ORDER, type GearKey, type ModelKey, type ProductKey } from "@/lib/apple/catalog-us";
+/** Members pick one or more Duo storage and colour combinations. */
+import { COLOR_META, STORAGE_ORDER } from "@/lib/apple/catalog-core";
+import { PICKUP_MODEL, PICKUP_PHONE } from "@/lib/apple/offered";
 import { COUNTRIES, formatPrice, type CountryCode } from "@/lib/apple/countries";
 import type { GeoStore } from "@/lib/geo";
 import { phoneKey, type Phone } from "@/lib/alertSet";
@@ -19,54 +16,31 @@ import type { Lang } from "@/lib/i18n/locales";
  */
 export type PickerStore = GeoStore & Required<Pick<GeoStore, "slug" | "country" | "region">> & { label?: string; cityLabel?: string; regionLabel?: string };
 
-/**
- * What the alert setup offers: every configuration per model with its price, and — on another country's
- * pages — that country (prices in its currency) and its stores for the store list. Absent = the US.
- * In another language a configuration also carries its colour's name and price as written there.
- * A catalogue may hold two products besides the phones: the Apple HomeView (style × finish) and the Apple TV 4K.
- * Either adds a tab of its own; a rule set there takes one slot of the plan, as a phone rule would.
- */
 export interface PhoneConfig { storage: string; color: string; price: number; partNumber: string; colorLabel?: string; priceLabel?: string }
 export interface PhoneCatalog {
-  configs: Record<ModelKey, PhoneConfig[]> & Partial<Record<GearKey, PhoneConfig[]>>;
+  configs: Record<typeof PICKUP_MODEL, PhoneConfig[]>;
   country?: CountryCode;
   stores?: PickerStore[];
 }
 
-export function PhoneMatrix({ catalog, selected, onToggle, initialModel, disabled = false }: {
-  catalog: PhoneCatalog; selected: Phone[]; onToggle: (p: Phone) => void; initialModel?: ProductKey; disabled?: boolean;
+export function PhoneMatrix({ catalog, selected, onToggle, disabled = false }: {
+  catalog: PhoneCatalog; selected: Phone[]; onToggle: (p: Phone) => void; disabled?: boolean;
 }) {
   const d = useT().alerts.matrix;
   const lang = useLang();
-  // Tabs for this country: its phones, then whichever of HomeView and Apple TV 4K its stores list.
-  const tabs = ALL_MODELS.filter((m) => (catalog.configs[m.key]?.length ?? 0) > 0);
-  const offered = (k: string | undefined): k is ProductKey => Boolean(k && tabs.some((m) => m.key === k));
-  const firstPicked = selected[0]?.model;
-  const [model, setModel] = useState<ProductKey>(offered(initialModel) ? initialModel : offered(firstPicked) ? firstPicked : (tabs[0]?.key ?? ALL_MODELS[0].key));
-  const configs = catalog.configs[model] ?? [];
+  const model = PICKUP_MODEL;
+  const configs = catalog.configs[model];
   const storages = STORAGE_ORDER.filter((s) => configs.some((c) => c.storage === s));
   const colors = [...new Set(configs.map((c) => c.color))];
   const picked = new Set(selected.map(phoneKey));
-  const countFor = (m: ProductKey) => selected.filter((p) => p.model === m).length;
   const colorName = (c: string) => configs.find((x) => x.color === c)?.colorLabel ?? colorLabel(c, lang);
   const priceOf = (cfg: (typeof configs)[number]) => (lang !== "en" ? cfg.priceLabel ?? price(lang, COUNTRIES[catalog.country ?? "us"], cfg.price)
     : catalog.country && catalog.country !== "us" ? formatPrice(COUNTRIES[catalog.country], cfg.price) : `$${cfg.price.toLocaleString("en-US")}`);
   return (
     <div>
-      <div className="flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]" role="tablist" aria-label={d.model}>
-        {tabs.map((m) => {
-          const n = countFor(m.key);
-          return (
-            // Colour inline: the global `button { color: inherit }` outranks a text-* utility.
-            <button key={m.key} type="button" role="tab" aria-selected={model === m.key} onClick={() => setModel(m.key)} style={{ color: model === m.key ? "var(--on-ink)" : "var(--ink-2)" }}
-              className={`flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition ${model === m.key ? "border-ink bg-ink" : "border-line-2 hover:border-ink/30"}`}>
-              {m.name}{n > 0 && <span className={`rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${model === m.key ? "bg-on-ink/20" : "bg-accent/15 text-accent"}`}>{n}</span>}
-            </button>
-          );
-        })}
-      </div>
+      <h3 className="text-sm font-semibold text-ink">{PICKUP_PHONE.name}</h3>
       <div className="mt-4 max-w-2xl overflow-x-auto">
-        <table className="w-full min-w-[18rem] border-separate border-spacing-1.5 text-sm" aria-label={fill(d.configs, { model: `${ALL_MODELS.find((m) => m.key === model)?.name}` })}>
+        <table className="w-full min-w-[18rem] border-separate border-spacing-1.5 text-sm" aria-label={fill(d.configs, { model: PICKUP_PHONE.name })}>
           <thead>
             <tr>
               <th className="w-16" />
@@ -108,6 +82,6 @@ export function PhoneMatrix({ catalog, selected, onToggle, initialModel, disable
 
 /** "iPhone Duo 256GB Night Sky", or "Duo 256GB Night Sky" short; the colour in Apple's name for it in `lang`. */
 export function phoneName(p: Phone, short = false, lang: Lang = "en"): string {
-  const m = ALL_MODELS.find((x) => x.key === p.model);
-  return `${short ? bidi(m?.short ?? p.model, lang) : m?.name ?? p.model} ${configLabel(p, lang)}`;
+  if (p.model !== PICKUP_MODEL) return "";
+  return `${short ? bidi(PICKUP_PHONE.short, lang) : PICKUP_PHONE.name} ${configLabel(p, lang)}`;
 }

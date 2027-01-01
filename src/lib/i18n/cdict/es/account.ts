@@ -110,12 +110,8 @@ export const account: CDict["account"] = {
   channels: {
     title: "Cómo te llegan las alertas",
     email: "Alertas por correo",
+    always: "{email} recibe cada alerta de reposición por correo.",
     device: "Avisos en tus dispositivos",
-    offer: "Un extra opcional: actívalo y {email} recibe una copia de cada alerta de reposición, además de la notificación.",
-    on: "{email} recibe una copia de cada alerta de reposición, además de la notificación.",
-    only: "Sin ningún dispositivo con notificaciones activadas, tus alertas de reposición llegan a {email}.",
-    computer: "Un ordenador solo muestra la notificación si está activo, así que cada alerta de reposición llega también a {email}.",
-    failed: "El cambio no se ha guardado. Toca otra vez.",
   },
   language: {
     title: "Idioma",

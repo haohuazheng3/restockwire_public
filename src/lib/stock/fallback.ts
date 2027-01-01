@@ -17,7 +17,8 @@
  * of pairs checked within INTL_FRESH_FACTOR × its cadence. Their state is reported (health, watchdog mail) but
  * never turns the US silent or blind and never starts the fill-in, which only serves the US.
  */
-import { eq, inArray, sql } from "drizzle-orm";
+import { PICKUP_MODEL } from "../apple/offered";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "../db";
 import { countryOfStore, partNumbersForStore, type ModelKey } from "../apple/catalog";
 import { COUNTRIES, INTL_CODES, type CountryCode } from "../apple/countries";
@@ -212,7 +213,7 @@ export async function watchedPairs(): Promise<Set<string>> {
   const rules = await d
     .select({ id: schema.watches.id, userId: schema.watches.userId, model: schema.watches.model, storages: schema.watches.storages, colors: schema.watches.colors, storeNumbers: schema.watches.storeNumbers, active: schema.watches.active, paused: schema.watches.paused, createdAt: schema.watches.createdAt })
     .from(schema.watches)
-    .where(eq(schema.watches.active, true));
+    .where(and(eq(schema.watches.active, true), eq(schema.watches.model, PICKUP_MODEL)));
   if (rules.length === 0) return new Set();
   const userIds = [...new Set(rules.map((r) => r.userId))];
   const subs = await d.select().from(schema.subscriptions).where(inArray(schema.subscriptions.userId, userIds));

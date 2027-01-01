@@ -1,7 +1,6 @@
 "use client";
 /**
- * The plan, and changing it. No plan yet: pick one → Stripe Checkout (Stripe's page is the review). On a
- * plan: "Upgrade" or "Switch" opens a confirmation in place — what an upgrade charges today (a downgrade charges
+ * Existing pickup subscribers only. "Upgrade" or "Switch" opens a confirmation in place — what an upgrade charges today (a downgrade charges
  * nothing and starts at the next renewal, with nothing refunded or credited), the monthly price from then on, how
  * many alerts it holds, the card — and only "Confirm" changes it. A waiting downgrade shows under the plan with
  * "Keep {plan}", which undoes it.
@@ -13,12 +12,12 @@
 import { useApiError } from "@/components/i18n/useApiError";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { PAID_PLANS, PLANS, SPEED, comparePlans, type PaidPlanKey, type PlanKey } from "@/lib/plans";
+import { PAID_PLANS, PLANS, comparePlans, type PaidPlanKey, type PlanKey } from "@/lib/plans";
 import { track } from "@/lib/track";
 import { forgetMe } from "@/lib/me";
 import { useLang, useT } from "@/components/i18n/LangProvider";
 import { Rich } from "@/components/i18n/Rich";
-import { day as dayIn, fill, num, plural, unit } from "@/lib/i18n/format";
+import { day as dayIn, fill, num, plural } from "@/lib/i18n/format";
 import type { Lang } from "@/lib/i18n/locales";
 import { openSection } from "./Section";
 
@@ -245,9 +244,14 @@ export function PlanPanel({ plan, recommend }: { plan: PlanView; recommend?: Pai
     try { window.location.assign(await openUrl("/api/stripe/portal", d.unavailable, undefined, tErr)); }
     catch (e) { setError(e instanceof Error ? e.message : String(e)); setBusy(null); }
   };
+  if (!paid) return (
+    <div>
+      {plan.hasCustomer && <button type="button" className="btn btn-ghost btn-sm" disabled={busy != null} onClick={() => void portal()}>{d.billing}</button>}
+      {error && <p role="alert" className="text-sm text-bad">{error}</p>}
+    </div>
+  );
   return (
     <div>
-      {paid ? (
         <div>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="text-2xl font-semibold">{def.name}</span>
@@ -273,12 +277,6 @@ export function PlanPanel({ plan, recommend }: { plan: PlanView; recommend?: Pai
             </div>
           )}
         </div>
-      ) : (
-        <>
-          <p className="text-sm text-ink-2">{plan.used > 0 ? plural(lang, plan.used, d.savedOff) : d.startNow}{d.monthly}</p>
-          <p className="mt-2 text-xs text-ink-3"><span aria-hidden>⚡ </span>{fill(t.editor.speedLine, { fast: unit(lang, SPEED.fastSec, "s"), all: unit(lang, SPEED.checkSec, "s"), push: unit(lang, SPEED.alertSec, "s") })}</p>
-        </>
-      )}
       {paid && cancelling && (
         <CancelConfirm plan={plan} onKeep={() => setCancelling(false)}
           onDone={(endsAt) => { setCancelling(false); setDone(fill(d.cancelledUntil, { plan: def.name, date: when(endsAt) })); router.refresh(); }} />

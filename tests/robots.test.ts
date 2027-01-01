@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import robots, { NAMED_AGENTS } from "@/app/robots";
 import sitemap from "@/app/sitemap";
-import { INTL_CODES } from "@/lib/apple/countries";
-import { STORES, statesWithStores, citiesWithStores, hasStatePage, storePath, cityPath, MODELS } from "@/lib/apple/catalog";
-import { PRODUCTS, US, productPath } from "@/lib/seo/products";
+import { paths as pokemonPaths } from "@/lib/pokemon/pages";
+import { costcoPaths } from "@/lib/pokemon/costcoDirectory";
+import { retiredPath } from "@/lib/publicSurface";
 
 /** Google's robots.txt matching: `*` is any run of characters, `$` anchors the end; the longest matching rule wins, allow wins a tie. */
 function allowed(rules: { allow: string[]; disallow: string[] }, url: string): boolean {
@@ -24,48 +24,28 @@ describe("robots.txt once the site is indexable", () => {
     return { allow: list(g.allow), disallow: list(g.disallow) };
   };
 
-  it("lets every sitemap page be crawled, for Google and for the AI crawlers", () => {
-    const urls = [
-      "/", "/apple-stores", "/live-map", "/restock-log", "/pricing", "/phone-alerts", "/how-restock-alerts-work", "/blog", "/blog/restock-guides", "/blog/store-reports/some-post",
-      ...MODELS.map((m) => `/in-stock/${m.slug}`),
-      ...statesWithStores().filter((s) => hasStatePage(s.name)).map((s) => `/apple-stores/${s.slug}`),
-      ...citiesWithStores().filter((c) => c.stores.length > 1).map((c) => cityPath(c.state, c.name)),
-      ...STORES.map(storePath),
-      ...PRODUCTS.filter((p) => p.kind === "storage" || p.kind === "color").map((p) => productPath(p, US)),
-    ];
-    for (const ua of ["*", "GPTBot", "ClaudeBot", "PerplexityBot", "Bingbot"]) {
-      const g = group(ua);
-      expect(urls.filter((u) => !allowed(g, u)), ua).toEqual([]);
+  it("keeps all published URLs open and lets crawlers see retired pages return 410", () => {
+    const urls = [...sitemap().map((e) => new URL(e.url).pathname), ...costcoPaths()];
+    expect(urls.length).toBeGreaterThan(16000);
+    expect(urls.filter((url) => retiredPath(url) || !allowed(group("*"), url))).toEqual([]);
+    for (const path of ["/ca/apple-stores", "/in-stock/iphone-duo", "/live-map?model=duo", "/blog"]) {
+      expect(allowed(group("*"), path)).toBe(true);
     }
   });
 
-  it("lets every country's sitemap pages be crawled too", async () => {
-    const urls = (await sitemap()).map((e) => new URL(e.url).pathname).filter((u) => INTL_CODES.some((cc) => u === `/${cc}` || u.startsWith(`/${cc}/`)));
-    expect(urls.length).toBeGreaterThan(60);
-    for (const ua of ["*", "GPTBot", "ClaudeBot"]) {
-      const g = group(ua);
-      expect(urls.filter((u) => !allowed(g, u)), ua).toEqual([]);
-    }
+  it("exposes all public Pokémon pages and feeds under the same policy for every crawler", () => {
+    const rules = group("*");
+    const urls = ["/sitemap-pokemon.xml", "/llms.txt", "/llms-full.txt", ...pokemonPaths];
+    expect(urls.filter((u) => !allowed(rules, u))).toEqual([]);
+    for (const ua of NAMED_AGENTS) expect(group(ua), ua).toEqual(rules);
+    for (const u of ["/account/pokemon", "/api/pokemon"]) expect(allowed(rules, u), u).toBe(false);
   });
 
-  it("keeps every crawler out of filtered views and private areas only (2026-11-18)", () => {
-    expect(robots().rules).toHaveLength(2); // "*" (Googlebot) and the named group, with the same rules
-    const g = group("*");
-    for (const u of ["/live-map?state=CA&model=duo", "/restock-log?model=all&state=california", "/admin", "/account", "/api/search-index", "/checkout/success", "/jp/live-map?model=duo", "/de/restock-log?model=all"]) {
-      expect(allowed(g, u), u).toBe(false);
-    }
-    expect(robots().sitemap).toEqual(["https://restockwire.com/sitemap.xml", "https://restockwire.com/sitemap-wide.xml"]);
-  });
-
-  it("lets Google, Bing and every named AI crawler fetch every product page, at every level (owner 2026-11-18)", () => {
-    const stock = ["/in-stock/iphone-duo/california", "/in-stock/iphone-duo/new-york/new-york/fifthavenue", "/in-stock/iphone-18-pro-256gb-black/new-york/new-york/fifthavenue",
-      "/uk/in-stock/iphone-duo/greater-london", "/ca/in-stock/iphone-duo-256gb/ontario/toronto/eatoncentre", "/at/in-stock/iphone-duo/vienna/vienna/kaerntnerstrasse", "/ja-jp/in-stock/iphone-duo-1tb/tokyo/tokyo"];
-    const closed = ["/live-map?state=CA&model=duo", "/restock-log?model=all&state=california", "/jp/live-map?model=duo", "/de/restock-log?model=all", "/admin", "/account", "/api/search-index", "/checkout/success"];
+  it("does not invite crawlers into account and notification controls", () => {
+    const closed = ["/phone-alerts", "/admin", "/account", "/api/search-index", "/checkout/success", "/pokemon/sso-callback"];
     for (const ua of ["*", ...NAMED_AGENTS]) {
-      const g = group(ua);
-      expect(stock.filter((u) => !allowed(g, u)), ua).toEqual([]);
-      expect(closed.filter((u) => allowed(g, u)), ua).toEqual([]);
+      expect(closed.filter((u) => allowed(group(ua), u)), ua).toEqual([]);
     }
-    expect(NAMED_AGENTS).toEqual(expect.arrayContaining(["Bingbot", "GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "PerplexityBot"]));
+    expect(NAMED_AGENTS).toEqual(expect.arrayContaining(["Googlebot", "Google-InspectionTool", "Bingbot", "GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "PerplexityBot"]));
   });
 });

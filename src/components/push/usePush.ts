@@ -16,11 +16,12 @@ import { useApiError } from "@/components/i18n/useApiError";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import {
-  clearTurnedOff, currentSubscription, detectPlatform, fetchVapidKey, finishTurnOff, forgetBlockedDevice, inAppBrowser, installPrompt, isStandalone,
+  clearTurnedOff, currentSubscription, detectPlatform, fetchVapidKey, finishTurnOff, forgetBlockedDevice, inAppBrowser, installPrompt, isStandalone, promptToInstall,
   knownOn, permissionState, pushSupported, reconcileSubscription, repairSubscription, requestPermission, resolveConflict, subscribePush,
   syncSubscription, turnedOffHere, turnOffPush, turnOffSettled, PUSH_CHANGED, SW_UNAVAILABLE,
 } from "@/lib/push/client";
 import type { Platform } from "@/lib/push/platform";
+import { endpointHash } from "@/lib/push/policy";
 import { track } from "@/lib/track";
 import { useLang, useT } from "@/components/i18n/LangProvider";
 import { LANG_TAG, fill, justNow, list, plural } from "@/lib/i18n/format";
@@ -87,7 +88,7 @@ function message(e: unknown, d: T): string {
   return m === SW_UNAVAILABLE ? d.errors.noServiceWorker : m;
 }
 
-export function usePush(vapidPublicKey: string): PushState {
+export function usePush(vapidPublicKey: string, testFor?: "pokemon" | "ps5" | "gpu"): PushState {
   const tErr = useApiError();
   const { isLoaded, isSignedIn } = useAuth();
   const d = useT().account.push;
@@ -99,6 +100,7 @@ export function usePush(vapidPublicKey: string): PushState {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [canInstall, setCanInstall] = useState(false);
+  const testing = useRef(false);
   const [offHere, setOffHere] = useState(false);
   const signedIn = isLoaded ? Boolean(isSignedIn) : null;
   /** Bumped by every evaluate() and every tap: a check that was still waiting on the network when "Turn off" (or "Turn on") was tapped must not write its older answer over the tap. */
@@ -161,7 +163,7 @@ export function usePush(vapidPublicKey: string): PushState {
     return () => window.clearTimeout(t);
   }, [evaluate]);
   useEffect(() => {
-    const onPrompt = () => setCanInstall(true);
+    const onPrompt = () => setCanInstall(Boolean(installPrompt()));
     const onInstalled = () => { setCanInstall(false); void evaluate(); };
     window.addEventListener("pc:installprompt", onPrompt);
     window.addEventListener("pc:installed", onInstalled);
@@ -219,31 +221,53 @@ export function usePush(vapidPublicKey: string): PushState {
   }, []);
 
   const sendTest = useCallback(async () => {
+    if (testing.current) return;
+    testing.current = true;
     // iPhone draws no banner while this app is in front: the server waits IOS_TEST_DELAY_SEC so there is time to
     // go to the Home Screen or lock the phone, and the result says where to look if no banner showed.
     const ios = detectPlatform() === "ios";
     const delaySec = ios ? IOS_TEST_DELAY_SEC : 0;
     setBusy(true); setError(null); setNotice(delaySec ? fill(d.test.soon, { s: delaySec }) : null);
     try {
-      const res = await fetch("/api/push/test", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ delaySec }) });
+      // An iOS Home Screen installation has its own endpoint, even on the same phone.
+      const sub = (testFor === "pokemon" || testFor === "ps5" || testFor === "gpu") ? await currentSubscription() : null;
+      if ((testFor === "pokemon" || testFor === "ps5" || testFor === "gpu") && !sub) {
+        setNotice(null);
+        setError("Turn on Phone Push on this device first.");
+        void evaluate();
+        return;
+      }
+      const res = await fetch("/api/push/test", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ delaySec, testFor, device: sub ? endpointHash(sub.endpoint) : undefined }),
+      });
       const j = (await res.json().catch(() => ({}))) as TestResponse;
       if (!res.ok) throw new Error((j.error ? tErr(j.error) : undefined) ?? d.errors.noTest);
-      setNotice(describeTest(j, d.test, lang) + (ios && j.sent ? ` ${d.test.iosHint}` : ""));
+      if ((testFor === "pokemon" || testFor === "ps5" || testFor === "gpu") && j.sent === 1) {
+        // A computer hides a banner under Do Not Disturb or with notifications off for the browser, and the page
+        // cannot see either (2026-12-30: a member on Windows tested twice, then opened the device list).
+        setNotice(ios ? "Test sent to this phone. Check Notification Center."
+          : detectPlatform() === "android" ? "Test sent to this device."
+          : "Test sent to this device. No banner? Check Do Not Disturb and your system’s notification settings.");
+      } else {
+        setNotice(describeTest(j, d.test, lang) + (ios && j.sent ? ` ${d.test.iosHint}` : ""));
+      }
       if (!j.sent) void evaluate();
     } catch (e) {
       // A request cut off while the app sat in the background still reached the server, which sent the test.
       if (delaySec && e instanceof TypeError) setNotice(d.test.away);
-      else setError(message(e, d));
+      else {
+        setNotice(null);
+        setError(message(e, d));
+      }
     }
-    finally { setBusy(false); }
-  }, [evaluate, d, lang, tErr]);
+    finally { testing.current = false; setBusy(false); }
+  }, [evaluate, d, lang, tErr, testFor]);
 
   const install = useCallback(async () => {
-    const p = installPrompt();
-    if (!p) return;
+    if (!installPrompt()) return;
     setBusy(true);
-    try { await p.prompt(); const c = await p.userChoice; if (c.outcome === "accepted") track("pwa_installed"); window.__pcInstallPrompt = null; setCanInstall(false); }
-    catch { /* dismissed */ }
+    try { if (await promptToInstall() === "accepted") track("pwa_installed"); }
     finally { setBusy(false); }
   }, []);
 

@@ -24,7 +24,7 @@ describe("one rule = one store × one exact configuration", () => {
   it("the API body needs at least one phone and one store", () => {
     expect(Body.safeParse({ model: "duo", storage: "512GB", color: "Night Sky", storeNumber: "R123" }).success).toBe(true);
     expect(Body.safeParse({ model: "duo", storage: "512GB", color: "Night Sky", storeNumbers: ["R123", "R124"] }).success).toBe(true);
-    expect(Body.safeParse({ items: [{ model: "duo", storage: "512GB", color: "Night Sky" }, { model: "18-pro", storage: "256GB", color: "Silver" }], storeNumbers: ["R123"] }).success).toBe(true);
+    expect(Body.safeParse({ items: [{ model: "duo", storage: "512GB", color: "Night Sky" }, { model: "duo", storage: "256GB", color: "Star White" }], storeNumbers: ["R123"] }).success).toBe(true);
     expect(Body.safeParse({ model: "duo", storages: ["512GB"], colors: ["Night Sky"], storeNumbers: ["R123"] }).success).toBe(false);
     expect(Body.safeParse({ model: "duo", storage: "512GB", color: "Night Sky" }).success).toBe(false);
     expect(Body.safeParse({ items: [], storeNumbers: ["R123"] }).success).toBe(false);

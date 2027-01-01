@@ -102,7 +102,7 @@ describe.skipIf(!lite)("one tick, as the poller runs it", () => {
     expect(sent[0].rows.map((r) => r.id)).toEqual(["d1"]);
     expect(sent[0].payload.title).toContain("iPhone Duo 512GB Star White");
     expect(sent[0].payload.body).toMatch(/^Still listed · Apple Twelve Oaks · Novi, MI/);
-    expect(sent[0].payload.url).toBe("/apple-stores/michigan/novi/twelveoaks?from=push");
+    expect(sent[0].payload.url).toContain("/account?from=push&store=R041&part=");
     const rows = await reminders();
     expect(rows.filter((r) => r.id === 1).map((r) => [r.seq, r.status])).toEqual([[1, "sent"], [2, "sent"]]);
     expect(rows.filter((r) => r.id === 10).map((r) => [r.seq, r.status])).toEqual([[1, "sent"]]);

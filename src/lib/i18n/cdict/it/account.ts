@@ -109,12 +109,8 @@ export const account: CDict["account"] = {
   channels: {
     title: "Come ti arrivano gli avvisi",
     email: "Avvisi via email",
+    always: "{email} riceve ogni avviso di rifornimento via email.",
     device: "Notifiche sui tuoi dispositivi",
-    offer: "Un extra facoltativo: accendilo e {email} riceve una copia di ogni avviso di rifornimento, oltre alla notifica.",
-    on: "{email} riceve una copia di ogni avviso di rifornimento, oltre alla notifica.",
-    only: "Nessun dispositivo riceve le notifiche, quindi gli avvisi di rifornimento arrivano a {email}.",
-    computer: "Un computer mostra la notifica solo quando è attivo, perciò ogni avviso di rifornimento arriva anche a {email}.",
-    failed: "La modifica non è stata salvata. Tocca di nuovo.",
   },
   language: {
     title: "Lingua",

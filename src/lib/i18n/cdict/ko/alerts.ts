@@ -135,6 +135,7 @@ export const alerts: CDict["alerts"] = {
   },
 
   signIn: {
+    loadFailed: "로그인 화면을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
     sendCode: "이메일로 코드 받기",
     sending: "보내는 중",
     verify: "확인",

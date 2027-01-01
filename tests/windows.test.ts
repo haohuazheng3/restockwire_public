@@ -1,5 +1,8 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+const access = vi.hoisted(() => ({ userId: "member" as string | null, plan: "plus" }));
+vi.mock("@clerk/nextjs/server", () => ({ auth: async () => ({ userId: access.userId }) }));
+vi.mock("@/lib/billing", () => ({ userPlan: async () => ({ plan: { key: access.plan } }) }));
 vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
 import {
   LOCAL_EVENT_ID_FROM, MAX_PARTS, MAX_STORES, MIN_SAMPLE, SAME_LISTING_GAP_MS, anchorFor, configCandidates, configKey, nearestStores, pairKey, parseSelection,
@@ -171,6 +174,36 @@ describe("POST /api/windows (no database)", () => {
     const { POST } = await import("@/app/api/windows/route");
     return POST(new Request("https://restockwire.com/api/windows", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) }));
   };
+  it("serves the private store picker only to existing pickup members", async () => {
+    const { GET } = await import("@/app/api/stores/[cc]/route");
+    const picker = () => GET(new Request("https://restockwire.com/api/stores/us"), { params: Promise.resolve({ cc: "us" }) });
+    try {
+      access.userId = null;
+      expect((await picker()).status).toBe(401);
+      access.userId = "member";
+      access.plan = "free";
+      expect((await picker()).status).toBe(403);
+      access.plan = "plus";
+      const response = await picker();
+      expect(response.headers.get("Cache-Control")).toContain("private, no-store");
+      expect((await response.json()).stores).toHaveLength(STORES.length);
+    } finally {
+      access.userId = "member";
+      access.plan = "plus";
+    }
+  });
+  it("withholds store history from anonymous and non-member requests", async () => {
+    try {
+      access.userId = null;
+      expect((await post({})).status).toBe(401);
+      access.userId = "member";
+      access.plan = "free";
+      expect((await post({})).status).toBe(403);
+    } finally {
+      access.userId = "member";
+      access.plan = "plus";
+    }
+  });
   it("answers a valid selection with candidates, a plain method and no location echoed", async () => {
     const parts = partNumbersFor("duo", ["512GB"], [], "us").slice(0, 1);
     const res = await post({ parts, stores: [STORES[0].storeNumber], lat: STORES[0].lat, lng: STORES[0].lng });
@@ -191,6 +224,11 @@ describe("POST /api/windows (no database)", () => {
     expect((await post("{")).status).toBe(400);
     expect((await post({ parts: ["NOPE"], stores: ["R001"] })).status).toBe(400);
     expect((await post("x".repeat(5000))).status).toBe(413);
+    for (const model of ["18-pro", "18-pro-max"] as const) {
+      const old = await post({ parts: partNumbersFor(model).slice(0, 1), stores: [STORES[0].storeNumber] });
+      expect(old.status).toBe(400);
+      expect(await old.json()).toMatchObject({ error: "unknown_part" });
+    }
     const gear = await post({ parts: [GEAR_PART_NUMBERS[0]], stores: [STORES[0].storeNumber] });
     expect(gear.status).toBe(400);
     expect(await gear.json()).toMatchObject({ error: "unknown_part" });

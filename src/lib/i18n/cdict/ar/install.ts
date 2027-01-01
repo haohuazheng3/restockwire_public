@@ -79,6 +79,6 @@ export const install: CDict["install"] = {
     androidAlert: { title: "هل تريد السماح لتطبيق RestockWire بإرسال إشعارات إليك؟", dontAllow: "عدم السماح", allow: "السماح" },
     desktopAlert: { wantsTo: "يريد restockwire.com", show: "عرض الإشعارات", block: "حظر", allow: "سماح" },
     desktopInstall: { callout: "تثبيت", title: "هل تريد تثبيت RestockWire؟", text: "يُفتح في نافذة خاصة به", cancel: "إلغاء", install: "تثبيت" },
-    lockScreen: { date: "الخميس، 29 أكتوبر", now: "الآن", title: "iPhone 18 Pro 256GB أسود", body: "Apple دبي مول · دبي — متوفر اليوم. افتح apple.com لتحجزه." },
+    lockScreen: { date: "الخميس، 29 أكتوبر", now: "الآن", title: "iPhone Duo 512GB سماء الليل", body: "Apple دبي مول · دبي — متوفر اليوم. افتح apple.com لتحجزه." },
   },
 };

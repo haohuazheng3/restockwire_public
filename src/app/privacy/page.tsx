@@ -3,13 +3,16 @@ import { Page } from "@/components/site/Page";
 export const metadata: Metadata = { title: "Privacy Policy", description: "What RestockWire keeps about you, who processes it (Clerk, Stripe, FlowGlance, Resend, Cloudflare), how analytics capture works, and how to switch it off.", alternates: { canonical: "/privacy" } };
 export default function Privacy() {
   return (
-    <Page title="Privacy Policy" lead="Last updated December 1, 2026.">
+    <Page title="Privacy Policy" lead="Last updated December 26, 2026.">
       <h2>The short version</h2>
       <p>We keep what it takes to run your alerts and bill your plan. We do not sell or rent personal data, and we run no advertising trackers.</p>
       <h2>What we keep, and why</h2>
       <ul>
-        <li><b>E-mail address</b>: you sign in with a one-time code sent by e-mail. Clerk runs sign-in and keeps you signed in with a session cookie. We also use the address for alert e-mails when no device has notifications on.</li>
+        <li><b>E-mail address</b>: you sign in with a one-time code sent by e-mail. Clerk runs sign-in and keeps you signed in with a session cookie. For iPhone pickup alerts, we also use the address when no device has notifications on.</li>
         <li><b>Alert settings</b>: the model, storage, color and stores you picked. If you share your location, your browser uses it to sort nearby stores; it is never sent to us.</li>
+        <li><b>Pokémon alerts</b> — After sign-in, we save your products, retailers, alert types and price limits so you can finish later. For nearby Pokémon alerts, we use the ZIP you enter to find stores. If you use Near me, your browser works out the ZIP area from your location, and the location itself is never sent to us. We save the ZIP and the stores you tick with your settings. You can turn off In store in My alerts. Alerts start only after payment. New plans send restock e-mails by default. Turn them off in My alerts at any time.</li>
+        <li><b>PS5 alerts</b> — Your browser keeps your setup during this tab’s session. We save selected models, retailers, prices and notification preferences with your PS5 plan. A local watch adds your ZIP, radius and selected stores. Stock checks use store locations. E-mail alerts start on payment and can be managed in My alerts.</li>
+        <li><b>Graphics card alerts</b> — Your browser keeps your setup during this tab’s session. We save selected cards, price limits and notification preferences with your graphics card plan. E-mail alerts start on payment and can be managed in My alerts.</li>
         <li><b>Push subscriptions</b>: when you turn on notifications, your browser hands us a delivery endpoint and two encryption keys for that device. We store the endpoint with your account and delete it when you turn notifications off or remove the device.</li>
         <li><b>Payments</b>: Stripe runs checkout and your subscription. We keep your Stripe customer and subscription ids, never card numbers.</li>
         <li><b>Analytics</b>: FlowGlance records how the site is used, including deep capture of page interactions, the text you submit in forms and images you upload. Details and your choice are under <a href="#analytics">Analytics</a>.</li>

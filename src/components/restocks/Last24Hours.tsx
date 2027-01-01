@@ -5,6 +5,7 @@
  * Sky or Star White" gets the answer without reading a chart. Server-rendered; times in the store's own zone. Zero
  * rows stay in the table: a configuration with no restock is an answer too. The counting rule sits folded below.
  */
+import { StockDetails } from "@/components/stock/StockDetails";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
 import { appleName, catalogFor, storeByNumber, storePath, storeTimeZone, type Store } from "@/lib/apple/catalog";
 import { COUNTRIES, type CountryCode } from "@/lib/apple/countries";
@@ -58,9 +59,9 @@ export function Last24Hours({ data, label, stores, country = "us", stock, lastBe
   else lead = d.some({ restocks: data.restocks, one, label, withStores: data.stores, allStores: stores.length, config: cfg(latest!.partNumber), store: one ? null : storeLink(latest!.storeNumber), when: stampAt(latest!.at, latest!.storeNumber) });
 
   return (
-    <section id={id} className="pane p-5" aria-labelledby={`${id}-h`}>
+    <section id={id} className="pane p-4 sm:p-5" aria-labelledby={`${id}-h`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id={`${id}-h`} className="text-xl font-semibold">{d.title(label)}</h2>
+        <h2 id={`${id}-h`} className="text-lg font-semibold">{d.title(label)}</h2>
         <span className="text-xs text-ink-3">{d.asOf(asOf)}</span>
       </div>
       <p className="mt-2 text-sm font-medium text-ink">{lead}</p>
@@ -80,36 +81,38 @@ export function Last24Hours({ data, label, stores, country = "us", stock, lastBe
       )}
 
       {!data.unknown && (
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[32rem] border-collapse text-sm">
-            <caption className="sr-only">{d.caption(label, asOf)}</caption>
-            <thead>
-              <tr className="border-b border-line-2 text-start text-ink">
-                <th scope="col" className="py-2 pe-3 font-semibold">{d.thConfig}</th>
-                <th scope="col" className="py-2 pe-3 font-semibold">{d.thRestocks}</th>
-                {!one && <th scope="col" className="py-2 pe-3 font-semibold">{d.thStores}</th>}
-                <th scope="col" className="py-2 pe-3 font-semibold">{d.thLast}</th>
-                {stock && <th scope="col" className="py-2 pe-3 font-semibold">{d.thNow}</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((i) => {
-                const r = byPart.get(i.partNumber);
-                const now = inStock(i.partNumber);
-                const quiet = !r;
-                return (
-                  <tr key={i.partNumber} className={`border-b border-line ${quiet ? "text-ink-3" : ""}`}>
-                    <th scope="row" className={`py-2 pe-3 text-start font-medium ${quiet ? "text-ink-2" : "text-ink"}`}><span className="inline-flex items-center gap-2"><Swatch color={i.color} />{configLabel(i, lang)}</span></th>
-                    <td className={`py-2 pe-3 tabular-nums ${r ? "font-semibold text-ink" : ""}`}>{r?.restocks ?? 0}</td>
-                    {!one && <td className="py-2 pe-3 tabular-nums">{r ? d.ofStores(r.stores, stores.length) : "–"}</td>}
-                    <td className="py-2 pe-3">{r ? <>{stampAt(r.lastAt, r.lastStore)}{!one && <>{" · "}{storeLink(r.lastStore)}</>}</> : d.noneIn24}</td>
-                    {stock && <td className="py-2 pe-3 tabular-nums">{now == null ? "–" : one ? (now ? <span className="font-semibold text-ok">{d.yes}</span> : d.no) : now ? <span className="font-semibold text-ok">{d.ofStores(now, stores.length)}</span> : d.ofStores(0, stores.length)}</td>}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <StockDetails className="mt-3 border-t border-line" title={<>{d.thConfig} · {d.thRestocks}</>}>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[32rem] border-collapse text-sm">
+              <caption className="sr-only">{d.caption(label, asOf)}</caption>
+              <thead>
+                <tr className="border-b border-line-2 text-start text-ink">
+                  <th scope="col" className="py-2 pe-3 font-semibold">{d.thConfig}</th>
+                  <th scope="col" className="py-2 pe-3 font-semibold">{d.thRestocks}</th>
+                  {!one && <th scope="col" className="py-2 pe-3 font-semibold">{d.thStores}</th>}
+                  <th scope="col" className="py-2 pe-3 font-semibold">{d.thLast}</th>
+                  {stock && <th scope="col" className="py-2 pe-3 font-semibold">{d.thNow}</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((i) => {
+                  const r = byPart.get(i.partNumber);
+                  const now = inStock(i.partNumber);
+                  const quiet = !r;
+                  return (
+                    <tr key={i.partNumber} className={`border-b border-line ${quiet ? "text-ink-3" : ""}`}>
+                      <th scope="row" className={`py-2 pe-3 text-start font-medium ${quiet ? "text-ink-2" : "text-ink"}`}><span className="inline-flex items-center gap-2"><Swatch color={i.color} />{configLabel(i, lang)}</span></th>
+                      <td className={`py-2 pe-3 tabular-nums ${r ? "font-semibold text-ink" : ""}`}>{r?.restocks ?? 0}</td>
+                      {!one && <td className="py-2 pe-3 tabular-nums">{r ? d.ofStores(r.stores, stores.length) : "–"}</td>}
+                      <td className="py-2 pe-3">{r ? <>{stampAt(r.lastAt, r.lastStore)}{!one && <>{" · "}{storeLink(r.lastStore)}</>}</> : d.noneIn24}</td>
+                      {stock && <td className="py-2 pe-3 tabular-nums">{now == null ? "–" : one ? (now ? <span className="font-semibold text-ok">{d.yes}</span> : d.no) : now ? <span className="font-semibold text-ok">{d.ofStores(now, stores.length)}</span> : d.ofStores(0, stores.length)}</td>}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </StockDetails>
       )}
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3">

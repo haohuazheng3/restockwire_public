@@ -1,3 +1,4 @@
+import { StockIcon } from "@/components/stock/StockIcon";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
 import { MODELS, PART_INDEX, STORAGE_ORDER, COLOR_META, STORE_INDEX, modelKeyFor } from "@/lib/apple/catalog";
 import { productFor, productPath, storePlace } from "@/lib/seo/products";
@@ -25,7 +26,7 @@ export function StockByModel({ summary, storeNumber, lookupOff = false }: { summ
         const n = s?.available ?? 0;
         const items = (s?.parts ?? []).map((p) => PART_INDEX.get(p)!).filter(Boolean).sort((a, b) => STORAGE_ORDER.indexOf(a.storage) - STORAGE_ORDER.indexOf(b.storage) || a.color.localeCompare(b.color));
         return (
-          <div key={m.key} className={`pane-2 flex flex-col p-4 ${n ? "border-ok/40" : ""}`}>
+          <div key={m.key} className={`pane flex flex-col p-3.5 ${n ? "ring-1 ring-ok/40" : ""}`}>
             <div className="flex items-center justify-between gap-2">{here ? <Link href={productPath(productFor(m.key), here)} className="font-semibold hover:underline">{m.name} ›</Link> : <span className="font-semibold">{m.name}</span>}<Dot state={n ? "ok" : s ? "idle" : "warn"} live={n > 0} /></div>
             <div className={`mt-1 text-sm ${n ? "text-ok" : "text-ink-3"}`}>{s ? (n ? d.availableNow(n, s.total) : d.noneNow(s.total)) : lookupOff ? d.lookupOff : d.notChecked}</div>
             {items.length > 0 && (
@@ -34,9 +35,9 @@ export function StockByModel({ summary, storeNumber, lookupOff = false }: { summ
                 {items.length > 8 && <span className="text-xs text-ink-3">{d.more(items.length - 8)}</span>}
               </div>
             )}
-            <div className="mt-auto flex items-center justify-between pt-3 text-xs text-ink-3">
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-ink-3">
               <span>{d.checked(<LiveChecked iso={summary?.lastCheckedAt ?? null} model={m.key} stores={[storeNumber]} />)}</span>
-              <Link href={store && store.country !== "us" ? alertHref({ model: m.key, store: storeNumber, country: store.country }) : `/?model=${m.key}&store=${storeNumber}#notify`} className="font-medium text-ink hover:underline">{d.alert}</Link>
+              <Link href={store && store.country !== "us" ? alertHref({ model: m.key, store: storeNumber, country: store.country }) : `/?model=${m.key}&store=${storeNumber}#notify`} className="btn btn-ghost btn-sm !px-3 !text-xs"><StockIcon name="bell" />{d.alert}</Link>
             </div>
           </div>
         );

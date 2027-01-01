@@ -1,5 +1,6 @@
 import { alertBuckets, notificationRows, pushDevices, watchesTable } from "@/lib/admin/ops";
-import { PART_INDEX, STORE_INDEX, MODELS } from "@/lib/apple/catalog";
+import { PART_INDEX, STORE_INDEX } from "@/lib/apple/catalog";
+import { OFFERED_MODELS } from "@/lib/apple/offered";
 import { platformLabel, type Platform } from "@/lib/push/platform";
 import { Section, Chip, Filters, Pager } from "@/components/admin/Status";
 import { StackedBars } from "@/components/admin/Charts";
@@ -21,7 +22,7 @@ export default async function AdminAlerts({ searchParams }: PageProps<"/admin/al
         <Stat label="Alerts / 24h" value={sent} sub={`${failed} failed`} tone={failed > sent ? "bad" : failed ? "warn" : "ok"} />
         <Stat label="Push devices" value={enabled} sub={`${devices.length - enabled} stopped · ${devices.filter((d) => d.d.standalone).length} installed as Home Screen app`} />
         <Stat label="Active alert rules" value={watches.filter((w) => w.w.active && !w.w.paused).length} sub={`${watches.filter((w) => w.w.paused).length} paused · ${watches.filter((w) => !w.w.active).length} deleted · ${watches.filter((w) => w.w.active && ["active", "trialing", "past_due"].includes(w.subStatus ?? "")).length} covered by a subscription`} />
-        <Stat label="Rules by model" value={MODELS.map((m) => `${m.short} ${watches.filter((w) => w.w.active && w.w.model === m.key).length}`).join(" · ")} />
+        <Stat label="Rules by model" value={OFFERED_MODELS.map((m) => `${m.short} ${watches.filter((w) => w.w.active && w.w.model === m.key).length}`).join(" · ")} />
       </section>
       <Section title="Alerts · last 24 h" aside="hourly · push first, email only for users without a device">
         <StackedBars data={buckets} series={[{ key: "pushSent", label: "push sent", color: PALETTE.blue }, { key: "emailSent", label: "email sent", color: PALETTE.aqua }, { key: "failed", label: "failed", color: PALETTE.critical }]} />

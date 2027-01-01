@@ -8,7 +8,7 @@
  * set up) is kept. A tap on the link to the page already on screen refreshes it too and says so (SAME_PAGE_EVENT).
  */
 import { useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useT } from "@/components/i18n/LangProvider";
 import { SAME_PAGE_EVENT } from "@/components/ui/navEvents";
 import { STOCK_CHANGED } from "./LiveChecked";
@@ -24,6 +24,8 @@ const TAP_GAP_MS = 3_000;
 
 export function FreshOnReturn() {
   const router = useRouter();
+  const pathname = usePathname() ?? "/";
+  const privateView = /^\/(account|checkout|admin|phone-alerts)(\/|$)/.test(pathname);
   const t = useT().chrome.refresh;
   const [pending, startTransition] = useTransition();
   // > 0 while the "Updating… / Updated just now" pill shows: the answer to a tap that used to change nothing visible.
@@ -39,10 +41,10 @@ export function FreshOnReturn() {
     const refresh = () => { last = Date.now(); router.refresh(); };
     const onVisibility = () => {
       if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
-      if (hiddenAt != null && Date.now() - hiddenAt >= AWAY_MS) refresh();
+      if (privateView && hiddenAt != null && Date.now() - hiddenAt >= AWAY_MS) refresh();
       hiddenAt = null;
     };
-    const onShow = (e: PageTransitionEvent) => { if (e.persisted) refresh(); };
+    const onShow = (e: PageTransitionEvent) => { if (e.persisted && privateView) refresh(); };
     let pending: number | null = null;
     const onStock = () => {
       if (pending !== null) return;
@@ -56,7 +58,7 @@ export function FreshOnReturn() {
       last = Date.now();
       startTransition(() => router.refresh());
     };
-    const tick = window.setInterval(() => { if (document.visibilityState === "visible" && Date.now() - last >= OPEN_MS) refresh(); }, 30_000);
+    const tick = privateView ? window.setInterval(() => { if (document.visibilityState === "visible" && Date.now() - last >= OPEN_MS) refresh(); }, 30_000) : undefined;
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pageshow", onShow);
     window.addEventListener(STOCK_CHANGED, onStock);
@@ -69,7 +71,7 @@ export function FreshOnReturn() {
       window.removeEventListener("pageshow", onShow);
       window.removeEventListener(STOCK_CHANGED, onStock);
     };
-  }, [router]);
+  }, [router, privateView]);
   if (!tap) return null;
   return (
     <div role="status" className="fixed inset-x-0 z-50 mx-auto flex w-fit items-center gap-2 rounded-full border border-line bg-pane/85 px-4 py-2 text-sm font-medium shadow-lg backdrop-blur-xl"

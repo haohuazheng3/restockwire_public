@@ -1,6 +1,7 @@
 import { healthSnapshot, tableStats, stateDump } from "@/lib/admin/ops";
 import { computeNodes } from "@/lib/admin/health";
-import { COVERAGE, ALL_PART_NUMBERS, STORES, MODELS } from "@/lib/apple/catalog";
+import { STORES } from "@/lib/apple/catalog";
+import { US_PICKUP_PARTS } from "@/lib/apple/pickupParts";
 import { env } from "@/lib/env";
 import { Section, KV, StatePill } from "@/components/admin/Status";
 import { Table, timeAgo } from "@/components/admin/Bits";
@@ -25,7 +26,6 @@ export default async function AdminSystem() {
   const [snap, tables, state] = await Promise.all([healthSnapshot(), tableStats(), stateDump()]);
   const nodes = computeNodes(snap);
   const integrations = nodes.filter((n) => ["db", "cron", "push", "email", "stripe", "inbox", "clerk", "deploy"].includes(n.key));
-  const batches = Math.ceil(ALL_PART_NUMBERS.length / 20);
   return (
     <>
       <div className="grid gap-4 lg:grid-cols-2">
@@ -44,8 +44,8 @@ export default async function AdminSystem() {
         <Section title="Operating parameters" aside="constants in code unless noted">
           <KV rows={[
             ["Sweep cadence", `${snap.heartbeat?.cadenceSec ?? 20} s (CADENCE_SEC on the host)`],
-            ["Requests per sweep", `${COVERAGE.length} anchor ZIPs × ${batches} part batches = ${COVERAGE.length * batches}`],
-            ["Catalog", `${ALL_PART_NUMBERS.length} configurations across ${MODELS.length} models · ${STORES.length} stores`],
+            ["Pickup sync", "Active member selections only"],
+            ["US catalog", `iPhone Duo · ${US_PICKUP_PARTS.length} configurations · ${STORES.length} stores`],
             ["Apple throttle", "≈ 50–70 requests per IP then HTTP 541 for ~30 min → one fresh IPv6 address per request"],
             ["Adaptive backoff", "541 share ≥ 25 % for 3 sweeps → +40 s pause and an owner email; ≥ 90 % → degraded (Vercel egress, 25 req / 35 min), probe full mode every 15 min"],
             ["Stale → unknown", "a status not confirmed for 30 min becomes unknown (never 'sold out' by silence)"],

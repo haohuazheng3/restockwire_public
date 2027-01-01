@@ -18,6 +18,8 @@ export function opensLightbox(url: URL): boolean {
 
 export function AlertLinkHost() {
   useEffect(() => {
+    const here = new URL(window.location.href);
+    if (opensLightbox(here)) openAlertLightbox(here.href);
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;

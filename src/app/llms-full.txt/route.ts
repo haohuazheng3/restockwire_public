@@ -1,8 +1,14 @@
-import { llmsFullTxt } from "@/lib/content/llms";
+import { costcoGuideLinks } from "@/lib/pokemon/costcoDirectory";
+import { pokemonLinks, trackerIntro } from "@/lib/pokemon/pages";
+import { gpuLinks } from "@/lib/gpu/seo";
+import { psLinks } from "@/lib/ps5/seo";
+import { SITE_DESCRIPTION } from "@/lib/seo/siteLd";
 
-export const dynamic = "force-dynamic";
+export const dynamic = "force-static";
 
-/** llms-full.txt: everything in llms.txt, then one restock-pattern line per Apple Store (usual local hour, weekday, counts, latest restock). */
-export async function GET() {
-  return new Response(await llmsFullTxt(), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
+export function GET() {
+  const intro = "# RestockWire\n\n" + SITE_DESCRIPTION + "\n\n" + trackerIntro + "\n";
+  return new Response(intro + psLinks(true) + "\n" + pokemonLinks(true) + costcoGuideLinks(true) + gpuLinks(true), {
+    headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=0, s-maxage=3600" },
+  });
 }

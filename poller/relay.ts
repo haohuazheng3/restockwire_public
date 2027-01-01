@@ -1,23 +1,11 @@
 /**
  * RestockWire relay — runs on the data host next to this site's database (systemd restockwire-relay.service).
  *
- * The stock itself is observed by a separate poller cluster (poller/main.ts, running on its own hosts with routed
- * IPv6 egress). This process mirrors what that cluster records into this site's database and turns it into this
- * site's alerts, so the site code, the admin board and the watchdog see exactly the tables they always did:
- *
- *  • store_sku_status   every row whose check or change is newer than the last tick (STATUS_EVERY_MS, 4 s);
- *                       a full pass at start-up. One multi-row upsert per tick, rows that did not change skipped.
- *  • availability_events by id cursor every second, re-reading the last RECENT_MIN minutes for columns written
- *                       late (seen_until on a sell-out). A restock newer than NOTIFY_MAX_AGE_MS goes to
- *                       notifyRestocks — the same function the poller calls after its own confirmation — which
- *                       matches this site's watches and sends its pushes and e-mails (dedupe: notifications
- *                       (watch, event) unique index + the 30 min cool-down). Older ones are mirrored silently:
- *                       an alert about a restock from an hour ago is worse than none.
- *  • poller_state       heartbeat, alive:*, cluster, poller:config* — never the keys this site writes itself
- *                       (watchdog*, relay*), so the health rules and the admin board read the cluster's state.
- *  • sweeps             by started_at cursor (the admin charts); poll_log is not mirrored (27k rows an hour of
- *                       request-level diagnostics that only the cluster's own operators need).
- *  • relay:alive        written here every tick (cursors, lag, counts) for /api/health and the admin board.
+ * The shared cluster supplies only the pairs selected by paid, unpaused
+ * watches. The member timeline also needs historical events at those stores.
+ * No nationwide status/sweep mirror or public pickup feed runs here.
+ * Confirmed events use the same membership, age, cooldown and delivery gates
+ * as the fast lane. Never alert from a dashboard history backfill.
  *  • stock_reminders    every REMINDER_TICK_MS: the "Still listed" pushes that follow an alert while its configuration
  *                       stays listed (src/lib/stock/reminders.ts; every 30 min until 9 PM at the store, from 8 AM).
  *                       Sent here only: this is the one process that runs all the time for every country.
@@ -31,6 +19,10 @@
  * (needs a role with INSERT/DELETE on that table; off until the cluster carries the table).
  */
 import "dotenv/config";
+import { PICKUP_PARTS } from "../src/lib/apple/pickupParts";
+import { memberPairs, eventsQuery, statusQuery, backfillQuery, relayLag } from "./memberRelay";
+import { areaSql, windowsSql, requestPrefix, reportPrefix, reportKey, validReport, encodeReport,
+  type AreaRow, type WindowRow, type HistoryRequest } from "../src/lib/stock/memberReports";
 import { readFileSync } from "node:fs";
 import { Pool, type PoolConfig } from "pg";
 import { sql } from "drizzle-orm";
@@ -53,9 +45,7 @@ const HOST = process.env.HOST_LABEL || "rw-1";
 const STATUS_EVERY_MS = Number(process.env.STATUS_EVERY_MS) || 4_000;
 const EVENTS_EVERY_MS = Number(process.env.EVENTS_EVERY_MS) || 1_000;
 const STATE_EVERY_MS = Number(process.env.STATE_EVERY_MS) || 5_000;
-const SWEEPS_EVERY_MS = Number(process.env.SWEEPS_EVERY_MS) || 15_000;
 const FAST_EXPORT_EVERY_MS = 60_000;
-const RECENT_MIN = 10;
 /** A restock older than this when it reaches us is mirrored but never alerted. */
 const NOTIFY_MAX_AGE_MS = Number(process.env.NOTIFY_MAX_AGE_MS) || 120_000;
 const SOURCE_RETRY_MS = 60_000;
@@ -105,24 +95,21 @@ async function sourceQuery<T>(text: string, params: unknown[] = []): Promise<T[]
 
 interface StatusRow { store_number: string; part_number: string; status: string; quote: string | null; since: Date | null; last_checked_at: Date | null; last_changed_at: Date | null; last_available_at: Date | null; pending_status: string | null; pending_since: Date | null; pending_seen: number }
 
-let statusCursor = new Date(0); // first pass copies everything
-const stats = { statusRows: 0, statusTicks: 0, events: 0, eventTicks: 0, notified: { matched: 0, sent: 0, failed: 0, skipped: 0 }, sweeps: 0, lastEventAt: null as string | null, lastStatusAt: null as string | null, errors: 0 };
+let lastStatusTick = Date.now();
+let lastEventTick = lastStatusTick;
+let newestCheck: number | null = null;
+// Coalesce overlapping lookups. Never reuse the previous watch list on a failed read.
+let lookup: Promise<Map<string, string[]>> | undefined;
+function currentWatches() {
+  return lookup ??= loadFastTargets().finally(() => { lookup = undefined; });
+}
+const stats = { statusRows: 0, statusTicks: 0, events: 0, eventTicks: 0, notified: { matched: 0, sent: 0, failed: 0, skipped: 0 }, scope: "members", pairs: 0, stores: 0, recentPairs: 0, lastEventAt: null as string | null, lastStatusAt: null as string | null, errors: 0 };
 
 async function mirrorStatus(): Promise<void> {
-  const rows = await sourceQuery<StatusRow>(
-    `select store_number, part_number, status, quote, since, last_checked_at, last_changed_at, last_available_at, pending_status, pending_since, pending_seen
-       from store_sku_status
-      where greatest(coalesce(last_checked_at, 'epoch'::timestamptz), coalesce(last_changed_at, 'epoch'::timestamptz)) > $1`,
-    [statusCursor],
-  );
-  if (rows.length === 0) return;
-  let newest = statusCursor.getTime();
-  for (const r of rows) {
-    const t = Math.max(r.last_checked_at?.getTime() ?? 0, r.last_changed_at?.getTime() ?? 0);
-    if (t > newest) newest = t;
-  }
-  // (store, part) order, as the fast lane's ingest writes: the two writers then never deadlock on these rows.
-  rows.sort((a, b) => (a.store_number < b.store_number ? -1 : a.store_number > b.store_number ? 1 : a.part_number < b.part_number ? -1 : a.part_number > b.part_number ? 1 : 0));
+  const targets = await currentWatches();
+  const { stores, parts } = memberPairs(targets);
+  const rows = stores.length ? await sourceQuery<StatusRow>(statusQuery, [stores, parts]) : [];
+  const checked = rows.map((r) => r.last_checked_at?.getTime() ?? 0);
   for (let i = 0; i < rows.length; i += 2000) {
     const c = rows.slice(i, i + 2000);
     await retryDeadlock(() => local().query(`
@@ -143,42 +130,98 @@ async function mirrorStatus(): Promise<void> {
         -- (3 a day, 11-20…11-27; ops review 2026-11-27). The cluster's row replaces ours once it confirms.
         and not coalesce(excluded.status <> store_sku_status.status and excluded.pending_status = store_sku_status.status, false)`, [c.map((r) => r.store_number), c.map((r) => r.part_number), c.map((r) => r.status), c.map((r) => r.quote), c.map((r) => r.since), c.map((r) => r.last_checked_at), c.map((r) => r.last_changed_at), c.map((r) => r.last_available_at), c.map((r) => r.pending_status), c.map((r) => r.pending_since), c.map((r) => r.pending_seen)]));
   }
-  // One second of overlap: rows stamped in the same instant as the newest one are read again (the upsert is idempotent).
-  statusCursor = new Date(newest - 1_000);
+  lastStatusTick = Date.now();
+  if (!stores.length) newestCheck = null;
+  else if (checked.some(Boolean)) newestCheck = Math.max(...checked);
+  else newestCheck ??= started;
+  stats.pairs = stores.length;
+  stats.stores = targets.size;
+  stats.recentPairs = checked.filter((t) => t >= lastStatusTick - 120_000).length;
   stats.statusRows += rows.length;
   stats.statusTicks++;
-  stats.lastStatusAt = new Date(newest).toISOString();
+  stats.lastStatusAt = newestCheck ? new Date(newestCheck).toISOString() : null;
 }
 
 interface EventRow { id: number; store_number: string; part_number: string; kind: string; quote: string | null; at: Date; sweep_id: string | null; first_seen: boolean; seen_until: Date | null }
 
 let eventCursor = 0;
 
-async function mirrorEvents(): Promise<void> {
-  const rows = await sourceQuery<EventRow>(
-    `select id, store_number, part_number, kind, quote, at, sweep_id, first_seen, seen_until
-       from availability_events
-      where id > $1 or at > now() - make_interval(mins => ${RECENT_MIN})
-      order by id`,
-    [eventCursor],
-  );
+async function saveEvents(rows: EventRow[], historical = false) {
   if (rows.length === 0) return;
   await local().query(`
     insert into availability_events (id, store_number, part_number, kind, quote, at, sweep_id, first_seen, seen_until)
     select * from unnest($1::bigint[], $2::text[], $3::text[], $4::text[],
                          $5::text[], $6::timestamptz[], $7::text[], $8::boolean[], $9::timestamptz[])
     on conflict (id) do update set quote = excluded.quote, first_seen = excluded.first_seen, seen_until = excluded.seen_until
-    where availability_events.seen_until is distinct from excluded.seen_until or availability_events.first_seen is distinct from excluded.first_seen`, [rows.map((r) => Number(r.id)), rows.map((r) => r.store_number), rows.map((r) => r.part_number), rows.map((r) => r.kind), rows.map((r) => r.quote), rows.map((r) => r.at), rows.map((r) => r.sweep_id), rows.map((r) => r.first_seen), rows.map((r) => r.seen_until)]);
+    where not $10::boolean and (availability_events.seen_until is distinct from excluded.seen_until
+      or availability_events.first_seen is distinct from excluded.first_seen
+      or availability_events.quote is distinct from excluded.quote)`, [rows.map((r) => Number(r.id)), rows.map((r) => r.store_number), rows.map((r) => r.part_number), rows.map((r) => r.kind), rows.map((r) => r.quote), rows.map((r) => r.at), rows.map((r) => r.sweep_id), rows.map((r) => r.first_seen), rows.map((r) => r.seen_until), historical]);
+}
+
+// Backfill only newly added stores, once per activation. On restart the same
+// store IDs already have their timeline, upserts preserve the historical rows.
+const backfilled = new Set<string>();
+async function backfillTimeline() {
+  const targets = await currentWatches();
+  for (const store of backfilled) if (!targets.has(store)) backfilled.delete(store);
+  const added = [...targets.keys()].filter((s) => !backfilled.has(s)).slice(0, 10);
+  if (!added.length) return;
+  const rows = await sourceQuery<EventRow>(backfillQuery, [added, eventCursor, PICKUP_PARTS]);
+  // A concurrent live check can close a window while the backfill is running.
+  // Insert missing rows only, never reopen a newer window.
+  for (let i = 0; i < rows.length; i += 500) await saveEvents(rows.slice(i, i + 500), true);
+  for (const store of added) backfilled.add(store);
+}
+
+// Optional comparisons on a paid dashboard. Never published, mirrored to
+// availability_events or passed to notifyRestocks. Source work is bounded
+// to one read at a time and never holds up the scheduled stock checks.
+async function memberComparison() {
+  const [job] = (await local().query(`
+    select key,value from poller_state where key like $1
+      and updated_at > now()-interval '10 seconds' order by updated_at limit 1`,
+    [requestPrefix + "%"])).rows;
+  if (!job) return;
+  const req = job.value as HistoryRequest;
+  if (validReport(req) && job.key === requestPrefix + reportKey(req)) {
+    const pool = sources.find(s => s.name === sourceInUse)?.pool ?? sources[0].pool;
+    let body: string;
+    if (req.kind === "area") {
+      const { rows } = await pool.query<{store:string;dow:number;minute:number;drops:number}>(
+        areaSql, [req.stores, req.parts, req.zone]);
+      body = encodeReport(rows.map((x): AreaRow => [x.store,x.dow,x.minute,x.drops]));
+    } else {
+      const { rows } = await pool.query<{store:string;part:string;start_ms:number;end_ms:number}>(
+        windowsSql, [req.stores, req.parts]);
+      body = encodeReport(rows.map((x): WindowRow => [x.store,x.part,x.start_ms,x.end_ms]));
+    }
+    await writeState(reportPrefix + reportKey(req), { body });
+  }
+  await local().query("delete from poller_state where key=$1", [job.key]);
+}
+
+async function clearReports() {
+  await local().query(`
+    delete from poller_state where (key like $1 or key like $2)
+       and updated_at < now() - interval '5 minutes'`, [reportPrefix + "%", requestPrefix + "%"]);
+}
+
+async function mirrorEvents(): Promise<void> {
+  const targets = await currentWatches();
+  const result = await sourceQuery<EventRow & { newest: string }>(eventsQuery, [eventCursor, [...targets.keys()], PICKUP_PARTS]);
+  const rows = result.filter((r) => r.id != null);
+  await saveEvents(rows);
   const fresh = rows.filter((r) => Number(r.id) > eventCursor);
-  eventCursor = Math.max(eventCursor, ...rows.map((r) => Number(r.id)));
+  eventCursor = Math.max(eventCursor, Number(result[0].newest));
+  lastEventTick = Date.now();
   stats.events += fresh.length;
   stats.eventTicks++;
   if (fresh.length) stats.lastEventAt = fresh[fresh.length - 1].at.toISOString();
   // Local events (this site's fast lane) take ids from 5,000,000,000 up (migration 0015): no collision with mirrored ids.
 
   const now = new Date();
-  const alertable = fresh.filter((r) => r.kind === "restock" && !r.first_seen && now.getTime() - r.at.getTime() <= NOTIFY_MAX_AGE_MS);
-  const stale = fresh.filter((r) => r.kind === "restock" && !r.first_seen).length - alertable.length;
+  const alertable = fresh.filter((r) => r.kind === "restock" && !r.first_seen && now.getTime() - r.at.getTime() <= NOTIFY_MAX_AGE_MS && targets.get(r.store_number)?.includes(r.part_number));
+  const stale = fresh.filter((r) => r.kind === "restock" && !r.first_seen && now.getTime() - r.at.getTime() > NOTIFY_MAX_AGE_MS).length;
   if (stale > 0) await logOps("poller", "warn", `relay: ${stale} restock(s) arrived older than ${NOTIFY_MAX_AGE_MS / 1000} s and were not alerted`, { host: HOST, oldestId: fresh[0]?.id });
   if (alertable.length === 0) return;
   const transitions: Transition[] = alertable.map((r) => ({ storeNumber: r.store_number, partNumber: r.part_number, kind: "restock", quote: r.quote, firstSeen: false, at: r.at, seenUntil: r.seen_until }));
@@ -187,35 +230,17 @@ async function mirrorEvents(): Promise<void> {
   if (s.sent || s.failed) console.log(`[relay] ${alertable.length} restock(s) → matched ${s.matched} sent ${s.sent} failed ${s.failed} skipped ${s.skipped}`);
 }
 
-/** Keys this site writes into its own poller_state: never overwritten by the mirror. */
-const OWN_KEY_PREFIXES = ["watchdog", "relay"];
-
+// The health probe and failover router need only these records. In
+// particular, never import another site's application or notification state.
 async function mirrorState(): Promise<void> {
-  const rows = await sourceQuery<{ key: string; value: Record<string, unknown>; updated_at: Date }>(`select key, value, updated_at from poller_state`);
-  const keep = rows.filter((r) => !OWN_KEY_PREFIXES.some((p) => r.key.startsWith(p)));
+  const keep = await sourceQuery<{ key: string; value: Record<string, unknown>; updated_at: Date }>(
+    `select key, value, updated_at from poller_state where key in ('heartbeat', 'cluster') or key like 'alive:%'`);
   if (keep.length === 0) return;
   await local().query(`
     insert into poller_state (key, value, updated_at)
     select * from unnest($1::text[], $2::jsonb[], $3::timestamptz[])
     on conflict (key) do update set value = excluded.value, updated_at = excluded.updated_at
     where poller_state.updated_at is distinct from excluded.updated_at`, [keep.map((r) => r.key), keep.map((r) => JSON.stringify(r.value)), keep.map((r) => r.updated_at)]);
-}
-
-interface SweepRow { id: string; started_at: Date; finished_at: Date | null; mode: string; host: string; requests: number; failures: number; stores_covered: number; transitions: number; duration_ms: number | null }
-let sweepCursor = new Date(Date.now() - 60 * 60 * 1000);
-
-async function mirrorSweeps(): Promise<void> {
-  const rows = await sourceQuery<SweepRow>(`select id, started_at, finished_at, mode, host, requests, failures, stores_covered, transitions, duration_ms from sweeps where started_at > $1 order by started_at limit 1000`, [sweepCursor]);
-  if (rows.length === 0) return;
-  await local().query(`
-    insert into sweeps (id, started_at, finished_at, mode, host, requests, failures, stores_covered, transitions, duration_ms)
-    select * from unnest($1::text[], $2::timestamptz[], $3::timestamptz[], $4::text[], $5::text[],
-                         $6::int[], $7::int[], $8::int[], $9::int[], $10::int[])
-    on conflict (id) do update set finished_at = excluded.finished_at, requests = excluded.requests, failures = excluded.failures, stores_covered = excluded.stores_covered, transitions = excluded.transitions, duration_ms = excluded.duration_ms
-    where sweeps.finished_at is distinct from excluded.finished_at`, [rows.map((r) => r.id), rows.map((r) => r.started_at), rows.map((r) => r.finished_at), rows.map((r) => r.mode), rows.map((r) => r.host), rows.map((r) => r.requests), rows.map((r) => r.failures), rows.map((r) => r.stores_covered), rows.map((r) => r.transitions), rows.map((r) => r.duration_ms)]);
-  // Rounds still running when read are read again next time (finished_at arrives later): keep the cursor 60 s behind.
-  sweepCursor = new Date(Math.max(...rows.map((r) => r.started_at.getTime())) - 60_000);
-  stats.sweeps += rows.length;
 }
 
 /** The stores × parts this site's paid alerts point at, for the cluster's fast lane (FAST_TARGETS_EXPORT=1). */
@@ -299,10 +324,10 @@ async function reminderLoop(): Promise<void> {
 }
 
 async function heartbeat(): Promise<void> {
-  const lagSec = stats.lastStatusAt ? Math.round((Date.now() - new Date(stats.lastStatusAt).getTime()) / 1000) : null;
+  const lagSec = relayLag(Date.now(), lastStatusTick, lastEventTick, newestCheck);
   await writeState("relay:alive", {
     host: HOST, at: new Date().toISOString(), startedAt: new Date(started).toISOString(), source: sourceInUse,
-    cursors: { status: statusCursor.toISOString(), eventId: eventCursor, sweeps: sweepCursor.toISOString() },
+    cursors: { status: stats.lastStatusAt, eventId: eventCursor },
     lagSec, ...stats, node: process.version,
   });
 }
@@ -322,7 +347,9 @@ async function main(): Promise<void> {
   loop("status", STATUS_EVERY_MS, mirrorStatus);
   loop("events", EVENTS_EVERY_MS, mirrorEvents);
   loop("state", STATE_EVERY_MS, mirrorState);
-  loop("sweeps", SWEEPS_EVERY_MS, mirrorSweeps);
+  loop("member-timeline", 15_000, backfillTimeline);
+  loop("member-comparison", 750, memberComparison);
+  loop("expire-comparisons", 60_000, clearReports);
   loop("heartbeat", STATE_EVERY_MS, heartbeat);
   if (process.env.FAST_TARGETS_EXPORT === "1") loop("fast-targets", FAST_EXPORT_EVERY_MS, exportFastTargets);
   void reminderLoop();

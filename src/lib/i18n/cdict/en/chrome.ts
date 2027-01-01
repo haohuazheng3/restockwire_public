@@ -21,7 +21,7 @@ export const chrome = {
   },
   theme: { toLight: "Use the light theme", toDark: "Use the dark theme", light: "Light theme", dark: "Dark theme" },
   search: {
-    open: "Find a state, city or store",
+    open: "Find a product, place or page",
     label: "Search",
     placeholder: "ZIP, store, city, state or model",
     clear: "Clear",
@@ -37,7 +37,7 @@ export const chrome = {
   consent: {
     region: "Analytics consent",
     title: "May RestockWire measure this visit?",
-    body: "FlowGlance is the only analytics tool on RestockWire. With your consent it records pages, clicks and form interactions, tied to your email if you are signed in, so we learn which pages actually help people find a phone. It stays off until you accept.",
+    body: "FlowGlance is the only analytics tool on RestockWire. With your consent it records pages, clicks and form interactions, tied to your email if you are signed in, so we learn which pages help people find products. It stays off until you accept.",
     details: "Details",
     accept: "Accept",
     decline: "Decline",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { errorFingerprintText, isBrowserNoise } from "../src/lib/errors";
+import { errorFingerprintText, isBrowserNoise, isCrawlerUa } from "../src/lib/errors";
 
 describe("errorFingerprintText", () => {
   it("groups poller failures that differ only by the random IPv6 source address", () => {
@@ -54,5 +54,19 @@ describe("isBrowserNoise — what the client error route drops (2026-11-08: a Br
     expect(isBrowserNoise("TypeError", "Cannot read properties of undefined (reading 'map')", "x@https://restockwire.com/_next/static/chunks/app/stores/page.js:1:900")).toBe(false);
     expect(isBrowserNoise("Error", "Minified React error #418", reporterFrame)).toBe(false);
     expect(isBrowserNoise("Error", "(no message)", "")).toBe(false);
+  });
+});
+
+describe("2026-12-23: link scanners and crawlers are not visitors", () => {
+  it("drops Microsoft's link-scanner host-object rejection, keeps look-alikes", () => {
+    expect(isBrowserNoise("Error", "Object Not Found Matching Id:1, MethodName:update, ParamCount:4", "r@https://restockwire.com/_next/static/immutable/chunks/15fmxuqtbau5u.js:1:14471")).toBe(true);
+    expect(isBrowserNoise("Error", "Object Not Found", "r@https://restockwire.com/_next/static/immutable/chunks/a.js:1:1")).toBe(false);
+  });
+  it("recognises crawler user agents and leaves real browsers alone", () => {
+    expect(isCrawlerUa("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 (compatible; meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler))")).toBe(true);
+    expect(isCrawlerUa("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)")).toBe(true);
+    expect(isCrawlerUa("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Safari/537.36")).toBe(false);
+    expect(isCrawlerUa("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")).toBe(false);
+    expect(isCrawlerUa(null)).toBe(false);
   });
 });

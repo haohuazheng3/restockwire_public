@@ -1,42 +1,27 @@
 import { PendingLink as Link } from "@/components/ui/PendingLink";
-import { Logo } from "./Logo";
+import { LogoMark } from "./Logo";
 import { AuthNav } from "./AuthNav";
 import { SiteSearch } from "./SiteSearch";
 import { ThemeToggle } from "./ThemeToggle";
-import { CountrySwitcher } from "./CountrySwitcher";
 import { HeaderNav } from "./HeaderNav";
-import { switchCountries } from "./countries";
 import type { Locale } from "@/lib/i18n/locales";
 import { CDICTS } from "@/lib/i18n/cdict/all";
 
-/** `loc`: the page's language version (the home link goes to that version's home). */
 export function Header({ loc }: { loc: Locale }) {
   return (
     <header className="site-header sticky top-0 z-40">
-      {/* The global nav: one translucent bar the page scrolls under (globals.css header.site-header). */}
-      <div className="mx-auto max-w-6xl px-4">
-        {/* One row on every width: mark (+ wordmark from 420 px), nav on md+, then My alerts + search. The "Alert me" call to action lives in the floating AlertBar. */}
-        <div className="flex h-[52px] items-center justify-between gap-2 sm:gap-3">
-          <HomeMark loc={loc} />
-          <HeaderNav variant="main" />
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <AuthNav />
-            <SiteSearch />
-            <CountrySwitcher countries={switchCountries()} />
-            <ThemeToggle />
-          </div>
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-2 px-4 md:flex-nowrap">
+        <Link href="/" className="flex h-[54px] shrink-0 items-center md:me-2"
+          aria-label={CDICTS[loc.lang].chrome.nav.home}>
+          <LogoMark size={32} />
+        </Link>
+        <HeaderNav />
+        <div className="ms-auto flex shrink-0 items-center gap-1.5 lg:gap-2">
+          <AuthNav />
+          <SiteSearch />
+          <ThemeToggle />
         </div>
-        {/* Phones and the Home Screen app (no address bar) still need every section one tap away. */}
-        <HeaderNav variant="sections" />
       </div>
     </header>
-  );
-}
-
-function HomeMark({ loc }: { loc: Locale }) {
-  return (
-    <Link href={loc.native ? `/${loc.id}` : "/"} className="flex min-w-0 shrink items-center" aria-label={CDICTS[loc.lang].chrome.nav.home}>
-      <Logo compact />
-    </Link>
   );
 }

@@ -112,12 +112,8 @@ export const account: CDict["account"] = {
   channels: {
     title: "Zo komen je alerts binnen",
     email: "Alerts per e-mail",
+    always: "{email} krijgt bij elke aanvulling de alert per e-mail.",
     device: "Pushes naar je apparaten",
-    offer: "Extra optie: zet dit aan en {email} krijgt bij elke aanvulling een kopie van de alert, naast de push.",
-    on: "{email} krijgt bij elke aanvulling een kopie van de alert, naast de push.",
-    only: "Zolang geen apparaat meldingen ontvangt, komen je alerts bij een aanvulling binnen op {email}.",
-    computer: "Een computer toont een push alleen als hij wakker is, dus elke alert bij een aanvulling gaat ook naar {email}.",
-    failed: "De wijziging is niet opgeslagen. Tik nog een keer.",
   },
   language: {
     title: "Taal",

@@ -113,7 +113,7 @@ export const account: Dict["account"] = {
 
   install: {
     metaTitle: "アプリを入手：再入荷通知をロック画面に直接",
-    metaDescription: "RestockWireをホーム画面に追加すれば、近くのアップルストアでiPhone Duo、18 Pro、Pro Maxが店頭受け取りに並んだ瞬間に通知が届きます。",
+    metaDescription: "RestockWireをホーム画面に追加すれば、近くのアップルストアでiPhone Duoが店頭受け取りに並んだ瞬間に通知が届きます。",
   },
 
   pricing: {

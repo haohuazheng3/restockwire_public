@@ -129,8 +129,8 @@ export const account = {
 
   /** /phone-alerts (the guide itself is client: cdict install). */
   install: {
-    metaTitle: "Get the app — restock alerts straight to your lock screen",
-    metaDescription: "Put RestockWire on your Home Screen and a notification reaches you the second an iPhone Duo, 18 Pro or Pro Max is listed for pickup at a store near you.",
+    metaTitle: "Phone Push — Set up RestockWire",
+    metaDescription: "Put RestockWire on your Home Screen and a notification reaches you the second an iPhone Duo is listed for pickup at a store near you.",
   },
 
   /** /pricing. Plan names and dollar amounts are not translated (billing is in USD everywhere). */

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { PICKUP_MODEL } from "@/lib/apple/offered";
 import { ensureUser } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
@@ -11,7 +12,6 @@ import { env } from "@/lib/env";
 import { deviceSummary } from "@/lib/devices";
 import { pageLocale, requestLocale, setPageLocale, t } from "@/lib/i18n/server";
 import { dict } from "@/lib/i18n/dict";
-import { signInHome } from "@/lib/i18n/locales";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -40,21 +40,21 @@ export default async function Success({ searchParams }: PageProps<"/checkout/suc
       }
     } catch { /* webhook will reconcile */ }
   }
-  const [watches, devices] = u ? await Promise.all([db().select().from(schema.watches).where(eq(schema.watches.userId, u.id)), deviceSummary(u.id, loc.lang)]) : [[], null];
+  const [watches, devices] = u ? await Promise.all([db().select().from(schema.watches).where(and(eq(schema.watches.userId, u.id), eq(schema.watches.model, PICKUP_MODEL))), deviceSummary(u.id, loc.lang)]) : [[], null];
   const def = plan ? PLANS[plan] : null;
   const saved = watches.filter((w) => w.active).length; // deleted and retired rules stay as inactive rows
   return (
-    <div className="mx-auto max-w-2xl px-4 pt-16">
+    <div className="mx-auto max-w-2xl px-4 pt-7 sm:pt-10">
       {/* FlowGlance's purchase shape: amount in dollars; the Checkout session id makes a reload count once. */}
       {sessionId && <TrackOnce event="purchase" props={{ amount: paidUsd ?? def?.priceUsd ?? 5, currency: "usd", item: plan ?? "plus", id: sessionId }} />}
-      <div className="pane p-8 text-center">
+      <div className="pane p-5 text-center sm:p-8">
         <div className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full bg-ok text-2xl text-[var(--ok-ink)]">✓</div>
         <h1 className="display text-3xl">{synced ? d.isOn(def?.name ?? d.yourPlan) : d.received}</h1>
         <p className="mt-3 text-ink-2">{synced ? (def ? d.onPlan(def.limit) : d.planOn) : d.pending}</p>
-        <div className="mt-6 flex justify-center gap-3">
+        <div className="mt-5 flex flex-wrap justify-center gap-3">
           <Link href="/account" className="btn btn-primary">{d.open}</Link>
           {/* Alerts are set on the home page of the person's language ("/" in English). */}
-          <Link href={`${signInHome(loc.native ? loc : undefined)}#notify`} className="btn btn-ghost">{d.another}</Link>
+          <Link href="/account#phones" className="btn btn-ghost">{d.another}</Link>
         </div>
         <p className="mt-6 text-xs text-ink-3">{d.saved(saved)}</p>
       </div>

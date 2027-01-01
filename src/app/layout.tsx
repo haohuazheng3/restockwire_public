@@ -4,9 +4,10 @@ import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
-import { AlertBar } from "@/components/site/AlertBar";
 import { AlertLightbox } from "@/components/alerts/AlertLightbox";
 import { AlertLinkHost } from "@/components/alerts/AlertLinkHost";
+import { PokemonSetupLightbox } from "@/components/pokemon/PokemonSetupLightbox";
+import { SetupBar } from "@/components/site/SetupBar";
 import { THEME_BOOT, THEME_COLORS } from "@/lib/theme";
 import { Consent } from "@/components/site/Consent";
 import { PwaBoot } from "@/components/pwa/PwaBoot";
@@ -17,8 +18,6 @@ import { VersionWatch } from "@/components/site/VersionWatch";
 import { siteLd } from "@/lib/seo/siteLd";
 import { headers } from "next/headers";
 import { LangProvider } from "@/components/i18n/LangProvider";
-import { LangSuggest } from "@/components/i18n/LangSuggest";
-import { Suspense } from "react";
 import { requestLocale } from "@/lib/i18n/server";
 import { APP_LOCALE_HEADER, nativeLocale } from "@/lib/i18n/locales";
 import { CDICTS } from "@/lib/i18n/cdict/all";
@@ -35,16 +34,15 @@ const INDEXABLE = process.env.NEXT_PUBLIC_INDEXABLE === "1";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: "RestockWire: iPhone restock alerts for every Apple Store", template: "%s · RestockWire" },
-  description:
-    "Live iPhone Duo, 18 Pro and 18 Pro Max pickup stock at every US Apple Store, the hours each store restocks, and a phone alert the second yours is back. From $5 a month.",
+  title: { default: "Pokémon TCG stock & alerts · RestockWire", template: "%s · RestockWire" },
+  description: "Live Pokémon TCG stock, retail prices and restock alerts across US retailers.",
   applicationName: "RestockWire",
   robots: INDEXABLE ? { index: true, follow: true } : { index: false, follow: false },
   openGraph: { type: "website", siteName: "RestockWire", url: SITE },
   twitter: { card: "summary_large_image" },
   icons: {
-    icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
-    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    icon: [{ url: "/icon.svg?v=20261224", type: "image/svg+xml" }, { url: "/icons/icon-192.png?v=20261224", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png?v=20261224", sizes: "180x180", type: "image/png" }],
   },
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "RestockWire", statusBarStyle: "default" },
@@ -80,13 +78,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           signUpUrl="/?signin=1"
         >
           <div className="void-bg" aria-hidden="true" />
-          <Header loc={loc} />
-          <Suspense fallback={null}><LangSuggest /></Suspense>
-          <main className="pb-24 sm:pb-28 flex-1"><NavSkeleton>{children}</NavSkeleton></main>
-          <Footer loc={loc} />
-          <AlertBar />
+            <Header loc={loc} />
+            <main className="pb-24 sm:pb-28 flex-1"><NavSkeleton>{children}</NavSkeleton></main>
+            <Footer />
+          <SetupBar />
           <AlertLinkHost />
           <AlertLightbox />
+          <PokemonSetupLightbox />
           <FreshOnReturn />
           <ErrorReporter />
           <VersionWatch id={process.env.SITE_BUILD ?? ""} />

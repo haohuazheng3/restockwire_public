@@ -3,6 +3,7 @@ import { ensureUser } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
 import { enabledSubscriptionsForUser, sendPushToRows, pushConfigured } from "@/lib/push/server";
 import { deviceLabel, testPayload } from "@/lib/push/payload";
+import { endpointHash } from "@/lib/push/policy";
 import { userById } from "@/lib/auth";
 import { langOfUser } from "@/lib/i18n/notify";
 
@@ -10,30 +11,51 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * "Send a test notification" on the account / install pages. Each enabled device gets its own
- * payload naming the device and the send time, so the user can tell which phone a banner landed on
- * and how long it took. Goes through web-push and Apple/Google exactly like a restock alert.
+ * The Pokémon dashboard tests this installation only. The original account / install
+ * test explicitly checks every connected device.
  */
 export async function POST(req: Request) {
   const u = await ensureUser();
   if (!u) return NextResponse.json({ error: "sign in first" }, { status: 401 });
   if (!pushConfigured()) return NextResponse.json({ error: "push is not configured on the server" }, { status: 503 });
   if (!(await rateLimit(`push-test:${u.id}`, 10, 60 * 60 * 1000))) return NextResponse.json({ error: "too many tests — try again in an hour" }, { status: 429 });
-  const rows = await enabledSubscriptionsForUser(u.id);
-  if (rows.length === 0) return NextResponse.json({ error: "no device has notifications on" }, { status: 400 });
+  const body = (await req.json().catch(() => null)) as { delaySec?: unknown; testFor?: unknown; device?: unknown } | null;
+  if (!body || typeof body !== "object" || Array.isArray(body) || (body.device !== undefined && !body.testFor)) {
+    return NextResponse.json({ error: "Invalid test." }, { status: 400 });
+  }
+  const pokemon = body?.testFor === "pokemon";
+  const ps5 = body?.testFor === "ps5";
+  const gpu = body?.testFor === "gpu";
+  const scoped = pokemon || ps5 || gpu;
+  if (body?.testFor !== undefined && !scoped) return NextResponse.json({ error: "Unknown test." }, { status: 400 });
+  if (scoped && (typeof body.device !== "string" || body.device.length !== 12)) {
+    return NextResponse.json({ error: "Refresh and test this device again." }, { status: 400 });
+  }
   // iPhone shows no banner while the Home Screen app is open in front, so the test there waits a few seconds
   // (testDelaySec) for the person to go to the Home Screen or lock the phone. The wait is on the server: an app in
   // the background gets no timers, but a request already sent keeps going (FlowGlance 11-07: 28 people pressed the
   // test 3+ times inside the iPhone app, seeing nothing).
-  const body = (await req.json().catch(() => null)) as { delaySec?: unknown } | null;
   const delaySec = testDelaySec(body?.delaySec);
   if (delaySec) await new Promise((r) => setTimeout(r, delaySec * 1000));
+  const enabled = await enabledSubscriptionsForUser(u.id);
+  // Match only active rows owned by this account. Never broadcast on a stale or ambiguous match.
+  const rows = scoped ? enabled.filter((r) => endpointHash(r.endpoint) === body.device) : enabled;
+  if (scoped && rows.length !== 1) {
+    return NextResponse.json({ error: "Reconnect Phone Push on this device." }, { status: 409 });
+  }
+  if (!rows.length) return NextResponse.json({ error: "no device has notifications on" }, { status: 400 });
+  if (scoped && !(await rateLimit(`pk-push-test:${u.id}:${rows[0].id}`, 1, 5000))) {
+    return NextResponse.json({ error: "Wait a few seconds before testing again." }, { status: 429 });
+  }
   const now = new Date();
   const lang = langOfUser((await userById(u.id))?.locale);
   const results = await Promise.all(
     rows.map(async (row) => {
       const device = deviceLabel(row, lang);
-      const r = await sendPushToRows([row], testPayload({ device, now, lang }), { ttlSec: 60, source: "web" });
+      // The graphics card test is written here: the shared payload file also ships to the poller hosts.
+      const base = testPayload({ device, now, lang, pokemon, ps5 });
+      const note = gpu ? { ...base, title: "RestockWire · Graphics card test", url: "/account/gpu#notifications", tag: "gpu-test" } : base;
+      const r = await sendPushToRows([row], note, { ttlSec: 60, source: "web" });
       return { device, ok: r.sent === 1, disabled: r.disabled === 1, error: r.errors[0] ?? null };
     }),
   );

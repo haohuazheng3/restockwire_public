@@ -16,7 +16,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
   return {
     name: "RestockWire",
     short_name: "RestockWire",
-    description: "A phone alert the second an iPhone Duo, 18 Pro or 18 Pro Max is back for pickup at your Apple Stores, with live stock and each store's restock hours.",
+    description: "Live stock checks and restock alerts for Pokémon TCG.",
     id: "/",
     start_url: `/account?from=app${lang}`,
     scope: "/",
@@ -26,13 +26,13 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     theme_color: "#f5f5f7",
     categories: ["shopping", "utilities"],
     icons: [
-      { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-      { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icons/icon-192.png?v=20261224", sizes: "192x192", type: "image/png" },
+      { src: "/icons/icon-512.png?v=20261224", sizes: "512x512", type: "image/png" },
+      { src: "/icons/maskable-512.png?v=20261224", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "My alerts", url: `/account?from=app${lang}`, icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
-      { name: "Stock map", url: "/live-map?from=app", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "My alerts", url: `/account?from=app${lang}`, icons: [{ src: "/icons/icon-192.png?v=20261224", sizes: "192x192" }] },
+      { name: "Pokémon Live", url: "/pokemon/us?from=app", icons: [{ src: "/icons/icon-192.png?v=20261224", sizes: "192x192" }] },
     ],
   };
 }

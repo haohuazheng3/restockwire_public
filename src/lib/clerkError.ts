@@ -29,7 +29,7 @@ export function clerkSentence(e: unknown): string | undefined {
 export function clerkMessage(e: unknown, table: Record<string, string>, english: boolean, fallback: string): string {
   const code = clerkCode(e);
   if (!english && code && Object.hasOwn(table, code)) return table[code];
-  return clerkSentence(e) ?? fallback;
+  return clerkSentence(e) || (code && Object.hasOwn(table, code) ? table[code] : fallback);
 }
 
 /** True when Clerk has no account for the address, which sends the form to sign-up. Without a code, the wording decides. */

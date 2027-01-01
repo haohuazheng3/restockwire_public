@@ -79,6 +79,6 @@ export const install: CDict["install"] = {
     androidAlert: { title: "Vill du tillåta att RestockWire skickar aviseringar till dig?", dontAllow: "Tillåt inte", allow: "Tillåt" },
     desktopAlert: { wantsTo: "restockwire.com vill", show: "Visa aviseringar", block: "Blockera", allow: "Tillåt" },
     desktopInstall: { callout: "Installera", title: "Installera RestockWire", text: "Körs i ett separat fönster", cancel: "Avbryt", install: "Installera" },
-    lockScreen: { date: "torsdag 29 oktober", now: "nu", title: "iPhone 18 Pro 512GB glaciär", body: "Apple Mall of Scandinavia · Solna – Tillgänglig idag. Reservera på apple.com." },
+    lockScreen: { date: "torsdag 29 oktober", now: "nu", title: "iPhone Duo 512GB natthimmel", body: "Apple Mall of Scandinavia · Solna – Tillgänglig idag. Reservera på apple.com." },
   },
 };

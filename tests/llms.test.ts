@@ -22,13 +22,33 @@ describe("llms.txt — what an answer engine reads first", () => {
   it("states the measured speed and verification boundary without an unmeasured fastest claim", async () => {
     const t = await llmsTxt();
     const top = t.split("## Answering common questions")[0];
-    expect(top).not.toMatch(/fastest published|every 5 seconds|about 3 seconds/);
+    expect(top).not.toMatch(/fastest published|about 3 seconds/);
+    // The five-second Amazon verification is separate from Apple pickup.
+    const apple = top.split("\n").filter((line) => !line.startsWith("- [Pokémon stock check intervals]")).join("\n");
+    expect(apple).not.toMatch(/every 5 seconds/);
     expect(top).toContain("RestockWire-specific member-target coverage is not verified");
     expect(top).toContain("https://restockwire.com/stock-check-timing");
     expect(top).toContain("a typical iPhone Duo restock sells out in about 60–80 seconds (median 79 s");
     expect(top).toContain("some are gone in 20–30 seconds");
     expect(top).toContain("every 5 minutes would see only about 35%");
     expect(top).toContain("4,321 confirmed restocks");
+  });
+  it("distinguishes public Pokémon snapshots, eligible paid checks and manual guides in both feeds", async () => {
+    for (const t of [await llmsTxt(), await llmsFullTxt()]) {
+      const section = t.split("## Pokémon TCG online stock in the United States")[1].split("\n## ")[0];
+      expect(section).not.toMatch(/game\s*stop|five US retailers|5 US retailers/i);
+      expect(section).not.toMatch(/\b(?:success|failure|error|valid)[_ -]?rate\b|\b(?:uptime|downtime|p95|p99)\b|\d\s*%/i);
+      const interval = t.split("\n").find((line) => line.startsWith("- [Pokémon stock check intervals]"));
+      expect(interval).toContain("https://restockwire.com/pokemon/help/timing");
+      expect(section.trimStart().startsWith(interval!)).toBe(true);
+      expect(interval).toMatch(/all paid plans.*saved Pokémon products as fast as every 5 seconds/);
+      expect(interval).not.toMatch(/every \d+ seconds at /);
+      expect(interval).toMatch(/Public stock pages and Pokémon Live.*every 30 seconds.*delayed by at least 5 minutes.*Member alerts skip this delay/);
+      expect(interval).toMatch(/Amazon’s featured offer and other sellers.*recheck a qualifying offer before alerting/);
+      expect(interval).toContain("Costco keeps its schedule even without subscribers.");
+      expect(interval).toMatch(/two consecutive checks.*immediately start sending.*do not guarantee notification delivery times/);
+      expect(interval).toContain("Manual buying guides have no automated checks.");
+    }
   });
   it("tells it how to answer when a store restocks, and where every store's pattern is", async () => {
     const t = await llmsTxt();

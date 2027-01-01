@@ -8,7 +8,9 @@ import { intlRunner } from "../stock/cluster";
 import { readState } from "../stock/sweep";
 import { stripePermissions } from "./stripeCheck";
 import { env } from "../env";
-import { STORES, PART_INDEX, MODELS, ALL_PART_NUMBERS, phoneKeyFor, type ModelKey } from "../apple/catalog";
+import { STORES, PART_INDEX } from "../apple/catalog";
+import { PICKUP_PHONE, PICKUP_MODEL } from "../apple/offered";
+import { PICKUP_PARTS, US_PICKUP_PARTS } from "../apple/pickupParts";
 import type { CountryCode } from "../apple/countries";
 
 /*
@@ -19,8 +21,8 @@ import type { CountryCode } from "../apple/countries";
  */
 const US_REQUEST = isNull(schema.pollLog.country);
 const US_SWEEP = ne(schema.sweeps.mode, "intl");
-const usStock = () => inArray(schema.storeSkuStatus.partNumber, ALL_PART_NUMBERS);
-const usEvents = () => inArray(schema.availabilityEvents.partNumber, ALL_PART_NUMBERS);
+const usStock = () => inArray(schema.storeSkuStatus.partNumber, US_PICKUP_PARTS);
+const usEvents = () => inArray(schema.availabilityEvents.partNumber, US_PICKUP_PARTS);
 import type { HealthSnapshot, Heartbeat } from "./health";
 
 /* ------------------------------------------------------------------ buckets */
@@ -198,17 +200,13 @@ export async function stockByModel() {
     .from(schema.storeSkuStatus)
     .where(usStock())
     .groupBy(schema.storeSkuStatus.partNumber, schema.storeSkuStatus.status);
-  const byModel = new Map<ModelKey, { available: number; unavailable: number; unknown: number }>();
-  for (const m of MODELS) byModel.set(m.key, { available: 0, unavailable: 0, unknown: 0 });
+  const counts = { available: 0, unavailable: 0, unknown: 0 };
   for (const r of rows) {
-    const item = PART_INDEX.get(r.partNumber);
-    if (!item) continue;
-    const key = phoneKeyFor(item.model);
-    if (!key) continue;
-    const e = byModel.get(key)!;
-    if (r.status === "available") e.available += r.n; else if (r.status === "unavailable") e.unavailable += r.n; else e.unknown += r.n;
+    if (r.status === "available") counts.available += r.n;
+    else if (r.status === "unavailable") counts.unavailable += r.n;
+    else counts.unknown += r.n;
   }
-  return MODELS.map((m) => ({ model: m, ...byModel.get(m.key)! }));
+  return [{ model: PICKUP_PHONE, ...counts }];
 }
 
 export async function skuTable() {
@@ -266,6 +264,7 @@ export async function watchesTable(limit = 200) {
     .from(schema.watches)
     .leftJoin(schema.users, eq(schema.users.id, schema.watches.userId))
     .leftJoin(schema.subscriptions, eq(schema.subscriptions.id, schema.watches.subscriptionId))
+    .where(eq(schema.watches.model, PICKUP_MODEL))
     .orderBy(desc(schema.watches.createdAt))
     .limit(limit);
 }
@@ -304,7 +303,7 @@ export async function pollLogRows(o: PageOpts & { status?: "all" | "fail" | "541
 }
 
 export async function notificationRows(o: PageOpts & { channel?: string; status?: string } = {}) {
-  const conds: SQL[] = [];
+  const conds: SQL[] = [inArray(schema.notifications.partNumber, PICKUP_PARTS)];
   if (o.channel) conds.push(eq(schema.notifications.channel, o.channel));
   if (o.status) conds.push(eq(schema.notifications.status, o.status));
   return db()
@@ -343,7 +342,9 @@ export async function tableStats() {
 }
 
 export async function stateDump() {
-  const [poller, app] = await Promise.all([db().select().from(schema.pollerState), db().select().from(schema.appState)]);
+  const [poller, app] = await Promise.all([db().select().from(schema.pollerState)
+    .where(sql`${schema.pollerState.key} not like 'member:%' and ${schema.pollerState.key} not like 'pokemon:public:%'`),
+  db().select().from(schema.appState)]);
   return { poller, app };
 }
 

@@ -6,7 +6,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
-import { urlBase64ToBytes } from "@/lib/push/payload";
+import { urlBase64ToBytes } from "@/lib/push/policy";
 
 // "BA" + 63 zero bytes → a 65-byte uncompressed P-256 point in base64url.
 const KEY = "BA" + "A".repeat(85);

@@ -107,7 +107,7 @@ export const account: Dict["account"] = {
 
   install: {
     metaTitle: "Hemskärmsappen – påfyllningar på låsskärmen",
-    metaDescription: "RestockWire på hemskärmen: notisen landar samma sekund som en iPhone Duo, 18 Pro eller Pro Max går att hämta i en butik nära dig. Inget att ladda ner.",
+    metaDescription: "RestockWire på hemskärmen: notisen landar samma sekund som en iPhone Duo går att hämta i en butik nära dig. Inget att ladda ner.",
   },
 
   pricing: {

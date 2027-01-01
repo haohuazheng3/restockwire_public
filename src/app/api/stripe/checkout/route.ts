@@ -1,16 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { eq, and } from "drizzle-orm";
+import { PICKUP_MODEL } from "@/lib/apple/offered";
 import { ensureUser } from "@/lib/auth";
-import { BillingPermissionError, createCheckout, changePlan, portalUrl, userPlan } from "@/lib/billing";
+import { BillingPermissionError, changePlan, portalUrl, userPlan } from "@/lib/billing";
 import { userById } from "@/lib/auth";
 import { comparePlans, isPaidPlan } from "@/lib/plans";
 import { db, schema } from "@/lib/db";
 import { recordError, errorMessage } from "@/lib/errors";
 import { logOps } from "@/lib/ops";
-import { cookies } from "next/headers";
-import { LANG_COOKIE, nativeLocale } from "@/lib/i18n/locales";
-import { langOfUser } from "@/lib/i18n/notify";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +16,7 @@ export const dynamic = "force-dynamic";
 const Body = z.object({ plan: z.enum(["plus", "pro", "max"]), watchId: z.string().min(1).optional(), confirm: z.boolean().optional(), prorationDate: z.number().int().positive().optional() });
 
 /**
- * Pick a paid plan. No subscription yet → Stripe Checkout (card or Link; Stripe's page is the review).
+ * Member plan changes only. Retired pickup plans cannot start a new subscription.
  * Already on a paid plan → switch only with `confirm: true`, after the user saw the preview
  * (POST /api/billing/preview); a request without it gets { needsConfirm } and changes nothing. An upgrade's
  * difference is charged now; if the bank wants to confirm it, the old plan stays and the user is sent to
@@ -32,7 +30,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "bad request" }, { status: 400 });
   const { plan, watchId } = parsed.data;
   if (watchId) {
-    const [watch] = await db().select({ id: schema.watches.id }).from(schema.watches).where(and(eq(schema.watches.id, watchId), eq(schema.watches.userId, u.id))).limit(1);
+    const [watch] = await db().select({ id: schema.watches.id }).from(schema.watches).where(and(eq(schema.watches.id, watchId), eq(schema.watches.userId, u.id), eq(schema.watches.model, PICKUP_MODEL))).limit(1);
     if (!watch) return NextResponse.json({ error: "watch not found" }, { status: 404 });
   }
   try {
@@ -50,10 +48,7 @@ export async function POST(req: Request) {
       await logOps("web", "info", r.startsAt ? `plan change ${current.plan.key} → ${plan} at renewal` : comparePlans(plan, current.plan.key) === 0 ? `plan change undone: stays ${plan}` : `plan changed ${current.plan.key} → ${plan}`, { userId: u.id, ...(r.startsAt ? { startsAt: r.startsAt } : {}) });
       return NextResponse.json({ changed: true, plan, startsAt: r.startsAt ?? null });
     }
-    // Stripe's page in the language the person is using now (cookie), else their account's.
-    const lang = nativeLocale((await cookies()).get(LANG_COOKIE)?.value)?.lang ?? langOfUser((await userById(u.id))?.locale);
-    const url = await createCheckout(u.id, u.email, plan, watchId ?? null, lang);
-    return NextResponse.json({ url });
+    return NextResponse.json({ error: "Pickup plans are closed to new subscriptions." }, { status: 410 });
   } catch (e) {
     await recordError("web", `checkout failed: ${errorMessage(e)}`, { userId: u.id, plan });
     if (e instanceof BillingPermissionError) return NextResponse.json({ error: "Plan changes are offline for a moment. Your current plan keeps working.", code: "billing_permission" }, { status: 503 });

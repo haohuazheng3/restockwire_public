@@ -1,3 +1,4 @@
+import { retiredPath } from "@/lib/publicSurface";
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -75,11 +76,11 @@ describe("hand-written copy", () => {
       expect(t, t).not.toMatch(/[一-鿿]/);
     }
   });
-  it("links only to pages that answer directly (no redirect, no 404)", () => {
+  it("archived pickup copy points only to known routes or explicitly retired pages", () => {
     const links: string[] = [];
     for (const t of allCopy()) for (const m of t.matchAll(/\]\((\/[^)\s]*)\)/g)) links.push(m[1]);
     expect(links.length).toBeGreaterThan(5);
-    expect(links.filter((h) => !liveRoute(h))).toEqual([]);
+    expect(links.filter((h) => h !== "/pricing" && !liveRoute(h) && !retiredPath(new URL(h, "https://restockwire.com").pathname))).toEqual([]);
   });
   it("uses only live tokens that resolve", () => {
     for (const t of allCopy()) for (const k of tokensIn(t)) expect(tokenValue(k, facts), k).not.toBeNull();

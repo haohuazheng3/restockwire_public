@@ -114,12 +114,8 @@ export const account: CDict["account"] = {
   channels: {
     title: "Så når notiserna dig",
     email: "Notiser via mejl",
+    always: "{email} får varje påfyllningsnotis via e-post.",
     device: "Pushnotiser till dina enheter",
-    offer: "Ett valfritt tillägg: slå på det här så får {email} en kopia av varje påfyllningsnotis, utöver pushnotisen.",
-    on: "{email} får en kopia av varje påfyllningsnotis, utöver pushnotisen.",
-    only: "Så länge ingen enhet tar emot notiser kommer dina påfyllningsnotiser till {email}.",
-    computer: "En dator visar en pushnotis bara när den är vaken, så varje påfyllningsnotis går också till {email}.",
-    failed: "Ändringen sparades inte. Tryck en gång till.",
   },
   language: {
     title: "Språk",

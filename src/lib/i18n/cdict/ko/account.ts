@@ -109,12 +109,8 @@ export const account: CDict["account"] = {
   channels: {
     title: "알림이 도착하는 길",
     email: "이메일 알림",
+    always: "재입고 알림이 올 때마다 {email} 주소로 메일이 가요.",
     device: "기기로 받는 푸시",
-    offer: "추가로 쓸 수 있는 기능이에요. 켜 두면 푸시와 함께, 재입고 알림이 올 때마다 {email} 주소로도 한 통씩 가요.",
-    on: "푸시와 함께, 재입고 알림이 올 때마다 {email} 주소로도 한 통씩 가요.",
-    only: "알림을 받는 기기가 없는 동안에는 재입고 알림이 {email} 주소로 가요.",
-    computer: "컴퓨터는 깨어 있을 때만 푸시를 보여 주기 때문에, 재입고 알림이 {email} 주소로도 함께 가요.",
-    failed: "변경 내용이 저장되지 않았어요. 한 번 더 눌러 주세요.",
   },
   language: {
     title: "표시 언어",

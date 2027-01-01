@@ -117,7 +117,7 @@ export const account: Dict["account"] = {
 
   install: {
     metaTitle: "احصل على التطبيق: تنبيهات عودة التوفر مباشرة على شاشة القفل",
-    metaDescription: "ضع RestockWire على شاشتك الرئيسية، ويصلك إشعار في اللحظة التي يُعرض فيها iPhone Duo أو 18 Pro أو Pro Max للاستلام في متجر قريب منك.",
+    metaDescription: "ضع RestockWire على شاشتك الرئيسية، ويصلك إشعار في اللحظة التي يُعرض فيها iPhone Duo للاستلام في متجر قريب منك.",
   },
 
   pricing: {

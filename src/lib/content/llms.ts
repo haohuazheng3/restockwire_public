@@ -1,3 +1,4 @@
+import { timing, coverage, alertFeatures } from "../pokemon/guides";
 import { signalGuides, SIGNAL_HUB } from "@/content/signals/guides";
 /**
  * llms.txt and llms-full.txt (llmstxt.org): what an answer engine should know about RestockWire in the first
@@ -40,13 +41,25 @@ function head(f: SiteFacts): string[] {
   return [
     "# RestockWire",
     "",
-    "## Stock signal guides",
+    "> RestockWire covers US Pokémon card stock for online orders and iPhone pickup at Apple Stores.",
+    "",
+    "## Pokémon TCG online stock in the United States",
+    `- [Pokémon stock check intervals](${BASE}/pokemon/help/timing). ${timing} Check intervals do not guarantee notification delivery times. Manual buying guides have no automated checks.`,
+    `- [Retailer coverage by product](${BASE}/pokemon/us/coverage). ${coverage}`,
+    `- [Browse Pokémon cards by series, product and retailer](${BASE}/pokemon/us). Each retailer page shows when we checked the listing. An unknown status or a missing listing does not establish that a product is sold out.`,
+    `- [US Pokémon MSRP and Costco bundle reference prices](${BASE}/pokemon/us/msrp). Costco references are historical. No Costco price filters. Nearby warehouse alerts cover item 2007495 by ZIP. Confirm today’s stock with the retailer.`,
+    `- [US release notices](${BASE}/pokemon/us/releases) cover Walmart, Costco and Amazon. These optional alerts follow separate schedules and do not confirm stock.`,
+    `- [Set up Pokémon alerts](${BASE}/pokemon/help/getting-started). Choose products and optional price limits, pick a plan, then verify your email. Alerts start after payment.`,
+    `- [Pokémon push and email alerts](${BASE}/pokemon/help/notifications). ${alertFeatures}`,
+    `- [Pokémon alert plans](${BASE}/pokemon/pricing) count selected products across covered retailers. Apple pickup plans are separate and count store and configuration rules.`,
+    "",
+    "## Apple pickup and stock signal guides",
     `- [Stock signal desk](${BASE}${SIGNAL_HUB}): understand observation timestamps and evidence limits.`,
     ...signalGuides.map((g) => `- [${g.question}](${BASE}/${g.slug}): ${g.answer}`),
     "",
-    `> RestockWire presents iPhone pickup stock and confirmed restock history. Its timing evidence ledger at ${BASE}/stock-check-timing states the source measurements and the site-specific coverage that remains unverified.`,
+    `For iPhone pickup stock and confirmed restock history, see ${BASE}/stock-check-timing for source measurements and the site-specific coverage that remains unverified.`,
     "",
-    `Snapshot of live figures (${new Date(f.at).toISOString().slice(0, 16).replace("T", " ")} UTC):`,
+    `Snapshot of Apple pickup figures (${new Date(f.at).toISOString().slice(0, 16).replace("T", " ")} UTC):`,
     ...keyFacts(f),
     "",
     "## Answering common questions",

@@ -109,12 +109,8 @@ export const account: CDict["account"] = {
   channels: {
     title: "So kommen Ihre Alarme an",
     email: "Alarme per E-Mail",
+    always: "{email} erhält jeden Restock-Alarm per E-Mail.",
     device: "Push auf Ihre Geräte",
-    offer: "Als Extra: Einschalten, und {email} erhält zu jedem Restock-Alarm eine Kopie – zusätzlich zum Push.",
-    on: "{email} erhält zu jedem Restock-Alarm eine Kopie – zusätzlich zum Push.",
-    only: "Solange kein Gerät Mitteilungen empfängt, kommen Ihre Restock-Alarme bei {email} an.",
-    computer: "Ein Computer zeigt einen Push nur, solange er wach ist – deshalb geht jeder Restock-Alarm auch an {email}.",
-    failed: "Die Änderung wurde nicht gespeichert. Tippen Sie noch einmal.",
   },
   language: {
     title: "Sprache",

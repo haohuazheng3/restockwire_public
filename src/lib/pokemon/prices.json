@@ -1,0 +1,289 @@
+{
+  "30th-celebration-elite-trainer-box": {
+    "cents": 4999,
+    "kind": "msrp",
+    "source": "https://www.pokeguardian.com/3203075_pokemon-tcg-30th-celebration-set-revealed",
+    "source2": "https://www.phdgames.com/2026/07/10/pokemon-tcg-30th-celebration/",
+    "note": "Standard nine-pack Elite Trainer Box. The Pokémon Center edition has extra packs."
+  },
+  "30th-celebration-booster-bundle": {
+    "cents": 2694,
+    "kind": "msrp",
+    "source": "https://www.pokeguardian.com/3203075_pokemon-tcg-30th-celebration-set-revealed",
+    "source2": "https://www.phdgames.com/2026/07/10/pokemon-tcg-30th-celebration/",
+    "note": "One six-pack Booster Bundle."
+  },
+  "ascended-heroes-elite-trainer-box": {
+    "cents": 4999,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2025/11/21/pokemon-tcg-mega-evolution-ascended-heroes/",
+    "source2": "https://www.pokeguardian.com/2832227_mega-evolution-ascended-heroes-special-set-officially-revealed",
+    "note": "Standard nine-pack Elite Trainer Box."
+  },
+  "prismatic-evolutions-elite-trainer-box": {
+    "cents": 4999,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2024/11/08/pokemon-tcg-scarlet-amp-violetprismatic-evolutions/",
+    "source2": "https://www.pokeguardian.com/2132134_scarlet-violet-prismatic-evolutions-special-set-officially-revealed",
+    "note": "Standard nine-pack Elite Trainer Box."
+  },
+  "ascended-heroes-booster-bundle": {
+    "cents": 2694,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2025/11/21/pokemon-tcg-mega-evolution-ascended-heroes/",
+    "source2": "https://www.pokeguardian.com/2832227_mega-evolution-ascended-heroes-special-set-officially-revealed",
+    "note": "One six-pack Booster Bundle."
+  },
+  "30th-celebration-ultra-premium-collection": {
+    "cents": 17999,
+    "kind": "msrp",
+    "source": "https://icv2.com/articles/news/view/62819/pokemon-tcg-30th-celebration-ultra-premium-collections-unveiled",
+    "source2": "https://www.pokeguardian.com/3203075_pokemon-tcg-30th-celebration-set-revealed",
+    "note": "One Day or Night collection. The Costco pair has its own price."
+  },
+  "destined-rivals-elite-trainer-box": {
+    "cents": 4999,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2025/03/27/pokemon-tcg-destined-rivals/",
+    "source2": "https://www.potomacdist.com/detail.asp?itemid=pokesvdretb",
+    "note": "Standard nine-pack Elite Trainer Box."
+  },
+  "30th-celebration-poster-collection": {
+    "cents": 1499,
+    "kind": "msrp",
+    "source": "https://www.pokeguardian.com/3203075_pokemon-tcg-30th-celebration-set-revealed",
+    "source2": "https://www.phdgames.com/2026/07/10/pokemon-tcg-30th-celebration/",
+    "note": "One three-pack Poster Collection."
+  },
+  "30th-celebration-ditto-premium-collection": {
+    "cents": 3999,
+    "kind": "msrp",
+    "source": "https://www.pokeguardian.com/3203075_pokemon-tcg-30th-celebration-set-revealed",
+    "source2": "https://www.phdgames.com/2026/07/10/pokemon-tcg-30th-celebration/",
+    "note": "One Ditto Premium Collection with eight packs."
+  },
+  "30th-celebration-mini-tin": {
+    "cents": 999,
+    "kind": "msrp",
+    "source": "https://www.pokeguardian.com/3203075_pokemon-tcg-30th-celebration-set-revealed",
+    "source2": "https://pocketmonsters.net/news/9330",
+    "note": "One two-pack Mini Tin."
+  },
+  "30th-celebration-ex-box": {
+    "cents": 2199,
+    "kind": "msrp",
+    "source": "https://www.pokeguardian.com/3203075_pokemon-tcg-30th-celebration-set-revealed",
+    "source2": "https://www.phdgames.com/2026/07/10/pokemon-tcg-30th-celebration/",
+    "note": "One Sylveon ex or Greninja ex box with four packs."
+  },
+  "30th-celebration-tin": {
+    "kind": "variant",
+    "cents": 2999,
+    "fourPackMsrp": 2199,
+    "source": "https://www.target.com/p/-/A-1010892069",
+    "source2": "https://www.setpulls.com/blog/30th-celebration-ex-tin",
+    "note": "The five-pack tin’s price is a Target reference, not an MSRP."
+  },
+  "prismatic-evolutions-super-premium-collection": {
+    "cents": 8999,
+    "kind": "msrp",
+    "source": "https://icv2.com/articles/news/view/59173/new-pokemon-tcg-scarlet-violet-prismatic-evolutions-super-premium-collection-incoming",
+    "note": "One Eevee Super-Premium Collection with 15 packs."
+  },
+  "30th-celebration-elite-trainer-box-and-booster-bundle-2-pack": {
+    "cents": 12599,
+    "kind": "retail",
+    "source": "https://www.costco.com/p/-/4201053980",
+    "note": "Costco item 2007497. The entire set includes two ETBs and two Booster Bundles."
+  },
+  "30th-celebration-ultra-premium-collection-2-pack-day-and-night": {
+    "cents": 28799,
+    "kind": "retail",
+    "source": "https://www.costco.com/p/-/4201063569",
+    "note": "Costco item 2007501. The entire set includes both Day and Night collections."
+  },
+  "30th-celebration-mew-figure-collection": {
+    "cents": 2999,
+    "kind": "msrp",
+    "source": "https://www.pokeguardian.com/3203075_pokemon-tcg-30th-celebration-set-revealed",
+    "source2": "https://www.phdgames.com/2026/07/10/pokemon-tcg-30th-celebration/",
+    "note": "One Mew Figure Collection with five packs."
+  },
+  "30th-celebration-mewtwo-figure-collection": {
+    "cents": 2999,
+    "kind": "msrp",
+    "source": "https://www.pokeguardian.com/3203075_pokemon-tcg-30th-celebration-set-revealed",
+    "source2": "https://www.phdgames.com/2026/07/10/pokemon-tcg-30th-celebration/",
+    "note": "One Mewtwo Figure Collection with five packs."
+  },
+  "chaos-rising-booster-bundle": {
+    "cents": 2694,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2026/03/13/pokemon-tcg-mega-evolution-chaos-rising/",
+    "note": "One six-pack Booster Bundle."
+  },
+  "chaos-rising-elite-trainer-box": {
+    "cents": 4999,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2026/03/13/pokemon-tcg-mega-evolution-chaos-rising/",
+    "note": "Standard nine-pack Elite Trainer Box."
+  },
+  "prismatic-evolutions-booster-bundle": {
+    "cents": 2694,
+    "kind": "msrp",
+    "source": "https://www.pokeguardian.com/2132134_scarlet-violet-prismatic-evolutions-special-set-officially-revealed",
+    "note": "One six-pack Booster Bundle."
+  },
+  "151-booster-bundle": {
+    "cents": 2694,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2023/06/27/151/",
+    "source2": "https://www.pokeguardian.com/1361489_scarlet-violet-151-special-set-revealed",
+    "note": "One English 151 six-pack Booster Bundle."
+  },
+  "phantasmal-flames-elite-trainer-box": {
+    "cents": 4999,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2025/09/11/pokemon-tcg-phantasmal-flames/",
+    "source2": "https://www.pokeguardian.com/2687306_mega-evolution-phantasmal-flames-officially-revealed",
+    "note": "Standard nine-pack Elite Trainer Box."
+  },
+  "30th-celebration-binder-collection": {
+    "cents": 3199,
+    "kind": "msrp",
+    "source": "https://www.pokeguardian.com/3203075_pokemon-tcg-30th-celebration-set-revealed",
+    "source2": "https://www.phdgames.com/2026/07/10/pokemon-tcg-30th-celebration/",
+    "note": "One nine-pocket anniversary binder and five 30th Celebration packs."
+  },
+  "phantasmal-flames-booster-bundle": {
+    "cents": 2694,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2025/09/11/pokemon-tcg-phantasmal-flames/",
+    "source2": "https://www.pokeguardian.com/2687306_mega-evolution-phantasmal-flames-officially-revealed",
+    "note": "One Booster Bundle with six Phantasmal Flames packs."
+  },
+  "white-flare-elite-trainer-box": {
+    "cents": 4999,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2025/05/08/pokemon-tcg-black-bolt-white-flare/",
+    "source2": "https://www.pokeguardian.com/2490337_scarlet-violet-black-bolt-and-scarlet-violet-white-flare-officially-revealed-as-split-expansion-for-pokemon-tcg-international-release",
+    "note": "Standard White Flare box with nine packs and a Tornadus promo."
+  },
+  "ascended-heroes-premium-poster-collection": {
+    "cents": 4999,
+    "kind": "msrp",
+    "source": "https://www.pokeguardian.com/2832227_mega-evolution-ascended-heroes-special-set-officially-revealed",
+    "source2": "https://www.phdgames.com/2025/11/21/pokemon-tcg-mega-evolution-ascended-heroes/",
+    "note": "One Mega Lucario or Mega Gardevoir collection with ten packs and a double-sided poster."
+  },
+  "perfect-order-elite-trainer-box-and-booster-bundle-2-pack": {
+    "cents": 12499,
+    "kind": "retail",
+    "source": "https://www.costco.com/p/-/4201042378",
+    "note": "Costco item 2007493. Two Perfect Order ETBs and two Booster Bundles, 30 packs total."
+  },
+  "ascended-heroes-5-mini-tins-and-5-promo-cards-2-pack": {
+    "cents": 8699,
+    "kind": "retail",
+    "source": "https://www.costco.com/p/-/4201046749",
+    "note": "Costco item 2007495. One online order includes both five-tin sets and ten promo cards."
+  },
+  "30th-celebration-mew-and-mewtwo-figure-collection-2-pack": {
+    "cents": 5099,
+    "kind": "retail",
+    "source": "https://www.costco.com/p/-/4201057705",
+    "note": "Costco item 2007498. One Mew and one Mewtwo Figure Collection with ten packs in total."
+  },
+  "delta-reign-elite-trainer-box": {
+    "cents": 4999,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2026/08/20/pokemon-tcg-mega-evolution-delta-reign/",
+    "note": "Standard nine-pack Elite Trainer Box."
+  },
+  "delta-reign-booster-bundle": {
+    "cents": 2694,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2026/08/20/pokemon-tcg-mega-evolution-delta-reign/",
+    "note": "One six-pack Booster Bundle."
+  },
+  "delta-reign-booster-display-box": {
+    "cents": 16164,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2026/08/20/pokemon-tcg-mega-evolution-delta-reign/",
+    "note": "One sealed display of 36 booster packs."
+  },
+  "pitch-black-elite-trainer-box": {
+    "cents": 4999,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2026/05/01/pokemon-tcg-mega-evolution-pitch-black/",
+    "note": "Standard nine-pack Elite Trainer Box."
+  },
+  "pitch-black-booster-bundle": {
+    "cents": 2694,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2026/05/01/pokemon-tcg-mega-evolution-pitch-black/",
+    "note": "One six-pack Booster Bundle."
+  },
+  "pitch-black-booster-display-box": {
+    "cents": 16164,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2026/05/01/pokemon-tcg-mega-evolution-pitch-black/",
+    "note": "One sealed display of 36 booster packs."
+  },
+  "black-bolt-elite-trainer-box": {
+    "cents": 4999,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2025/05/08/pokemon-tcg-black-bolt-white-flare/",
+    "source2": "https://www.pokeguardian.com/2490337_scarlet-violet-black-bolt-and-scarlet-violet-white-flare-officially-revealed-as-split-expansion-for-pokemon-tcg-international-release",
+    "note": "Standard Black Bolt box with nine packs and a Thundurus promo."
+  },
+  "perfect-order-booster-bundle": {
+    "cents": 2694,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2026/01/13/pokemon-tcg-perfect-order/",
+    "note": "One six-pack Booster Bundle."
+  },
+  "ascended-heroes-ex-box": {
+    "cents": 2199,
+    "kind": "msrp",
+    "source": "https://www.pokeguardian.com/2832227_mega-evolution-ascended-heroes-special-set-officially-revealed",
+    "note": "One Mega Meganium ex, Mega Feraligatr ex or Mega Emboar ex box with four packs."
+  },
+  "30th-celebration-knock-out-collection": {
+    "cents": 999,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2026/07/10/pokemon-tcg-30th-celebration/",
+    "note": "One Knock Out Collection with two packs."
+  },
+  "mega-charizard-x-ex-ultra-premium-collection": {
+    "cents": 11999,
+    "kind": "msrp",
+    "source": "https://icv2.com/articles/news/view/60546/new-pokemon-tcg-ultra-premium-collection-incoming",
+    "note": "One Mega Charizard X ex Ultra-Premium Collection with 18 packs."
+  },
+  "unova-heavy-hitters-premium-collection": {
+    "cents": 5999,
+    "kind": "msrp",
+    "source": "https://icv2.com/articles/news/view/63405/pokemon-tcg-unova-heavy-hitters-premium-collection-incoming",
+    "note": "One Premium Collection with six Black Bolt and six White Flare packs."
+  },
+  "first-partner-illustration-collection-series-2": {
+    "cents": 1499,
+    "kind": "msrp",
+    "source": "https://pocketmonsters.net/news/9126",
+    "source2": "https://www.pokeguardian.com/3100471_first-partner-illustration-collection-series-2-revealed",
+    "note": "One Series 2 collection with three packs and a sticker sheet."
+  },
+  "black-bolt-booster-bundle": {
+    "cents": 2694,
+    "kind": "msrp",
+    "source": "https://www.phdgames.com/2025/05/08/pokemon-tcg-black-bolt-white-flare/",
+    "note": "One six-pack Booster Bundle."
+  },
+  "ascended-heroes-tin": {
+    "cents": 2199,
+    "kind": "msrp",
+    "source": "https://pocketmonsters.net/news/9309",
+    "note": "One Mega Meganium ex, Mega Feraligatr ex or Mega Emboar ex tin with four packs."
+  }
+}

@@ -551,6 +551,6 @@ describe("sw.js: companions an earlier push left behind", () => {
     await w.push(alertJson("tok-1"));
     expect(w.looks()).toBe(0);
     expect(screen).toHaveLength(2); // the leftover and the alert just shown: nothing was closed
-    expect(/var SW_VERSION = "([^"]+)";/.exec(SW)?.[1]).toBe("2026-12-13.1");
+    expect(/var SW_VERSION = "([^"]+)";/.exec(SW)?.[1]).toBe("2026-12-24.1");
   });
 });

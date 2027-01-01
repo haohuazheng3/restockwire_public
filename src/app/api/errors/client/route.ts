@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isBrowserNoise, recordError } from "@/lib/errors";
+import { isBrowserNoise, isCrawlerUa, recordError } from "@/lib/errors";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   const message = str(body.message, 300) || "(no message)";
   const stack = str(body.stack, 2000);
   const route = str(body.route, 200).replace(/[?#].*$/, "") || "/";
-  if (isBrowserNoise(name, message, stack)) return new NextResponse(null, { status: 204 });
+  if (isBrowserNoise(name, message, stack) || isCrawlerUa(req.headers.get("user-agent"))) return new NextResponse(null, { status: 204 });
   // First frame of the site's own code (drop the browser's internal frames); numbers are normalised by recordError.
   const frame = stack.split("\n").map((l) => l.trim()).find((l) => /restockwire\.com|\/_next\//.test(l))?.replace(/^at\s+/, "").slice(0, 160) ?? "";
   await recordError("web", `client ${name}: ${message}${frame ? ` @ ${frame}` : ""} [${route}]`, { kind: str(body.kind, 30), route, stack: stack.slice(0, 1500), ua: req.headers.get("user-agent")?.slice(0, 200) ?? null });

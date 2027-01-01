@@ -78,7 +78,7 @@ describe("syncSubscription / setCancelAtPeriodEnd with a portal cancellation", (
   it("cancelling still sets cancel_at_period_end, and resuming that one sets it back", async () => {
     state.sub = sub({});
     await setCancelAtPeriodEnd("sub_1", true);
-    expect(state.updates).toEqual([["sub_1", { cancel_at_period_end: true }]]);
+    expect(state.updates).toEqual([["sub_1", { cancel_at_period_end: true, proration_behavior: "none" }]]);
     expect(state.writes.at(-1)!.set.cancelAtPeriodEnd).toBe(true);
     await setCancelAtPeriodEnd("sub_1", false);
     expect(state.updates.at(-1)).toEqual(["sub_1", { cancel_at_period_end: false }]);

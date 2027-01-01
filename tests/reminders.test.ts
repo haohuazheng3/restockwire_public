@@ -1,3 +1,4 @@
+import { retiredPath } from "@/lib/publicSurface";
 /**
  * "Still listed" reminders (owner 2026-11-22: every half hour while a listing has not sold out; 2026-11-25: for the
  * rest of that day at the store, not 2 hours): when they go, when they stop, how they merge, and what they say in
@@ -171,7 +172,7 @@ describe("what it says", () => {
       expect(restockPayload(line, "w1", T0, lang, { still: true }).body.startsWith(`${word} · `), lang).toBe(true);
     }
   });
-  it("the pages state the rule the relay runs, and no longer promise a single push", () => {
+  it("retiring the public articles leaves member reminder limits in place", () => {
     expect(REMIND).toEqual({ everyMin: 30, max: 2, fromHour: 8, toHour: 21 });
     expect(REMIND_NOTE).toContain("at most 2");
     expect(REMIND_NOTE).toContain("30 minutes apart");
@@ -179,9 +180,7 @@ describe("what it says", () => {
     expect(REMIND_NOTE).not.toMatch(/2 hours/);
     expect(REMIND_NOTE).toContain("8 AM–9 PM");
     for (const page of ["how-restock-alerts-work", "iphone-duo-restock-alerts", "is-iphone-duo-back-in-stock", "iphone-duo-availability-checker"]) {
-      const src = readFileSync(new URL(`../src/app/${page}/page.tsx`, import.meta.url), "utf8");
-      expect(src, page).toContain("REMIND_NOTE}");
-      expect(src, page).not.toMatch(/one push per restock|no repeats while|nothing while it stays listed/i);
+      expect(retiredPath("/" + page), page).toBe(true);
     }
   });
   it("the relay runs it for every country, and stops sending on SIGTERM", () => {

@@ -18,6 +18,7 @@ export interface LiveScope { model: ProductKey | null; stores: string[]; country
 const MODEL_KEYS = new Set<string>(OFFERED_MODELS.map((m) => m.key));
 
 export function liveKey(scope: { model?: ProductKey | null; stores?: string[] | null; country?: CountryCode | null }): string | null {
+  if (scope.model && !MODEL_KEYS.has(scope.model)) return null;
   const stores = [...new Set(scope.stores ?? [])].filter((s) => /^R\d{3,4}$/.test(s)).sort();
   // The country only matters to a model scope without stores: stores already name their country.
   const cc = scope.country && scope.country !== "us" && scope.model && !stores.length ? `c:${scope.country}` : "";

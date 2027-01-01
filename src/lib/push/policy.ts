@@ -3,9 +3,16 @@
  * server counterpart (subscribe route) and the sender (server.ts). No DOM, no Node, no DB here,
  * so every rule is unit-tested in tests/push.test.ts.
  */
-import { urlBase64ToBytes } from "./payload";
-
 /* ------------------------------------------------------------------ keys */
+
+/** VAPID public keys travel as base64url; PushManager wants the raw 65-byte P-256 point. */
+export function urlBase64ToBytes(s: string): Uint8Array {
+  const padded = (s + "=".repeat((4 - (s.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
+  const bin = typeof atob === "function" ? atob(padded) : Buffer.from(padded, "base64").toString("binary");
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
 
 /** base64url of a raw P-256 point (what PushSubscription.options.applicationServerKey holds). */
 export function bytesToUrlBase64(bytes: ArrayBuffer | ArrayBufferView | null | undefined): string | null {

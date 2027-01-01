@@ -9,6 +9,8 @@
  * (/{cc}/when-does-iphone-duo-restock/{region}[/{city}], restockPlaces.ts): every number is counted over the place's
  * stores, every sentence names the place, and the "where" section lists its cities or stores.
  */
+import { StockDetails } from "@/components/stock/StockDetails";
+import { StockIcon } from "@/components/stock/StockIcon";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { cache } from "react";
@@ -266,28 +268,32 @@ export async function RestockTimesPage({ country: c, scope }: { country: Country
     : [];
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-8">
+    <div className="mx-auto max-w-3xl px-4 pt-5 sm:pt-7">
       <JsonLd data={ld} />
       <Breadcrumbs items={crumbs} />
-      <h1 className="display mt-3 text-3xl sm:text-5xl">{V.h1(x)}</h1>
-      <p className="mt-4 text-lg leading-relaxed text-ink-2">
+      <h1 className="display mt-3 text-balance text-2xl sm:text-4xl">{V.h1(x)}</h1>
+      <p className="mt-3 text-base leading-relaxed text-ink-2">
         {V.intro(x)}
       </p>
       {/* The visible date an answer engine quotes next to the numbers (docs/research.md §8.3): English pages only. */}
-      {lang === "en" && <p className="mt-2 text-sm text-ink-3">{stores.length} Apple {one ? "Store" : "Stores"} on the wire, checked {CHECK_NOTE} · counting since {F.longDate(t.since)} · last update {UPDATED(scope ? storeTimeZone(stores[0]) : c.timeZone).format(new Date(t.at))}</p>}
-      {heroTiles.length > 0 && <StatGrid cols={4} className="mt-6">{heroTiles}</StatGrid>}
-      {!t.unknown && t.n > 0 && (
-        <Points className="mt-4" items={V.heroPoints(x, t.latest && latestStore && today && today.restocks > 0 ? { config: cfg(t.latest.partNumber), store: latestStore, at: t.latest.at } : null)} />
-      )}
-      {!t.unknown && t.n === 0 && (
-        <Points className="mt-4" items={V.emptyPoints(x)} />
-      )}
-      <div className="mt-6 flex flex-wrap gap-3">
-        <Link href={alert} className="btn btn-primary">{V.setUpAlert}</Link>
-        <Link href={logHref} className="btn btn-ghost">{V.logLive}</Link>
+      {lang === "en" && <p className="mt-2 text-xs text-ink-3">{stores.length} Apple {one ? "Store" : "Stores"} · checked {CHECK_NOTE} · since {F.longDate(t.since)} · last update {UPDATED(scope ? storeTimeZone(stores[0]) : c.timeZone).format(new Date(t.at))}</p>}
+      {heroTiles.length > 0 && <StatGrid cols={4} className="mt-4">{heroTiles}</StatGrid>}
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link href={alert} className="btn btn-primary btn-sm min-h-10"><StockIcon name="bell" />{V.setUpAlert}</Link>
+        <Link href={logHref} className="btn btn-ghost btn-sm min-h-10"><StockIcon name="log" />{V.logLive}</Link>
       </div>
-      <nav aria-label={V.onThisPage} className="mt-6 flex flex-wrap gap-2 text-sm">
-        {sections.map((s) => <a key={s.id} href={`#${s.id}`} className="chip px-3 py-1.5 text-xs">{s.nav}</a>)}
+      {!t.unknown && (
+        <StockDetails title={C.more} className="mt-3 border-y border-line">
+          {t.n > 0 && (
+            <Points className="mt-1" items={V.heroPoints(x, t.latest && latestStore && today && today.restocks > 0 ? { config: cfg(t.latest.partNumber), store: latestStore, at: t.latest.at } : null)} />
+          )}
+          {t.n === 0 && (
+            <Points className="mt-1" items={V.emptyPoints(x)} />
+          )}
+        </StockDetails>
+      )}
+      <nav aria-label={V.onThisPage} className="mt-4 flex flex-wrap gap-2 text-sm">
+        {sections.map((s) => <a key={s.id} href={`#${s.id}`} className="chip chip-sm">{s.nav}</a>)}
       </nav>
       <Figure id="closed-sign-return-time" eager />
 

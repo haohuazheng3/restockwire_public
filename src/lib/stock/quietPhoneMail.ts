@@ -23,6 +23,7 @@
  */
 import { and, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import { db, schema } from "../db";
+import { PICKUP_PARTS } from "../apple/pickupParts";
 import { STORE_INDEX, itemFor } from "../apple/catalog";
 import { sendAlertEmail, type AlertLine } from "../mail/resend";
 import { recordError, errorMessage } from "../errors";
@@ -102,7 +103,7 @@ export async function flushQuietPhoneMail(now = new Date()): Promise<QuietMailSt
   const stats: QuietMailStats = { members: 0, sent: 0, closed: 0, failed: 0 };
   const d = db();
   const q = schema.quietPhoneMail;
-  const open = and(isNull(q.sentAt), isNull(q.closedAt));
+  const open = and(isNull(q.sentAt), isNull(q.closedAt), inArray(q.partNumber, PICKUP_PARTS));
   if (now.getTime() - lastPrune > 3_600_000) {
     lastPrune = now.getTime();
     await d.delete(q).where(lt(q.createdAt, new Date(now.getTime() - KEEP_MS))).catch(() => undefined);

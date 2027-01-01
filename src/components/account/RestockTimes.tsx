@@ -9,9 +9,11 @@
  * are any, are drawn as their own dashed series on the hour and weekday bars (legend + footnote) and never
  * counted; the timeline lists RestockWire's own confirmed restocks only.
  */
-import { MODELS, STORE_INDEX, partNumbersFor, storeTimeZone, storesOf } from "@/lib/apple/catalog";
+import { PICKUP_PHONE, PICKUP_MODEL } from "@/lib/apple/offered";
+import { STORE_INDEX, partNumbersFor, storeTimeZone, storesOf } from "@/lib/apple/catalog";
 import { STATS_DAYS } from "@/lib/stock/window";
 import { restockPattern, restockReportStats, restockSlots } from "@/lib/stock/queries";
+import { areaFor, memberReport } from "@/lib/stock/memberReports";
 import { sellouts } from "@/lib/stock/sellouts";
 import { SellOutTimes } from "@/components/restocks/SellOutTimes";
 import { buildTimeline, clockIn, hourLabel, hourSpan, majorityZone, minuteIn, nextWindow, topHours, zoneName } from "@/lib/restockTimes";
@@ -54,7 +56,7 @@ function words(lang: Lang) {
     letter: (d: number) => short[d],
     /** Clock-ordered hours after the busiest: "1 PM, 6 PM". */
     join: (xs: string[]) => (en ? xs.join(", ") : list(lang, xs, xs.length)),
-    /** The models watched: "iPhone Duo and iPhone 18 Pro". */
+    /** The pickup model watched. */
     and: (xs: string[], sep: string) => (en ? xs.join(sep) : list(lang, xs, xs.length)),
     store: (n: string) => { const s = STORE_INDEX.get(n); return s ? (en ? s.name : storeLabel(s, lang)) : n; },
   };
@@ -73,13 +75,12 @@ function storeList(storeNumbers: string[], name: (n: string) => string): string 
 export async function RestockTimes({ watches }: { watches: Rule[] }) {
   const d = t().account.restock, u = t().account.units;
   const w = words(pageLocale().lang);
-  const live = watches.filter((w) => w.active && w.storages.length === 1 && w.colors.length === 1 && w.storeNumbers.length === 1 && STORE_INDEX.has(w.storeNumbers[0]));
+  const live = watches.filter((w) => w.active && w.model === PICKUP_MODEL && w.storages.length === 1 && w.colors.length === 1 && w.storeNumbers.length === 1 && STORE_INDEX.has(w.storeNumbers[0]));
   if (live.length === 0) return null;
   const own = [...new Set(live.map((w) => w.storeNumbers[0]))];
-  const models = MODELS.filter((m) => live.some((w) => w.model === m.key));
   // Each store's own country's part numbers (an account can watch stores in several countries).
   const countries = [...new Set(own.map((n) => STORE_INDEX.get(n)!.country))];
-  const parts = [...new Set(models.flatMap((m) => countries.flatMap((cc) => partNumbersFor(m.key, [], [], cc))))];
+  const parts = [...new Set(countries.flatMap((cc) => partNumbersFor(PICKUP_MODEL, [], [], cc)))];
   const tz = majorityZone(own.map((n) => storeTimeZone(STORE_INDEX.get(n)!)));
   const zone = w.zone(tz);
   const zoneStores = countries.flatMap((cc) => storesOf(cc)).filter((s) => storeTimeZone(s) === tz).map((s) => s.storeNumber);
@@ -94,9 +95,11 @@ export async function RestockTimes({ watches }: { watches: Rule[] }) {
     : [];
   const marks = alertMarks(listed, watches, notes);
   const thin = mine.total < THIN && others.length > 0;
-  const [area, areaSlots] = thin ? await Promise.all([restockPattern(zoneStores, parts, [], tz), restockSlots(others, parts, tz)]) : [null, []];
+  const comparison = thin ? await memberReport({ kind: "area", stores: zoneStores, parts, zone: tz })
+    .catch(() => null) : null;
+  const { pattern: area, slots: areaSlots } = comparison ? areaFor(comparison, own) : { pattern: null, slots: [] };
 
-  const what = models.length === MODELS.length ? d.anyIphone : w.and(models.map((m) => m.name), d.and);
+  const what = PICKUP_PHONE.name;
   const yours = d.yours(own.length);
   const patterned = mine.total >= PATTERN;
   const basis = patterned ? mine : area && area.total >= PATTERN ? area : null; // whose hours the sentence names
@@ -116,7 +119,7 @@ export async function RestockTimes({ watches }: { watches: Rule[] }) {
 
   // The timeline: the user's own times, plus the zone's when theirs are few (marked, never merged).
   const ownLine = buildTimeline(mineSlots, 12);
-  const areaLine = thin ? buildTimeline(areaSlots, Math.max(6, 12 - ownLine.points.length)) : null;
+  const areaLine = area ? buildTimeline(areaSlots, Math.max(6, 12 - ownLine.points.length)) : null;
   const rows: TimelineRow[] = [
     ...ownLine.points.map((pt) => ({ min: pt.min, drops: pt.drops, mine: true, where: storeList(pt.stores.map((s) => s.storeNumber), w.store), whereAll: pt.stores.map((s) => `${w.store(s.storeNumber)} ${s.drops}×`).join(", ") })),
     ...(areaLine?.points ?? []).map((pt) => ({ min: pt.min, drops: pt.drops, mine: false, where: d.otherStores(pt.stores.length), whereAll: pt.stores.map((s) => `${w.store(s.storeNumber)} ${s.drops}×`).join(", ") })),

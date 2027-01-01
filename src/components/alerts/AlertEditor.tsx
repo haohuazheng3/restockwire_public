@@ -7,14 +7,15 @@
 import { useApiError } from "@/components/i18n/useApiError";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { MODELS, STORE_INDEX, type ProductKey } from "@/lib/apple/catalog-us";
+import { STORE_INDEX } from "@/lib/apple/pickupStores";
+import { PICKUP_MODEL } from "@/lib/apple/offered";
 import { PAID_PLANS, PLANS, SPEED, type PaidPlanKey } from "@/lib/plans";
 import { alertSetOf, phoneKey, togglePhone, toggleStore, type AlertSet, type Phone } from "@/lib/alertSet";
 import { fetchMe, forgetMe } from "@/lib/me";
 import { afterSignInPath } from "@/lib/signInRoute";
 import type { AlertStart } from "@/lib/alertStart";
 import { track } from "@/lib/track";
-import { PhoneIcon, StoreIcon } from "@/components/account/icons";
+import { BellIcon, BoltIcon, PhoneIcon, StoreIcon } from "@/components/account/icons";
 import { DASHBOARD_GROUP } from "@/lib/dashboard";
 import { Count, Section, openSection } from "./Section";
 import { PhoneMatrix, phoneName, type PhoneCatalog, type PickerStore } from "./PhoneMatrix";
@@ -46,7 +47,7 @@ const storesText = (ns: string[], names: Map<string, string>, d: Text, lang: Lan
 const speedLine = (d: Text, lang: Lang) => fill(d.speedLine, { fast: unit(lang, SPEED.fastSec, "s"), all: unit(lang, SPEED.checkSec, "s"), push: unit(lang, SPEED.alertSec, "s") });
 
 function startSet(catalog: PhoneCatalog, s: AlertStart = {}): AlertSet {
-  const ok = s.model && s.storage && s.color && catalog.configs[s.model]?.some((c) => c.storage === s.storage && c.color === s.color);
+  const ok = s.model === PICKUP_MODEL && s.storage && s.color && catalog.configs[s.model]?.some((c) => c.storage === s.storage && c.color === s.color);
   const known = catalog.stores ? catalog.stores.some((x) => x.storeNumber === s.store) : Boolean(s.store && STORE_INDEX.has(s.store));
   return { phones: ok ? [{ model: s.model!, storage: s.storage!, color: s.color! }] : [], stores: s.store && known ? [s.store] : [] };
 }
@@ -81,7 +82,7 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
     const p = readPendingSignIn();
     if (!p?.set || !p.href || p.href !== lastAlertHref()) return null;
     const configs = catalog.configs as Record<string, { storage: string; color: string }[] | undefined>;
-    const phones = p.set.phones.filter((x) => configs[x.model]?.some((c) => c.storage === x.storage && c.color === x.color));
+    const phones = p.set.phones.filter((x) => x.model === PICKUP_MODEL && configs[x.model]?.some((c) => c.storage === x.storage && c.color === x.color));
     const stores = p.set.stores.filter((n) => (catalog.stores ? catalog.stores.some((x) => x.storeNumber === n) : STORE_INDEX.has(n)));
     return phones.length && stores.length ? { phones, stores } : null;
   });
@@ -134,8 +135,7 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
     const t = window.setTimeout(() => void loadAccount(), 0);
     return () => window.clearTimeout(t);
   }, [account, isLoaded, isSignedIn, loaded, signInOnly, loadAccount]);
-  // Leaving the sign-in page (?signin=1): someone who has paid goes to their account, someone who never has to
-  // the alert setup that ends in a plan (lib/signInRoute.ts); another `next` page is kept.
+  // Respect an explicit destination, otherwise choose the appropriate dashboard or localized setup.
   const leaving = useRef(false);
   const leaveSignIn = useCallback(async () => {
     if (leaving.current) return;
@@ -143,8 +143,8 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
     forgetMe();
     const me = await fetchMe();
     const paid = me ? Boolean(me.everPaid || (me.plan && me.plan.key !== "free")) : true; // unknown: the account page, as before
-    const to = afterSignInPath({ next, home: home ?? window.location.pathname, paid });
-    if (onStay && to.endsWith("#notify")) {
+    const to = afterSignInPath({ next, home: home ?? window.location.pathname, paid, pokemonOnly: me?.pokemonOnly });
+    if (onStay && /^\/(?:[a-z]{2}(?:-[a-z]{2})?)?#notify$/.test(to)) {
       // The lightbox is the alert setup: no page to go to, the editor just carries on as a signed-in one.
       leaving.current = false;
       signingIn.current = false;
@@ -244,7 +244,6 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
     : live.state === "saved" ? <span className="text-ok">{d.saved}</span> : live.state === "error" ? <span className="text-bad">{d.notSaved}</span> : null;
   const onCount = plan ? Math.min(count, plan.limit) : 0;
   const fit = fitPlan(count);
-  const startModel = (start.model ?? set.phones[0]?.model) as ProductKey | undefined;
   const storeRoom = Math.max(0, Math.floor(max / Math.max(1, set.phones.length)) - set.stores.length);
   const names = useMemo(() => new Map([...(catalog.stores ?? []), ...(known ?? [])].map((x) => [x.storeNumber, x.label ?? storeLabel(x, lang)])), [catalog.stores, known, lang]);
   const summaryLine = useMemo(() => fill(d.sum, { phones: plural(lang, set.phones.length, d.phones), stores: plural(lang, set.stores.length, d.stores), alerts: plural(lang, count, d.alerts) }), [set, count, d, lang]);
@@ -254,8 +253,8 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
     return (
       <div>
         <h2 className="display text-2xl sm:text-3xl">{d.signIn}</h2>
-        <p className="mt-2 mb-4 text-ink-2">{d.signInLead}</p>
-        <EmailSignIn onSignedIn={afterSignIn} onVerifying={() => { signingIn.current = true; }} />
+        <p className="mt-1 mb-5 text-sm text-ink-2">{d.signInLead}</p>
+        <EmailSignIn compact onSignedIn={afterSignIn} onVerifying={() => { signingIn.current = true; }} />
       </div>
     );
   }
@@ -278,19 +277,17 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
         : <a href="/account#plan" className="btn btn-primary btn-sm mt-2 w-full">{upgrade}</a>)}
     </div>
   ) : null;
-  const phonesEl = <PhoneMatrix catalog={catalog} selected={set.phones} onToggle={onPhone} initialModel={startModel ?? MODELS[0].key} disabled={mode === "account" && !loaded} />;
+  const phonesEl = <PhoneMatrix catalog={catalog} selected={set.phones} onToggle={onPhone} disabled={mode === "account" && !loaded} />;
   const storesEl = (
     <StoreChooser selected={set.stores} onToggle={onStore} onPretick={!start.store && (mode === "draft" || (set.phones.length === 0 && set.stores.length === 0)) ? pretick : undefined} room={storeRoom} preferState={start.state} preferCity={start.city}
       pool={catalog.stores} country={catalog.country} known={known} switchable={variant === "page"} />
   );
   const draftEl = mode === "draft" && count > 0 ? (
-    <div className={inner ? "pane-2 p-4" : "pane p-5 sm:p-6"}>
-      <div className="font-semibold">{plural(lang, count, d.turnOn)}</div>
-      <div className="mt-1 mb-3">
-        <p className="text-sm text-ink-2">{fit ? fill(d.thenPlan, { plan: PLANS[fit].name, price: `$${PLANS[fit].priceUsd}` }) : fill(d.untickFew, { most: N(MOST) })}</p>
-        {fit && <p className="mt-1 text-xs text-ink-3"><span aria-hidden>⚡ </span>{speed}</p>}
-      </div>
-      {fit && <EmailSignIn onSignedIn={afterSignIn} onVerifying={() => { signingIn.current = true; }} cta={plural(lang, count, d.continueWith)} carry={() => ({ set: draft })} />}
+    <div className={inner ? "mx-auto max-w-md py-2" : "pane p-5 sm:p-6"}>
+      <h3 className="text-lg font-semibold">{plural(lang, count, d.turnOn)}</h3>
+      <p className="mt-1 mb-3 text-sm text-ink-2">{fit ? fill(d.thenPlan, { plan: PLANS[fit].name, price: `$${PLANS[fit].priceUsd}` }) : fill(d.untickFew, { most: N(MOST) })}</p>
+      {fit && <EmailSignIn compact onSignedIn={afterSignIn} onVerifying={() => { signingIn.current = true; }} carry={() => ({ set: draft })} />}
+      {fit && <p className="mt-3 flex items-start gap-2 text-xs leading-5 text-ink-2"><span className="text-accent"><BoltIcon /></span>{speed}</p>}
     </div>
   ) : null;
   const planEl = mode === "account" && plan?.key === "free" && count > 0 ? (
@@ -303,15 +300,16 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
       ) : (
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
           {PAID_PLANS.map((k) => (
-            <button key={k} type="button" disabled={checkout != null} aria-busy={checkout === k} onClick={() => void goCheckout(k)} className={`rounded-2xl border p-3 text-start transition hover:border-accent disabled:cursor-wait ${k === fit ? "border-accent bg-accent/8" : "border-line-2"}`}>
-              <div className="flex items-baseline justify-between"><span className="font-semibold">{checkout === k && <span className="spinner me-1" aria-hidden />}{PLANS[k].name}</span><span className="text-sm"><b>${PLANS[k].priceUsd}</b>{d.perMo}</span></div>
-              <div className="mt-0.5 text-xs text-ink-3">{plural(lang, PLANS[k].limit, d.alerts)}{k === fit ? fill(d.fitsYour, { n: N(count) }) : ""}</div>
+            <button key={k} type="button" disabled={checkout != null} aria-busy={checkout === k} onClick={() => void goCheckout(k)} className={`grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-1 rounded-2xl border px-3 py-2.5 text-start transition hover:border-accent disabled:cursor-wait sm:grid-cols-1 ${k === fit ? "border-accent bg-accent/8" : "border-line-2 bg-pane-solid"}`}>
+              <span className="font-semibold">{checkout === k && <span className="spinner me-1" aria-hidden />}{PLANS[k].name}</span>
+              <span className="row-span-2 text-xs text-ink-2 sm:row-span-1"><bdi className="display text-xl text-ink">${PLANS[k].priceUsd}</bdi>{d.perMo}</span>
+              <span className="text-xs text-ink-2">{plural(lang, PLANS[k].limit, d.alerts)}{k === fit ? <span className="font-medium text-accent">{fill(d.fitsYour, { n: N(count) })}</span> : ""}</span>
             </button>
           ))}
         </div>
       )}
       {checkoutError && <p role="alert" className="mt-3 rounded-xl border border-warn/40 bg-warn/10 px-3 py-2 text-sm">{checkoutError}</p>}
-      {variant !== "page" && <p className="mt-2 text-xs text-ink-3"><span aria-hidden>⚡ </span>{speed}{d.afterSpeed}</p>}
+      {variant !== "page" && <p className="mt-3 flex gap-2 text-xs leading-5 text-ink-2"><span className="text-accent"><BoltIcon /></span><span>{speed}{d.afterSpeed}</span></p>}
     </div>
   ) : null;
   const paidEl = mode === "account" && inner && plan && plan.key !== "free" && count > 0 ? (
@@ -332,10 +330,13 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
     // How far the steps can go: the stores once a phone is ticked, the last once a store is too.
     const reach = set.phones.length === 0 ? 0 : set.stores.length === 0 ? 1 : 2;
     const canNext = step < reach;
-    const head = (title: string, note: string) => (
-      <div className="mb-4">
-        <h3 className="display text-xl sm:text-2xl">{title}</h3>
-        <p className="mt-0.5 truncate text-sm text-ink-3">{note}</p>
+    const head = (icon: ReactNode, title: string, note: string) => (
+      <div className="mb-4 flex items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent">{icon}</span>
+        <div className="min-w-0">
+          <h3 className="display text-xl">{title}</h3>
+          <p className="mt-0.5 truncate text-sm text-ink-2" title={note}>{note}</p>
+        </div>
       </div>
     );
     return (
@@ -345,7 +346,7 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
           {names3.map((nm, i) => (
             <li key={nm} className="min-w-0">
               <button type="button" disabled={i > reach} onClick={() => goStep(i)} aria-current={i === step ? "step" : undefined}
-                className="group w-full text-start disabled:cursor-default">
+                className="group min-h-11 w-full text-start disabled:cursor-default">
                 <span className="block h-1.5 overflow-hidden rounded-full bg-ink/8">
                   <span className={`block h-full rounded-full bg-accent transition-[width] duration-300 ease-out ${i <= step ? "w-full" : "w-0"}`} />
                 </span>
@@ -358,21 +359,29 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
           ))}
         </ol>
 
-        <div key={step} className="step-in flex-1 pt-6 pb-4">
-          {step === 0 && <>{head(d.phonesTitle, phonesText(set.phones, d, lang))}{phonesEl}</>}
-          {step === 1 && <>{head(d.storesTitle, storesText(set.stores, names, d, lang))}{storesEl}</>}
+        <div key={step} className="step-in flex-1 pt-4 pb-4">
+          {step === 0 && <>{head(<PhoneIcon />, d.phonesTitle, phonesText(set.phones, d, lang))}{phonesEl}</>}
+          {step === 1 && <>{head(<StoreIcon />, d.storesTitle, storesText(set.stores, names, d, lang))}{storesEl}</>}
           {step === 2 && (
             <div className="space-y-3">
               {/* What is about to be switched on, with a way back to either list. */}
-              <div className="rounded-2xl border border-line-2 p-4">
-                <div className="flex items-baseline justify-between gap-3">
-                  <div className="display text-xl tabular-nums sm:text-2xl">{summaryLine}</div>
+              <div className="rounded-2xl bg-[var(--fill-1)] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <div className="flex items-center gap-2 text-sm font-semibold tabular-nums sm:text-base"><span className="text-accent"><BellIcon /></span>{summaryLine}</div>
                   <div className="text-sm" aria-live="polite">{status}</div>
                 </div>
-                <p className="mt-1 text-sm text-ink-3">{sumNote}</p>
-                <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-                  <button type="button" onClick={() => goStep(0)} className="min-w-0 rounded-xl bg-ink/5 px-3 py-2 text-start transition hover:bg-ink/8"><span className="block text-xs text-ink-3">{d.phonesTitle}</span><span className="block truncate">{phonesText(set.phones, d, lang)}</span></button>
-                  <button type="button" onClick={() => goStep(1)} className="min-w-0 rounded-xl bg-ink/5 px-3 py-2 text-start transition hover:bg-ink/8"><span className="block text-xs text-ink-3">{d.storesTitle}</span><span className="block truncate">{storesText(set.stores, names, d, lang)}</span></button>
+                {!draftEl && !planEl && <p className="mt-1 text-sm text-ink-2">{sumNote}</p>}
+                <div className="mt-2 grid gap-1.5 text-sm sm:grid-cols-2">
+                  {[
+                    { icon: <PhoneIcon />, title: d.phonesTitle, value: phonesText(set.phones, d, lang) },
+                    { icon: <StoreIcon />, title: d.storesTitle, value: storesText(set.stores, names, d, lang) },
+                  ].map(({ icon, title, value }, i) => (
+                    <button key={title} type="button" onClick={() => goStep(i)} className="flex min-h-11 items-center gap-2 rounded-xl bg-pane-solid px-3 py-2 text-start transition hover:bg-accent/10">
+                      <span className="text-accent">{icon}</span>
+                      <span className="min-w-0 flex-1"><span className="sr-only">{title} </span><span className="block truncate">{value}</span></span>
+                      <svg viewBox="0 0 16 16" className="size-4 shrink-0 text-ink-3 rtl:rotate-180" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden><path d="m6 3 5 5-5 5" /></svg>
+                    </button>
+                  ))}
                 </div>
               </div>
               <PickupWindows set={set} catalog={catalog} names={names} onAddPhone={onPhone} onAddStore={onStore} />
@@ -386,7 +395,12 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
         {/* The way on, pinned to the bottom of the lightbox while a step scrolls. */}
         <div className="sticky bottom-0 z-10 -mx-4 flex items-center gap-3 border-t border-line bg-[var(--pane-solid)] px-4 py-3 sm:-mx-7 sm:px-7">
           {step > 0 ? <button type="button" className="btn btn-ghost" onClick={() => goStep(step - 1)}>{S.back}</button> : <span />}
-          <div className="min-w-0 flex-1 truncate text-center text-sm tabular-nums text-ink-3">{step < 2 ? summaryLine : ""}</div>
+          <div className="min-w-0 flex-1 text-center text-xs font-medium tabular-nums text-ink-2 sm:text-sm" aria-live="polite">
+            {step < 2 && <>
+              <span className="hidden sm:inline">{summaryLine}</span>
+              <span className="sm:hidden">{step === 0 ? plural(lang, set.phones.length, d.phones) : plural(lang, count, d.alerts)}</span>
+            </>}
+          </div>
           {step < 2 && <button type="button" className="btn btn-primary" disabled={!canNext} onClick={() => goStep(step + 1)}>{S.next}</button>}
         </div>
       </div>
@@ -396,12 +410,18 @@ export function AlertEditor({ catalog, account, start = {}, variant = "panel", s
   return (
     <div className={inner ? "space-y-3" : "space-y-2.5"}>
       {/* The sum, always in view: phones × stores, and how many of them send. On the dashboard it is the headline. */}
-      <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 ${inner ? "" : "rounded-[var(--radius)] border border-accent/20 bg-accent/[0.06] px-4 py-3.5 sm:px-5"}`}>
+      <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${inner ? "" : "rounded-[var(--radius)] border border-accent/20 bg-accent/[0.06] px-4 py-3.5 sm:px-5"}`}>
+        {!inner && <span className="hidden size-10 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent sm:grid"><BellIcon /></span>}
         <div className="min-w-0">
-          <div className={`font-semibold tabular-nums ${inner ? "" : "text-lg"}`}>{summaryLine}</div>
-          <div className="text-sm text-ink-3">{sumNote}</div>
+          <div className={`font-semibold tabular-nums ${inner ? "" : "text-sm sm:text-lg"}`}>{summaryLine}</div>
+          <div className="mt-1 text-sm text-ink-2">{sumNote}</div>
+          {!inner && plan && plan.limit > 0 && (
+            <div aria-hidden className="mt-2 h-1.5 overflow-hidden rounded-full bg-ink/10">
+              <div className={`h-full rounded-full ${count > plan.limit ? "bg-warn" : "bg-accent"}`} style={{ width: `${100 * onCount / plan.limit}%` }} />
+            </div>
+          )}
         </div>
-        <div className="text-sm" aria-live="polite">{status}</div>
+        <div className="ms-auto text-sm" aria-live="polite">{status}</div>
       </div>
       {!inner && planEl}
       {/* Past pickup windows of these picks and the one change that would have added the most (free, one line folded). */}

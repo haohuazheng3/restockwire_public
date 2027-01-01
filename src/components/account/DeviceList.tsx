@@ -14,12 +14,13 @@ import { fill } from "@/lib/i18n/format";
 export interface DeviceView { id: string; hash: string; platform: string; standalone: boolean; added: string; lastAlert: string | null; disabledAt: string | null; lastError: string | null }
 
 /** Every browser / Home Screen app that registered for notifications on this account. */
-export function DeviceList({ devices }: { devices: DeviceView[] }) {
+export function DeviceList({ devices, confirmRemoval }: { devices: DeviceView[]; confirmRemoval?: string }) {
   const d = useT().account.devices;
   const router = useRouter();
   const [removed, setRemoved] = useState<string[]>([]); // over the server's list, which a refresh replaces
   const items = devices.filter((d) => !removed.includes(d.id));
   const [busy, setBusy] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   // Which row is the browser or app being used right now: several "iPhone · Home Screen app" rows look the same.
   const [here, setHere] = useState<string | null>(null);
   useEffect(() => {
@@ -28,20 +29,26 @@ export function DeviceList({ devices }: { devices: DeviceView[] }) {
     return () => { gone = true; };
   }, [devices]);
   const remove = async (x: DeviceView) => {
+    if (confirmRemoval && !window.confirm(confirmRemoval)) return;
     setBusy(x.id);
+    setFailed(false);
     try {
-      await fetch("/api/push/subscribe", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: x.id }) });
+      const response = await fetch("/api/push/subscribe", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: x.id }) });
+      if (!response.ok || !(await response.json()).ok) throw new Error("Removal failed");
       setRemoved((r) => [...r, x.id]);
       // This device's own row: removing it is "Turn off" here. Without it the card went on saying "On", with no button
       // to turn notifications on again, and the next visit registered the device anew (owner 2026-11-25).
       if (here && x.hash === here) await turnOffPush();
       window.dispatchEvent(new Event(PUSH_CHANGED)); // the card re-reads this device's state
       router.refresh(); // and the page its summary of the account's devices ("Alerts go to your …")
+    } catch {
+      setFailed(true);
     } finally { setBusy(null); }
   };
   if (items.length === 0) return null;
   return (
     <ul className="mt-3 divide-y divide-line rounded-2xl border border-line bg-ink/3 text-sm">
+      {failed && <li role="alert" className="p-3 text-bad">Couldn’t update devices. Refresh and try again.</li>}
       {items.map((x) => (
         <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
           <span>

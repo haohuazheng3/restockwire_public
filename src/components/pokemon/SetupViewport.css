@@ -1,0 +1,42 @@
+/* A dedicated part of the setup sheet. Short screens and open keyboards
+   must leave room for the focused field AND the primary action. */
+/* Only a programmatically focused heading. Keep the ring on every control. */
+.pokemon-setup-dialog h2[tabindex="-1"]:focus-visible { outline:none; }
+.pokemon-setup-dialog[data-keyboard] .pokemon-signin > h2,
+.pokemon-setup-dialog[data-keyboard] .pokemon-signin .pokemon-picks { display:none; }
+.pokemon-setup-dialog[data-keyboard] .pokemon-signin { padding-bottom:.5rem; }
+.pokemon-setup-dialog[data-keyboard] .pokemon-verification-price { margin-bottom:.4rem; }
+.pokemon-setup-dialog[data-keyboard] .pokemon-email form { gap:.5rem; }
+.pokemon-setup-dialog [data-email-sign-in] button[hidden] { display:none; }
+@media (max-height:470px) {
+  .pokemon-setup-dialog .pokemon-steps[data-setup-stage=email],
+  .pokemon-setup-dialog .pokemon-signin > h2 { display:none; }
+  .pokemon-setup-dialog .pokemon-email form { gap:.4rem; }
+  .pokemon-setup-dialog .pokemon-verification-price { margin-bottom:.35rem; }
+  .pokemon-setup-dialog .pokemon-signin .pokemon-picks { padding-block:.25rem; }
+  .pokemon-setup-dialog .pokemon-signin { padding-bottom:.375rem; }
+}
+@media (max-height:380px) {
+  .pokemon-setup-dialog .pokemon-dialog-head h2 { font-size:1rem; }
+  .pokemon-setup-dialog .pokemon-dialog-head button { height:2.25rem; }
+  .pokemon-setup-dialog .pokemon-steps[data-setup-stage="2"] { display:none; }
+  .pokemon-setup-dialog .pokemon-actions { padding-block:.25rem; }
+  .pokemon-setup-dialog .pokemon-signin .pokemon-picks { padding-inline:.55rem; }
+  .pokemon-setup-dialog .pokemon-signin .pokemon-pick-details { min-height:1.5rem; }
+  .pokemon-setup-dialog .pokemon-signin .pokemon-pick-details span { display:none; }
+  .pokemon-setup-dialog .pokemon-verification-price { margin-bottom:.2rem; }
+  .pokemon-setup-dialog .pokemon-picks > button { min-height:1.5rem; margin-top:.25rem; padding-block:.1rem; }
+  .pokemon-setup-dialog .pokemon-picks > button span:first-child { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .pokemon-setup-dialog .pokemon-picks > button span:last-child { padding-inline:.25rem; }
+  .pokemon-setup-dialog .pokemon-email form input,
+  .pokemon-setup-dialog .pokemon-email form button[type=submit] { min-height:44px; height:44px; }
+}
+/* The third step of a visitor: with the keyboard open, or on a short screen, the card of picks and the line under
+   the title step aside for the email field and its button. */
+.pokemon-setup-dialog[data-keyboard] .pokemon-signin .pokemon-confirm,
+.pokemon-setup-dialog[data-keyboard] .pokemon-signin > .pokemon-sub,
+.pokemon-setup-dialog[data-keyboard]:has(.pokemon-signin) .pokemon-actions { display:none; }
+@media (max-height:470px) {
+  .pokemon-setup-dialog .pokemon-signin .pokemon-confirm,
+  .pokemon-setup-dialog .pokemon-signin > .pokemon-sub { display:none; }
+}

@@ -1,13 +1,21 @@
 "use client";
-import { useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
+import { Suspense, useSyncExternalStore } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
-import { localeFromSegment, isAppPath } from "@/lib/i18n/locales";
-import { useAppLocale, useT } from "@/components/i18n/LangProvider";
+import { useT } from "@/components/i18n/LangProvider";
+import { useLiveView } from "./LiveView";
 import { signedInFromCookie } from "@/lib/signInRoute";
 
 const noSubscribe = () => () => {};
+
+// The wizard updates native history on every choice. Read the live query inside this small boundary
+// so the sign-in lightbox can resume the same step after an email code, even after a reload.
+function SetupSignIn({ home, label }: { home: string; label: string }) {
+  const query = useSearchParams().toString();
+  const next = "/pokemon/setup" + (query ? "?" + query : "");
+  return <a href={home + "?signin=1&next=" + encodeURIComponent(next)} className="btn btn-ghost btn-sm">{label}</a>;
+}
 
 /**
  * Signed in → "My alerts"; signed out → "Sign in", to the sign-in form on this country's home page, which then
@@ -18,15 +26,20 @@ const noSubscribe = () => () => {};
 export function AuthNav() {
   const { isLoaded, isSignedIn } = useAuth();
   const d = useT().chrome.auth;
-  const app = useAppLocale();
   const pathname = usePathname() ?? "/";
+  const { accountHref } = useLiveView();
   const guess = useSyncExternalStore(noSubscribe, () => signedInFromCookie(document.cookie), () => null);
   const signedIn = isLoaded ? Boolean(isSignedIn) : guess;
   if (signedIn === null) return <span className="btn btn-ghost btn-sm invisible" aria-hidden>{d.myAlerts}</span>;
-  if (signedIn) return <Link href="/account" className="btn btn-ghost btn-sm">{d.myAlerts}</Link>;
-  // Sign in on this country's home in this page's language (/jp, /ja-jp); app pages: the person's language's home.
-  const seg = pathname.split("/")[1];
-  const home = localeFromSegment(seg) ? `/${seg}` : isAppPath(pathname) && app ? `/${app.id}` : "/";
+  if (signedIn) return <Link href={accountHref} className="btn btn-ghost btn-sm">{d.myAlerts}</Link>;
+  const home = "/";
+  if (pathname === "/pokemon/setup") {
+    return (
+      <Suspense fallback={<span className="btn btn-ghost btn-sm invisible" aria-hidden>{d.signIn}</span>}>
+        <SetupSignIn home={home} label={d.signIn} />
+      </Suspense>
+    );
+  }
   // A plain link: no prefetch of the home page from every page a signed-out visitor opens.
-  return <a href={`${home}?signin=1`} className="btn btn-ghost btn-sm">{d.signIn}</a>;
+  return <a href={`${home}?signin=1&next=${encodeURIComponent(accountHref)}`} className="btn btn-ghost btn-sm">{d.signIn}</a>;
 }

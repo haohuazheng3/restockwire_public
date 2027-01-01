@@ -108,7 +108,7 @@ export const account: Dict["account"] = {
 
   install: {
     metaTitle: "App holen – Restock-Alarme direkt auf den Sperrbildschirm",
-    metaDescription: "Legen Sie RestockWire auf den Home-Bildschirm: Die Mitteilung kommt, sobald ein Store in Ihrer Nähe ein iPhone Duo, 18 Pro oder Pro Max zur Abholung listet.",
+    metaDescription: "Legen Sie RestockWire auf den Home-Bildschirm: Die Mitteilung kommt, sobald ein Store in Ihrer Nähe ein iPhone Duo zur Abholung listet.",
   },
 
   pricing: {

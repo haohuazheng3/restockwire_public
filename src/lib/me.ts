@@ -3,9 +3,9 @@
 import type { PlanKey } from "./plans";
 import type { DeviceSummary } from "./devices";
 
-/** `everPaid`: the account has had a subscription at some point (the sign-in page sends it to the account). */
+/** `everPaid` describes iPhone history. `pokemonOnly` chooses the landing page without granting any alert quota. */
 /** `plan.cancelAtPeriodEnd` / `plan.endsAt`: already cancelled, and the end (or renewal) of the paid period. */
-export interface Me { signedIn: boolean; plan?: { key: PlanKey; limit: number; used: number; cancelAtPeriodEnd?: boolean; endsAt?: string | null }; devices?: DeviceSummary; everPaid?: boolean }
+export interface Me { signedIn: boolean; plan?: { key: PlanKey; limit: number; used: number; cancelAtPeriodEnd?: boolean; endsAt?: string | null }; devices?: DeviceSummary; everPaid?: boolean; pokemonOnly?: boolean }
 
 let pending: Promise<Me | null> | null = null;
 

@@ -3,6 +3,7 @@
  * elsewhere. One template; the US keeps exactly what it showed (state lines, sales tax, neighboring states),
  * another country gets its own currency, tax rule, distance unit and only its own stores as neighbours.
  */
+import { StockIcon } from "@/components/stock/StockIcon";
 import type { Metadata } from "next";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
 import { cache } from "react";
@@ -220,29 +221,36 @@ export async function StorePage({ country: c, params: p }: { country: Country; p
   const peakAll = peakOf(d.stats, lang);
   const W = t().modules.wireNow;
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8">
+    <div className="mx-auto max-w-6xl px-4 pt-5 sm:pt-7">
       <JsonLd data={storeJsonLd(s, week, lang)} />
       <Breadcrumbs items={crumbs} />
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="display text-3xl sm:text-5xl">{title}</h1>
+          <h1 className="display text-balance text-2xl sm:text-4xl">{title}</h1>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-3"><span>{today.label}</span>{taxLine && <span>{taxLine}</span>}</div>
-          <div className="mt-3"><StoreInfo store={s} showMapLink={false} /></div>
+          <div className="mt-2 text-sm"><StoreInfo store={s} showMapLink={false} /></div>
           {d.lookupOff && <p className="mt-2 text-sm font-medium text-warn">{S.lookupOff}</p>}
           <p className="mt-2 text-sm text-ink-3">{S.checked} <LiveChecked iso={d.summary?.lastCheckedAt ?? null} stores={[s.storeNumber]} /> · {G.checkNote}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={`${mapPath(cc)}?store=${s.storeNumber}&model=${DEFAULT_MODEL}`} className="btn btn-ghost btn-sm">{G.showOnMap}</Link>
-          <Link href={alert} className="btn btn-primary btn-sm">{S.alertHere(duo.short)}</Link>
+          <Link href={`${mapPath(cc)}?store=${s.storeNumber}&model=${DEFAULT_MODEL}`} className="btn btn-ghost btn-sm min-h-10"><StockIcon name="pin" />{G.showOnMap}</Link>
+          <Link href={alert} className="btn btn-primary btn-sm min-h-10"><StockIcon name="bell" />{S.alertHere(duo.short)}</Link>
         </div>
       </div>
 
-      {/* RestockWire order: the bulletin → live wire → this store's pattern → stock tables → alert → hours & guide. */}
+      {/* Make model availability and the exact configuration list accessible before the charts. */}
+      <section className="mt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">{S.stockNowH2}</h2>
+          <a href="#configs" className="text-sm font-medium text-accent hover:underline">{t().modules.configTable.title} ↓</a>
+        </div>
+        <div className="mt-3"><StockByModel summary={d.summary} storeNumber={s.storeNumber} {...(d.lookupOff ? { lookupOff: true } : {})} /></div>
+      </section>
       <div className="mt-5"><WireNow d={d.now} label={G.atPlace(place)} name={place} one stores={[s]} country={cc} restockTimesHref={rtLink?.href ?? null} alertHref={alert} /></div>
-      <div className="mt-6"><Last24Hours data={d.recent} label={G.atPlace(place)} stores={[s]} country={cc} stock={d.stock} lastBefore={d.lastDuoRestock} alert={alert} compact /></div>
+      <div className="mt-4"><Last24Hours data={d.recent} label={G.atPlace(place)} stores={[s]} country={cc} stock={d.stock} lastBefore={d.lastDuoRestock} alert={alert} compact /></div>
       <section className="mt-6 min-w-0">
-        <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-semibold">{S.history}</h2><Link href={restocksAll} className="text-sm text-ink-3 hover:text-ink">{G.allOfArrow(sRegion)}</Link></div>
-        <RestockFeed rows={d.feed.slice(0, 8)} showModel emptyText={S.historyEmpty} />
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-lg font-semibold"><StockIcon name="log" className="text-accent" />{S.history}</h2><Link href={restocksAll} className="text-sm font-medium text-accent hover:underline">{G.allOfArrow(sRegion)}</Link></div>
+        <RestockFeed preview={3} rows={d.feed.slice(0, 8)} showModel emptyText={S.historyEmpty} />
       </section>
       <div className="mt-6"><ModelPlaceCards place={storePlace(s)} stockNow={d.stockNow} of={Object.fromEntries(MODELS.map((m) => [m.key, catalogFor(m.key, cc).length])) as Record<ModelKey, number>} unit={S.configsInStock} /></div>
       <div className="mt-3"><PlaceStatStrip stores={1} stockNow={d.stockNow} stats={d.duoStats} storeMode model="duo" scoped="Duo" /></div>
@@ -251,39 +259,35 @@ export async function StorePage({ country: c, params: p }: { country: Country; p
         <div className="space-y-6">
           <RestockHeatmap data={d.heat} label={G.here} stores={[s]} />
           <RestockStreak data={d.streak} label={G.here} />
-          <section className="pane p-5">
-            <h2 className="text-xl font-semibold">{S.whenDuoRestocks(N.store(s))}</h2>
+          <section className="pane p-4 sm:p-5">
+            <h2 className="text-lg font-semibold">{S.whenDuoRestocks(N.store(s))}</h2>
             <div className="mt-3"><RestockClock stats={d.duoClock} label={G.here} reports={d.duoReports} /></div>
             <p className="mt-2 text-xs text-ink-3">{W.allModels({ n: d.pstats.month, days: d.pstats.days, peak: peakAll ? peakAll.hour : null })}</p>
             {rtLink && <p className="mt-3 text-sm"><Link href={rtLink.href} className="font-medium text-ink underline-offset-2 hover:underline">{us ? `${rtLink.place}: the hours the iPhone Duo comes back, store by store →` : W.hourByHour}</Link></p>}
           </section>
-          <section className="pane p-5">
-            <h2 className="text-xl font-semibold">{S.howFast(N.store(s))}</h2>
+          <section className="pane p-4 sm:p-5">
+            <h2 className="text-lg font-semibold">{S.howFast(N.store(s))}</h2>
             <div className="mt-3"><SellOutTimes data={d.sell} label={G.here} /></div>
           </section>
-          <section className="pane p-5">
-            <h2 className="text-xl font-semibold">{G.lastDays(d.pstats.days)}</h2>
+          <section className="pane p-4 sm:p-5">
+            <h2 className="text-lg font-semibold">{G.lastDays(d.pstats.days)}</h2>
             <div className="mt-3"><DailyBars stats={d.duoStats} label={G.here} /></div>
           </section>
-          <section className="pane p-5">
-            <h2 className="text-xl font-semibold">{G.restocksBy}</h2>
+          <section className="pane p-4 sm:p-5">
+            <h2 className="text-lg font-semibold">{G.restocksBy}</h2>
             <div className="mt-3"><RestocksByConfig stats={d.pstats} label={G.here} store={s.storeNumber} country={cc} /></div>
           </section>
         </div>
         <aside className="space-y-4">
           <MiniMap lat={s.lat} lng={s.lng} label={place} href={`${mapPath(cc)}?store=${s.storeNumber}&model=${DEFAULT_MODEL}`} />
-          <div className="pane p-5"><HoursTable store={s} /></div>
+          <div className="pane p-4 sm:p-5"><HoursTable store={s} /></div>
           <NearbyStores title={S.nearby} stores={d.nearby} stock={d.stock} />
           {d.inState.length > 0 && <NearbyStores title={S.elsewhereIn(sRegion)} stores={d.inState} stock={d.stock} />}
           {us && <NearbyStores title={G.acrossStateLine} stores={d.outside} stock={d.stock} />}
         </aside>
       </div>
 
-      <section className="mt-6">
-        <h2 className="text-xl font-semibold">{S.stockNowH2}</h2>
-        <div className="mt-3"><StockByModel summary={d.summary} storeNumber={s.storeNumber} {...(d.lookupOff ? { lookupOff: true } : {})} /></div>
-      </section>
-      <div className="mt-6" id="configs"><ConfigTable store={s} rows={d.rows} {...(d.lookupOff ? { lookupOff: true } : {})} /></div>
+      <div className="mt-6 scroll-mt-28" id="configs"><ConfigTable store={s} rows={d.rows} {...(d.lookupOff ? { lookupOff: true } : {})} /></div>
       <AlertPanelFor href={alert} summary={lang === "en" ? S.panel(s.name) : S.panel(N.store(s))} country={cc} />
       <div className="mx-auto mt-8 max-w-3xl">
         <Figure id={photo1} />

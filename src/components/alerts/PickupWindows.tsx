@@ -10,14 +10,14 @@
  * The device location (lib/lastPlace.ts, ~1 km) only measures distances; the server neither stores nor returns it.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MODELS, type ProductKey } from "@/lib/apple/catalog-us";
+import { PICKUP_MODEL } from "@/lib/apple/offered";
 import { COUNTRIES, type CountryCode } from "@/lib/apple/countries";
 import { formatRoad } from "@/lib/geo";
 import { recallHere } from "@/lib/lastPlace";
 import { phoneKey, type AlertSet, type Phone } from "@/lib/alertSet";
 import { MAX_PARTS, MAX_STORES, type WindowsResponse } from "@/lib/stock/windows";
 import { useLang, useT } from "@/components/i18n/LangProvider";
-import { bidi, fill, num, plural, unit } from "@/lib/i18n/format";
+import { fill, num, plural, unit } from "@/lib/i18n/format";
 import { colorLabel, storeLabel } from "@/lib/i18n/places";
 import type { Lang } from "@/lib/i18n/locales";
 import type { PhoneCatalog } from "./PhoneMatrix";
@@ -50,7 +50,7 @@ export function PickupWindows({ set, catalog, names, onAddPhone, onAddStore, qui
   const latest = useRef("");
 
   // Part numbers of the iPhones on screen, in the catalogue's country (the server maps them to any store's country).
-  const parts = useMemo(() => [...new Set(set.phones.map((p) => catalog.configs[p.model as ProductKey]?.find((c) => c.storage === p.storage && c.color === p.color)?.partNumber).filter((p): p is string => Boolean(p)))].sort(), [set.phones, catalog]);
+  const parts = useMemo(() => [...new Set(set.phones.filter((p) => p.model === PICKUP_MODEL).map((p) => catalog.configs[PICKUP_MODEL].find((c) => c.storage === p.storage && c.color === p.color)?.partNumber).filter((p): p is string => Boolean(p)))].sort(), [set.phones, catalog]);
   const stores = useMemo(() => [...new Set(set.stores)].sort(), [set.stores]);
   const usable = parts.length > 0 && stores.length > 0 && parts.length <= MAX_PARTS && stores.length <= MAX_STORES;
   const selKey = usable ? `${parts.join(",")}|${stores.join(",")}` : "";
@@ -93,20 +93,17 @@ export function PickupWindows({ set, catalog, names, onAddPhone, onAddStore, qui
   const days = plural(lang, Math.max(1, Math.round(data.window.days)), d.daysN);
   const picked = new Set(set.phones.map(phoneKey));
   const oneConfig = set.phones.length === 1;
-  const models = new Set(set.phones.map((p) => p.model));
   const configName = (g: Extract<Gain, { kind: "color" | "storage" }>) => {
-    const color = catalog.configs[g.model as ProductKey]?.find((c) => c.color === g.color)?.colorLabel ?? colorLabel(g.color, lang);
+    const color = catalog.configs[PICKUP_MODEL].find((c) => c.color === g.color)?.colorLabel ?? colorLabel(g.color, lang);
     if (oneConfig) return g.kind === "color" ? color : g.storage;
-    const short = MODELS.find((m) => m.key === g.model)?.short ?? g.model;
-    const config = `${g.storage} ${color}`;
-    return models.size > 1 ? `${bidi(short, lang)} ${config}` : config;
+    return `${g.storage} ${color}`;
   };
   const storeName = (g: Extract<Gain, { kind: "store" }>) => names.get(g.storeNumber) ?? storeLabel({ storeNumber: g.storeNumber, name: g.store }, lang);
   const label = (g: Gain) => (g.kind === "store"
     ? fill(d.storeAt, { store: storeName(g), dist: formatRoad(g.distanceMi, COUNTRIES[(g.country as CountryCode) ?? "us"]?.unit ?? "mi", lang) })
     : configName(g));
   // Still worth adding: gained a window, and not added since this answer arrived.
-  const top = data.gains.filter((g) => g.windows > 0 && (g.kind === "store" ? !set.stores.includes(g.storeNumber) : !picked.has(phoneKey(g)))).slice(0, 3);
+  const top = data.gains.filter((g) => g.windows > 0 && (g.kind === "store" ? !set.stores.includes(g.storeNumber) : g.model === PICKUP_MODEL && !picked.has(phoneKey(g)))).slice(0, 3);
   const add = (g: Gain) => (g.kind === "store" ? onAddStore(g.storeNumber) : onAddPhone({ model: g.model, storage: g.storage, color: g.color }));
 
   const had = fill(d.had, { windows: plural(lang, data.selection.windows, d.windowsN), days });

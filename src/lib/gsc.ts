@@ -25,11 +25,11 @@ async function accessToken(scope = SCOPE): Promise<string> {
 }
 
 /**
- * The sitemaps Search Console is told about (owner 2026-11-18: "全部开放并提交", every page indexable): the main one and
- * the product sitemaps beyond it (lib/seo/widePages.ts). Re-submitted by the daily cron, so a sitemap added here reaches
+ * Search Console receives the main sitemap and the Pokémon and Costco feeds.
+ * All feeds are re-submitted by the daily cron, so a sitemap added here reaches
  * Search Console within a day without anyone handling the service account's key.
  */
-export const SITEMAPS = ["https://restockwire.com/sitemap.xml", "https://restockwire.com/sitemap-wide.xml"];
+export const SITEMAPS = ["https://restockwire.com/sitemap.xml", "https://restockwire.com/sitemap-pokemon.xml", "https://restockwire.com/sitemap-costco.xml", "https://restockwire.com/sitemap-ps5.xml", "https://restockwire.com/sitemap-gpu.xml"];
 
 /** PUT every sitemap (idempotent; needs the full webmasters scope). Returns each one's HTTP status. */
 export async function submitSitemaps(): Promise<Record<string, number>> {

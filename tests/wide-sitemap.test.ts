@@ -1,41 +1,59 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import sitemap from "@/app/sitemap";
+import { GET as pokemonSitemap } from "@/app/sitemap-pokemon.xml/route";
+import { paths as pokemonPaths } from "@/lib/pokemon/pages";
+import { publicRouteCheck } from "@/lib/seo/routes";
 import { SITEMAPS } from "@/lib/gsc";
 import robots from "@/app/robots";
-import { TREE_IDS, WIDE_FILES, wideProductEntries } from "@/lib/seo/widePages";
+import { retiredPath } from "@/lib/publicSurface";
 
-/** Owner 2026-11-18: every page indexable and submitted ("全部开放并提交"); /sitemap-wide.xml lists the product pages beyond /sitemap.xml. */
-describe("/sitemap-wide.xml: every product page /sitemap.xml does not list", () => {
-  const before = process.env.NEXT_PUBLIC_INDEXABLE;
-  beforeAll(() => { process.env.NEXT_PUBLIC_INDEXABLE = "1"; });
-  afterAll(() => { process.env.NEXT_PUBLIC_INDEXABLE = before; });
-  const us = TREE_IDS.find((t) => t.id === "us")!;
-  const usPlaces = wideProductEntries(us, "places").map((e) => e.path);
-  const usStores = wideProductEntries(us, "stores").map((e) => e.path);
+describe("the active feeds", () => {
+  it("uses the same sitemap list in robots and Search Console, with no retired feed or page", () => {
+    const before = process.env.NEXT_PUBLIC_INDEXABLE;
+    try {
+      process.env.NEXT_PUBLIC_INDEXABLE = "1";
+      expect(robots().sitemap).toEqual(SITEMAPS);
+      expect(SITEMAPS.map((u) => new URL(u).pathname)).toEqual(["/sitemap.xml", "/sitemap-pokemon.xml", "/sitemap-costco.xml", "/sitemap-ps5.xml", "/sitemap-gpu.xml"]);
+      expect(sitemap().filter((entry) => retiredPath(new URL(entry.url).pathname))).toEqual([]);
+    } finally {
+      if (before === undefined) delete process.env.NEXT_PUBLIC_INDEXABLE;
+      else process.env.NEXT_PUBLIC_INDEXABLE = before;
+    }
+  });
+});
 
-  it("lists product pages at every level, each its own canonical, no duplicates", () => {
-    expect(usPlaces).toContain("/in-stock/iphone-duo/california");
-    expect(usPlaces).toContain("/in-stock/iphone-duo-512gb-night-sky");
-    expect(usStores).toContain("/in-stock/iphone-duo/new-york/new-york/fifthavenue");
-    expect(usPlaces.length + usStores.length).toBeLessThan(45_000);
-    expect(usStores.length).toBeLessThan(25_000); // one file well under the 50,000-URL limit and the response size limit
-    expect(new Set([...usPlaces, ...usStores]).size).toBe(usPlaces.length + usStores.length);
-    const ja = wideProductEntries(TREE_IDS.find((t) => t.id === "ja-jp")!, "places").map((e) => e.path);
-    expect(ja.length).toBeGreaterThan(0);
-    expect(ja.every((p) => p.startsWith("/ja-jp/"))).toBe(true);
+describe("/sitemap-pokemon.xml", () => {
+  it("lists each canonical public Pokémon page once, matching the main feed", async () => {
+    const before = process.env.NEXT_PUBLIC_INDEXABLE;
+    try {
+      process.env.NEXT_PUBLIC_INDEXABLE = "1";
+      expect(publicRouteCheck("/sitemap-pokemon.xml")).toBeNull();
+      const response = pokemonSitemap();
+      expect(response.headers.get("content-type")).toContain("application/xml");
+      const xml = await response.text();
+      expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+      const urls = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), (m) => m[1]);
+      expect(urls).toEqual(pokemonPaths.map((path) => "https://restockwire.com" + path));
+      expect(new Set(urls).size).toBe(urls.length);
+      expect(pokemonPaths).toEqual(expect.arrayContaining(["/pokemon", "/pokemon/us", "/pokemon/pricing"]));
+      expect(pokemonPaths.filter((path) => !/^\/pokemon(?:\/[a-z0-9-]+)*$/.test(path) || publicRouteCheck(path))).toEqual([]);
+      const main = (await sitemap()).map((entry) => entry.url).filter((url) => new URL(url).pathname.startsWith("/pokemon"));
+      expect(main.sort()).toEqual(urls.sort());
+    } finally {
+      if (before === undefined) delete process.env.NEXT_PUBLIC_INDEXABLE;
+      else process.env.NEXT_PUBLIC_INDEXABLE = before;
+    }
   });
 
-  it("does not repeat what /sitemap.xml lists (national model pages; US storage and color pages)", async () => {
-    const main = new Set((await sitemap()).map((e) => new URL(e.url).pathname));
-    for (const p of ["/in-stock/iphone-duo", "/in-stock/iphone-duo-512gb", "/in-stock/iphone-18-pro-max-burgundy", "/uk/in-stock/iphone-duo", "/ja-jp/in-stock/iphone-duo"]) expect(main.has(p), p).toBe(true);
-    const wide = TREE_IDS.flatMap((t) => [...wideProductEntries(t, "places"), ...wideProductEntries(t, "stores")]).map((e) => e.path);
-    expect(wide.filter((p) => main.has(p))).toEqual([]);
-    expect(wide).toContain("/uk/in-stock/iphone-duo-256gb");
-  });
-
-  it("is one file per tree and level, listed in robots.txt and submitted to Search Console", () => {
-    expect(WIDE_FILES).toHaveLength(TREE_IDS.length * 2);
-    expect(robots().sitemap).toEqual(["https://restockwire.com/sitemap.xml", "https://restockwire.com/sitemap-wide.xml"]);
-    expect(SITEMAPS).toEqual(robots().sitemap);
+  it("does not advertise the Pokémon feed or its URLs on a private deployment", async () => {
+    const before = process.env.NEXT_PUBLIC_INDEXABLE;
+    try {
+      process.env.NEXT_PUBLIC_INDEXABLE = "0";
+      expect(robots().sitemap).toBeUndefined();
+      expect(await pokemonSitemap().text()).not.toContain("<loc>");
+    } finally {
+      if (before === undefined) delete process.env.NEXT_PUBLIC_INDEXABLE;
+      else process.env.NEXT_PUBLIC_INDEXABLE = before;
+    }
   });
 });

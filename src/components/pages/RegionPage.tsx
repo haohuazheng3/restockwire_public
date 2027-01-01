@@ -3,6 +3,8 @@
  * /{cc}/apple-stores/{region}. Indexed only where the region has two or more stores in two or more cities and is
  * not the whole country (placeTarget); the proxy 308s every other region URL to the page that answers it.
  */
+import { StockIcon } from "@/components/stock/StockIcon";
+import { StockDetails } from "@/components/stock/StockDetails";
 import type { Metadata } from "next";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
 import { cache } from "react";
@@ -155,51 +157,54 @@ export async function RegionPage({ country: c, params: p }: { country: Country; 
   const mapHref = `${mapPath(cc)}?state=${us ? s.code : encodeURIComponent(s.code)}&model=${DEFAULT_MODEL}`;
   const restocksHere = `${restocksPath(cc)}?model=all&state=${s.slug}`;
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8">
+    <div className="mx-auto max-w-6xl px-4 pt-5 sm:pt-7">
       <JsonLd data={itemListJsonLd(G.itemList(us ? s.name : P.placeLabel(cc, name)), stores, lang)} />
       <Breadcrumbs items={crumbs} />
       <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="display text-3xl sm:text-5xl">{title}</h1>
-          <p className="mt-2 text-sm text-ink-3">{R.counts(stores.length, cities.length)}</p>
-          <div className="mt-3 flex flex-wrap gap-1.5">{cities.map((x) => <Link key={x.slug} href={cityPath(x.state, x.name, cc)} className="chip px-3 py-1.5 text-xs">{N.city(x.name)}<span className="text-ink-3"> · {x.stores.length}</span></Link>)}</div>
+          <h1 className="display text-balance text-2xl sm:text-4xl">{title}</h1>
+          <StockDetails title={R.counts(stores.length, cities.length)} className="mt-1 max-w-2xl">
+            <div className="flex flex-wrap gap-1.5">
+              {cities.map((x) => <Link key={x.slug} href={cityPath(x.state, x.name, cc)} className="chip chip-sm">{N.city(x.name)}<span className="text-ink-3"> · {x.stores.length}</span></Link>)}
+            </div>
+          </StockDetails>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={mapHref} className="btn btn-ghost btn-sm">{G.showOnMap}</Link>
-          <Link href={alert} className="btn btn-primary btn-sm">{G.alertIn(us ? s.code : name)}</Link>
+          <Link href={mapHref} className="btn btn-ghost btn-sm min-h-10"><StockIcon name="pin" />{G.showOnMap}</Link>
+          <Link href={alert} className="btn btn-primary btn-sm min-h-10"><StockIcon name="bell" />{G.alertIn(us ? s.code : name)}</Link>
         </div>
       </div>
 
       {/* The bulletin first (lib/content/wireNow.ts): the newest listing, what is listed now, the 14-day pattern, the last three. */}
       <div className="mt-5"><WireNow d={d.now} label={G.inPlace(name)} name={name} stores={stores} country={cc} restockTimesHref={restockTimesPath(s.name, undefined, cc)} alertHref={alert} /></div>
       {/* Past-day answer for the whole state (any Duo back? which configuration?) sits above the matrix. */}
-      <div className="mt-6"><Last24Hours data={d.recent} label={G.inPlace(name)} stores={stores} country={cc} stock={d.stock} lastBefore={d.copy.duo.lastRestock} alert={alert} compact /></div>
+      <div className="mt-4"><Last24Hours data={d.recent} label={G.inPlace(name)} stores={stores} country={cc} stock={d.stock} lastBefore={d.copy.duo.lastRestock} alert={alert} compact /></div>
       <section className="mt-6 min-w-0">
-        <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-semibold">{G.latestIn(name)}</h2><Link href={restocksHere} className="text-sm text-ink-3 hover:text-ink">{G.fullLog}</Link></div>
-        <RestockFeed rows={d.feed.slice(0, 8)} showModel emptyText={G.noneIn(name)} />
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="flex items-center gap-2 text-lg font-semibold"><StockIcon name="log" className="text-accent" />{G.latestIn(name)}</h2><Link href={restocksHere} className="text-sm font-medium text-accent hover:underline">{G.fullLog}</Link></div>
+        <RestockFeed preview={3} rows={d.feed.slice(0, 8)} showModel emptyText={G.noneIn(name)} />
         </section>
 
       {/* RestockWire order: live wire → who restocks most and when → pattern charts → stock now → alert → guide. */}
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+      <div className="mt-5 grid gap-4 lg:grid-cols-2">
         <RestockLeaderboard data={d.leaders} label={G.inPlace(name)} country={cc} />
         <RestockHeatmap data={d.heat} label={G.inPlace(name)} stores={stores} />
         <SellOutRanking data={d.ranking} label={G.inPlace(name)} storesTotal={stores.length} />
-        <section className="pane p-5">
-          <h2 className="text-xl font-semibold">{G.whenDuoRestocks(name)}</h2>
+        <section className="pane p-4 sm:p-5">
+          <h2 className="text-lg font-semibold">{G.whenDuoRestocks(name)}</h2>
           <div className="mt-3"><RestockClock stats={d.duoClock} label={G.inPlace(name)} reports={d.duoReports} /></div>
           <p className="mt-2 text-xs text-ink-3">{W.allModels({ n: d.pstats.month, days: d.pstats.days, peak: peakAll ? peakAll.hour : null })}</p>
           <p className="mt-3 text-sm"><Link href={restockTimesPath(s.name, undefined, cc)} className="font-medium text-ink underline-offset-2 hover:underline">{us ? `${s.name}: the hours the iPhone Duo comes back, store by store →` : W.hourByHour}</Link></p>
         </section>
-        <section className="pane p-5">
-          <h2 className="text-xl font-semibold">{G.howFast(name)}</h2>
+        <section className="pane p-4 sm:p-5">
+          <h2 className="text-lg font-semibold">{G.howFast(name)}</h2>
           <div className="mt-3"><SellOutTimes data={d.sell} label={G.inPlace(name)} showStore /></div>
         </section>
-        <section className="pane p-5">
-          <h2 className="text-xl font-semibold">{G.lastDays(d.pstats.days)}</h2>
+        <section className="pane p-4 sm:p-5">
+          <h2 className="text-lg font-semibold">{G.lastDays(d.pstats.days)}</h2>
           <div className="mt-3"><DailyBars stats={d.copy.duo} label={G.inPlace(name)} /></div>
         </section>
-        <section className="pane p-5">
-          <h2 className="text-xl font-semibold">{G.restocksBy}</h2>
+        <section className="pane p-4 sm:p-5">
+          <h2 className="text-lg font-semibold">{G.restocksBy}</h2>
           <div className="mt-3"><RestocksByConfig stats={d.pstats} label={G.inPlace(name)} country={us ? undefined : cc} /></div>
         </section>
       </div>
@@ -213,7 +218,7 @@ export async function RegionPage({ country: c, params: p }: { country: Country; 
         </div>
       ) : (
         <section className="mt-8" aria-label={G.matrixLabel}>
-          <h2 className="text-xl font-semibold">{G.matrixH2}</h2>
+          <h2 className="text-lg font-semibold">{G.matrixH2}</h2>
           <p className="mt-1 text-sm text-ink-3">{G.matrixHint}</p>
           {cities.map((x) => (
             <div key={x.slug} className="mt-5">

@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 /** An app page: the person's language (the guide itself reads it on the client). */
 export async function generateMetadata(): Promise<Metadata> {
   const d = dict((await requestLocale()).lang).account.install;
-  return { title: d.metaTitle, description: d.metaDescription, alternates: { canonical: "/phone-alerts" } };
+  return { title: d.metaTitle, description: d.metaDescription, robots: { index: false, follow: false } };
 }
 
 export default async function InstallPage() {

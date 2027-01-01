@@ -5,14 +5,14 @@
  */
 export const install = {
   hero: {
-    eyebrow: "Home Screen app · nothing to download",
-    title: "Restocks, straight to your lock screen.",
-    lead: "A confirmed restock reaches your lock screen within seconds. It takes two things: RestockWire on your Home Screen, and notifications allowed.",
-    seeSteps: "Show the steps",
+    eyebrow: "RestockWire",
+    title: "Phone Push",
+    lead: "Choose your device and allow notifications.",
+    seeSteps: "Set up alerts",
     sendTest: "Send a test push",
     turnOn: "Turn on notifications",
     /** A device on the account already gets alerts: {label} is its name ("iPhone app"), {link} the "My alerts" link. */
-    already: "**✓ Already set up.** Your {label} gets your alerts. Follow the steps below to add this device as well. {link}",
+    already: "**✓ Alerts on** · {label} · {link}",
     myAlerts: "My alerts",
   },
   progress: {
@@ -22,7 +22,7 @@ export const install = {
     blocked: "Blocked in settings: step {n} fixes it.",
   },
   steps: {
-    title: "Turning notifications on",
+    title: "Device setup",
     intro: {
       ios: "iPhone and iPad deliver notifications only to the Home Screen app.",
       android: "On Android, Chrome can notify by itself; installing is optional.",
@@ -33,10 +33,10 @@ export const install = {
     ios: {
       safari: { title: "Go to restockwire.com in Safari", text: "It has to be Safari; Chrome and in-app browsers cannot do this." },
       share: { title: "Tap Share", text: "iPhone: bottom bar. iPad: top bar." },
-      choose: { title: "Pick “Add to Home Screen” from the list", text: "Not in view? Scroll the sheet down." },
+      choose: { title: "Tap “Add to Home Screen”", text: "Not in view? Scroll the sheet down." },
       add: { title: "Tap Add", text: "Leave the name as RestockWire." },
-      open: { title: "Launch it from the Home Screen and sign in", text: "The app signs in separately; use the same email and your alerts are there." },
-      allow: { title: "Press “Turn on notifications” → Allow", text: "You will find the button on your alerts page. iPhone asks only once." },
+      open: { title: "Open the Home Screen app", text: "Sign in with the same email." },
+      allow: { title: "Press “Turn on notifications” → Allow", text: "Go to My alerts. iPhone asks once." },
     },
     android: {
       chrome: { title: "Go to restockwire.com in Chrome", text: "Samsung Internet and Edge work as well; in-app browsers do not." },
@@ -83,6 +83,6 @@ export const install = {
     androidAlert: { title: "Allow RestockWire to send you notifications?", dontAllow: "Don’t allow", allow: "Allow" },
     desktopAlert: { wantsTo: "restockwire.com wants to", show: "Show notifications", block: "Block", allow: "Allow" },
     desktopInstall: { callout: "Install", title: "Install RestockWire", text: "Runs in a separate window", cancel: "Cancel", install: "Install" },
-    lockScreen: { date: "Thursday, October 29", now: "now", title: "iPhone 18 Pro 512GB Glacier", body: "Apple Fifth Avenue · New York, NY — Available Today. Open apple.com to reserve it." },
+    lockScreen: { date: "Thursday, October 29", now: "now", title: "iPhone Duo 512GB Night Sky", body: "Apple Fifth Avenue · New York, NY — Available Today. Open apple.com to reserve it." },
   },
 };

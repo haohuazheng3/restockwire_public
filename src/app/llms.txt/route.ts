@@ -1,9 +1,14 @@
-import { llmsTxt } from "@/lib/content/llms";
+import { costcoGuideLinks } from "@/lib/pokemon/costcoDirectory";
+import { pokemonLinks, trackerIntro } from "@/lib/pokemon/pages";
+import { gpuLinks } from "@/lib/gpu/seo";
+import { psLinks } from "@/lib/ps5/seo";
+import { SITE_DESCRIPTION } from "@/lib/seo/siteLd";
 
-// Live numbers (siteFacts, cached an hour) — rendered per request and kept at the edge for an hour.
-export const dynamic = "force-dynamic";
+export const dynamic = "force-static";
 
-/** llms.txt (llmstxt.org): what RestockWire is, the facts worth carrying away, and which page answers which question. */
-export async function GET() {
-  return new Response(await llmsTxt(), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, s-maxage=3600, stale-while-revalidate=86400" } });
+export function GET() {
+  const intro = "# RestockWire\n\n" + SITE_DESCRIPTION + "\n\n" + trackerIntro + "\n";
+  return new Response(intro + psLinks(false) + "\n" + pokemonLinks(false) + costcoGuideLinks(false) + gpuLinks(false), {
+    headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=0, s-maxage=3600" },
+  });
 }

@@ -12,6 +12,11 @@ const plus = (userId: string): SubRow => ({ userId, plan: "plus", status: "activ
 const duoPart = partNumbersFor("duo", ["256GB"], ["Night Sky"])[0];
 
 describe("targetsFromRules — the fast lane checks exactly what would alert", () => {
+  it("retired phones cannot consume slots or be checked ahead of Duo", () => {
+    const old = Array.from({ length: 10 }, (_, i) => rule("u1", "R085", { model: i % 2 ? "18-pro" : "18-pro-max" }));
+    expect(targetsFromRules(old, [plus("u1")]).size).toBe(0);
+    expect([...targetsFromRules([...old, rule("u1", "R041")], [plus("u1")])]).toEqual([["R041", [duoPart]]]);
+  });
   it("nothing for a user without a plan, and only the covered (oldest `limit`) rules of a paid one", () => {
     const free = [rule("u0", "R085")];
     expect(targetsFromRules(free, []).size).toBe(0);

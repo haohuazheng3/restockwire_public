@@ -1,19 +1,13 @@
 import { PendingLink as Link } from "@/components/ui/PendingLink";
-import { requestLocale } from "@/lib/i18n/server";
-import { dict } from "@/lib/i18n/dict";
-
-/** 404 in the language of the address that was asked for (/ja-jp/… → Japanese, links into that country's tree). */
-export default async function NotFound() {
-  const loc = await requestLocale();
-  const F = dict(loc.lang).chrome.notFound;
-  const p = loc.native ? `/${loc.id}` : "";
-  const cls = "underline decoration-line-2 hover:text-ink";
+export default function NotFound() {
   return (
     <div className="mx-auto max-w-2xl px-4 pt-24 text-center">
       <div className="eyebrow">404</div>
-      <h1 className="display mt-2 text-3xl sm:text-5xl">{F.title}</h1>
-      <p className="mt-4 text-ink-2">{F.body(<Link href={`${p}/apple-stores`} className={cls}>{F.stores}</Link>, <Link href={`${p}/live-map`} className={cls}>{F.map}</Link>)}</p>
-      <Link href={p || "/"} className="mt-6 btn btn-primary">{F.home}</Link>
+      <h1 className="display mt-2 text-3xl sm:text-5xl">Page not found</h1>
+      <div className="mt-6 flex justify-center gap-3">
+        <Link href="/" className="btn btn-primary">Pokémon Live</Link>
+        <Link href="/account?from=home" className="btn btn-ghost">My alerts</Link>
+      </div>
     </div>
   );
 }

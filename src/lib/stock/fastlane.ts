@@ -15,6 +15,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { batchParts, fetchPickupAtStore, type PickupResponse } from "../apple/client";
 import { countryOfStore, partNumbersForStore, STORE_INDEX, type ModelKey } from "../apple/catalog";
+import { PICKUP_MODEL } from "../apple/offered";
 import { db, schema } from "../db";
 import { errorMessage, recordError } from "../errors";
 import { logOps } from "../ops";
@@ -33,7 +34,7 @@ export interface SubRow { userId: string; plan: string; status: string; alertLim
  */
 export function targetsFromRules(rules: RuleRow[], subs: SubRow[]): Map<string, string[]> {
   const byUser = new Map<string, RuleRow[]>();
-  for (const r of rules) if (r.active) byUser.set(r.userId, [...(byUser.get(r.userId) ?? []), r]);
+  for (const r of rules) if (r.active && r.model === PICKUP_MODEL) byUser.set(r.userId, [...(byUser.get(r.userId) ?? []), r]);
   const out = new Map<string, Set<string>>();
   for (const [userId, mine] of byUser) {
     const { plan } = effectivePlan(subs.filter((s) => s.userId === userId));
@@ -65,7 +66,7 @@ export async function loadFastTargets(): Promise<Map<string, string[]>> {
   const rules = await d
     .select({ id: schema.watches.id, userId: schema.watches.userId, active: schema.watches.active, paused: schema.watches.paused, createdAt: schema.watches.createdAt, model: schema.watches.model, storages: schema.watches.storages, colors: schema.watches.colors, storeNumbers: schema.watches.storeNumbers })
     .from(schema.watches)
-    .where(eq(schema.watches.active, true));
+    .where(and(eq(schema.watches.active, true), eq(schema.watches.model, PICKUP_MODEL)));
   const userIds = [...new Set(rules.map((r) => r.userId))];
   const subs = userIds.length
     ? await d.select({ userId: schema.subscriptions.userId, plan: schema.subscriptions.plan, status: schema.subscriptions.status, alertLimit: schema.subscriptions.alertLimit, currentPeriodEnd: schema.subscriptions.currentPeriodEnd, nextPlan: schema.subscriptions.nextPlan }).from(schema.subscriptions).where(and(inArray(schema.subscriptions.userId, userIds), inArray(schema.subscriptions.status, ACTIVE_STATUSES)))

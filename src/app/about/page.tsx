@@ -1,17 +1,34 @@
 import type { Metadata } from "next";
 import { Page } from "@/components/site/Page";
-export const metadata: Metadata = { title: "About", description: "RestockWire is the wire service for iPhone restocks: live in-store pickup stock at every Apple Store, the hours each store restocks, and a phone alert.", alternates: { canonical: "/about" } };
+import { Stat, StatGrid } from "@/components/ui/Viz";
+import { products, monitoredShops } from "@/lib/pokemon/catalog";
+import { publicDelayNotice, fastChecks } from "@/lib/pokemon/guides";
+
+export const metadata: Metadata = {
+  title: "About RestockWire",
+  description: "PS5 and Pokémon TCG stock checks. See what we track, how we confirm restocks and when we send alerts.",
+  alternates: { canonical: "/about" },
+};
+
 export default function About() {
   return (
-    <Page title="What RestockWire is" lead="The wire service for iPhone restocks. On the wire the second it lands.">
-      <h2>What you get</h2>
-      <p>Live in-store pickup stock at every Apple Store, the hours each store usually restocks, and a phone alert the moment your configuration is back. Browsing is free; alerts are a paid plan.</p>
-      <h2>How the numbers are collected</h2>
-      <p>apple.com shows pickup stock for the stores near one ZIP code. RestockWire reads all 269 US Apple Stores every 15 seconds and the stores your alerts point at every 5 seconds. A change counts only when a second check confirms it, and every confirmed restock goes into the public log.</p>
-      <h2>Independent of Apple</h2>
-      <p>RestockWire is not affiliated with, endorsed by or sponsored by Apple Inc. We never ask for your Apple ID. Apple, iPhone and Apple Store are trademarks of Apple Inc.</p>
-      <h2>Reach us</h2>
-      <p>Write to <a href="mailto:contact@restockwire.com">contact@restockwire.com</a> or use the <a href="/contact">contact form</a>. We answer within two business days.</p>
+    <Page title="About RestockWire" lead="Browse stock for free. Choose a paid plan for alerts.">
+      <h2>PS5 consoles</h2>
+      <p>Compare <a href="/ps5">PS5 Slim Disc, Digital and Pro</a> across US retailers. Check <a href="/ps5/us/stores">nearby stores</a> or follow national offers. <a href="/ps5/pricing">PS5 alerts</a> have their own monthly plans.</p>
+      <h2>Graphics cards</h2>
+      <p>Follow <a href="/gpu">RTX 5090, RTX 5080 and RTX 5070</a> listings at Best Buy, Newegg, Amazon, Walmart, the ASUS Store and the Zotac Store. <a href="/gpu/pricing">Graphics card alerts</a> have their own monthly plan.</p>
+      <h2>Pokémon TCG</h2>
+      <StatGrid cols={2}>
+        <Stat value={monitoredShops.length} label="US retailers" />
+        <Stat value={products.length} label="Pokémon products" tone="accent" />
+      </StatGrid>
+      <h2>How we check stock</h2>
+      <p>Two matching checks confirm a restock. {publicDelayNotice}</p>
+      <p>On paid plans, saved products are checked {fastChecks}. Costco items keep a fixed schedule, with or without subscribers.</p>
+      <p className="text-sm">Actual intervals and delivery times vary. <a href="/pokemon/us/restock-history">Restock history →</a></p>
+      <h2>Contact</h2>
+      <p><a href="/contact">Send a message</a> or email <a href="mailto:contact@restockwire.com">contact@restockwire.com</a>. We reply within two business days.</p>
+      <p className="text-xs text-ink-3">Independent of Sony, The Pokémon Company and the listed retailers.</p>
     </Page>
   );
 }

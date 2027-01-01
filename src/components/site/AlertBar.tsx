@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
 import { usePathname } from "next/navigation";
-import { MODELS } from "@/lib/apple/catalog-us";
+import { OFFERED_MODELS } from "@/lib/apple/offered";
 import { localeFromSegment } from "@/lib/i18n/locales";
 import { useT } from "@/components/i18n/LangProvider";
 import { productBySlug, resolvePlace } from "@/lib/seo/products";
@@ -59,7 +59,7 @@ function usAlertHref(pathname: string): string {
   if (store) return `/?store=${encodeURIComponent(store[1])}#notify`;
   const model = pathname.match(/^\/in-stock\/([^/]+)\/?$/);
   if (model) {
-    const m = MODELS.find((x) => x.slug === model[1]);
+    const m = OFFERED_MODELS.find((x) => x.slug === model[1]);
     if (m) return `/?model=${m.key}#notify`;
   }
   return "/#notify";
@@ -80,17 +80,25 @@ export function AlertBar() {
     return () => window.removeEventListener("pc:wizard", on);
   }, []);
   useEffect(() => {
-    const el = document.getElementById("notify");
-    if (!el || typeof IntersectionObserver === "undefined") {
+    const targets = document.querySelectorAll("main #notify, main a.btn[href$='#notify'], footer");
+    if (!targets.length || typeof IntersectionObserver === "undefined") {
       const t = window.setTimeout(() => setWizardVisible(false), 0); // no wizard on screen: show the button
       return () => window.clearTimeout(t);
     }
-    const io = new IntersectionObserver(([e]) => setWizardVisible(e.isIntersecting), { threshold: 0 });
-    io.observe(el);
+    const visible = new Set<Element>();
+    const io = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target);
+        else visible.delete(entry.target);
+      }
+      setWizardVisible(visible.size > 0);
+    }, { threshold: 0 });
+    targets.forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, [pathname, announced]);
-  // The dashboard is the alert setup itself.
-  if (pathname.startsWith("/admin") || pathname.startsWith("/checkout") || pathname.startsWith("/account")) return null;
+  // Standalone forms and plan choices have their own actions.
+  if (["/pricing", "/contact", "/privacy", "/terms", "/refunds", "/phone-alerts"].includes(pathname)) return null;
+  if (pathname.startsWith("/pokemon") || pathname.startsWith("/admin") || pathname.startsWith("/checkout") || pathname.startsWith("/account")) return null;
   return (
     <div className={`pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(env(safe-area-inset-bottom),1rem)] transition-[transform,opacity] duration-200 ${wizardVisible ? "translate-y-4 opacity-0" : ""}`} aria-hidden={wizardVisible}>
       <Link href={alertHref(pathname)} className={`btn btn-hero ${wizardVisible ? "pointer-events-none" : "pointer-events-auto"}`} tabIndex={wizardVisible ? -1 : undefined}>

@@ -105,7 +105,7 @@ export const account: Dict["account"] = {
 
   install: {
     metaTitle: "Scarica l'app: avvisi di rifornimento direttamente sulla schermata di blocco",
-    metaDescription: "Aggiungi RestockWire alla schermata Home: una notifica ti raggiunge nell'istante in cui un iPhone Duo, 18 Pro o Pro Max diventa disponibile per il ritiro in un negozio vicino a te.",
+    metaDescription: "Aggiungi RestockWire alla schermata Home: una notifica ti raggiunge nell'istante in cui un iPhone Duo diventa disponibile per il ritiro in un negozio vicino a te.",
   },
 
   pricing: {

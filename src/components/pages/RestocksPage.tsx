@@ -3,6 +3,7 @@
  * in the reader's zone. The "all" chip keeps to the iPhones; another product the site carries (lib/apple/offered.ts,
  * none now) gets a chip of its own in a country that sells it.
  */
+import { StockIcon } from "@/components/stock/StockIcon";
 import type { Metadata } from "next";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
 import { MODELS, DEFAULT_MODEL, modelByKey, productModelByKey, isGearKey, catalogFor, statesWithStores, storesOf, mapPath, restocksPath, type ProductKey } from "@/lib/apple/catalog";
@@ -74,39 +75,46 @@ export async function RestocksPage({ country: c, searchParams: sp }: { country: 
     ...(loc.native ? { inLanguage: loc.tag } : {}),
   };
   return (
-    <div className="mx-auto max-w-4xl px-4 pt-8">
+    <div className="mx-auto max-w-4xl px-4 pt-5 sm:pt-7">
       <JsonLd data={dataset} />
-      <h1 className="display text-3xl sm:text-5xl">{us ? "The US restock log" : V.h1(c)}</h1>
-      <p className="mt-2 text-ink-2">{V.summary(counts.day, counts.week, model ? productModelByKey(model)!.name : undefined, state ? regionName(cc, state, lang) : undefined)}</p>
-      <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
-        <Link href={base({ model: "all", page: undefined })} className="chip px-3 py-1.5 text-xs" data-on={!model}>{V.allModels}</Link>
-        {MODELS.map((m) => <Link key={m.key} href={base({ model: m.key, page: undefined })} className="chip px-3 py-1.5 text-xs" data-on={model === m.key}>{m.name}</Link>)}
-        {gear.length > 0 && <span className="mx-1 text-ink-3">·</span>}
-        {gear.map((g) => <Link key={g.key} href={base({ model: g.key, page: undefined })} className="chip px-3 py-1.5 text-xs" data-on={model === g.key}>{g.name}</Link>)}
-        <span className="mx-1 text-ink-3">·</span>
-        <Link href={base({ kind: undefined, page: undefined })} className="chip px-3 py-1.5 text-xs" data-on={kind === "restock"}>{V.restocks}</Link>
-        <Link href={base({ kind: "all", page: undefined })} className="chip px-3 py-1.5 text-xs" data-on={kind === "all"}>{V.withSoldOut}</Link>
-        {states.length > 1 && (
-          <form action={self} method="get" className="ms-auto flex items-center gap-1">
-            <input type="hidden" name="model" value={model ?? "all"} />{kind === "all" && <input type="hidden" name="kind" value="all" />}
-            <select name="state" defaultValue={state ? states.find((s) => s.name === state)?.slug : ""} className="input w-auto py-1.5 text-xs" aria-label={us ? "State" : V.regionLabel(c)}>
-              <option value="">{us ? "Every state" : V.allRegions(c)}</option>
-              {states.map((s) => <option key={s.slug} value={s.slug}>{regionName(cc, s.name, lang)}</option>)}
-            </select>
-            <button className="chip px-3 py-1.5 text-xs" type="submit">{V.filter}</button>
-          </form>
-        )}
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="max-w-xl">
+          <h1 className="display text-balance text-2xl sm:text-4xl">{us ? "US restock log" : V.h1(c)}</h1>
+          <p className="mt-1 text-sm tabular-nums text-ink-2">{V.summary(counts.day, counts.week, model ? productModelByKey(model)!.name : undefined, state ? regionName(cc, state, lang) : undefined)}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href={`${mapPath(cc)}${model ? `?model=${model}` : ""}`} className="btn btn-ghost btn-sm min-h-10"><StockIcon name="pin" />{D.common.liveMap}</Link>
+          <Link href={`${prefixOf(cc) || "/"}?model=${model ?? DEFAULT_MODEL}#notify`} className="btn btn-primary btn-sm min-h-10"><StockIcon name="bell" />{V.getAlerts}</Link>
+        </div>
+      </header>
+      <div className="pane mt-4 p-3">
+        <div className="flex flex-wrap gap-2">
+          <Link href={base({ model: "all", page: undefined })} className="chip chip-sm min-h-9" data-on={!model}>{V.allModels}</Link>
+          {MODELS.map((m) => <Link key={m.key} href={base({ model: m.key, page: undefined })} className="chip chip-sm min-h-9" data-on={model === m.key}>{m.name}</Link>)}
+          {gear.length > 0 && <span className="mx-1 text-ink-3">·</span>}
+          {gear.map((g) => <Link key={g.key} href={base({ model: g.key, page: undefined })} className="chip chip-sm min-h-9" data-on={model === g.key}>{g.name}</Link>)}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+          <Link href={base({ kind: undefined, page: undefined })} className="chip chip-sm min-h-9" data-on={kind === "restock"}>{V.restocks}</Link>
+          <Link href={base({ kind: "all", page: undefined })} className="chip chip-sm min-h-9" data-on={kind === "all"}>{V.withSoldOut}</Link>
+          {states.length > 1 && (
+            <form action={self} method="get" className="ms-auto flex w-full min-w-0 items-center gap-2 sm:w-auto">
+              <input type="hidden" name="model" value={model ?? "all"} />{kind === "all" && <input type="hidden" name="kind" value="all" />}
+              <select name="state" defaultValue={state ? states.find((s) => s.name === state)?.slug : ""} className="input min-h-10 min-w-0 flex-1 !py-2 sm:!w-auto sm:!text-sm" aria-label={us ? "State" : V.regionLabel(c)}>
+                <option value="">{us ? "Every state" : V.allRegions(c)}</option>
+                {states.map((s) => <option key={s.slug} value={s.slug}>{regionName(cc, s.name, lang)}</option>)}
+              </select>
+              <button className="btn btn-ghost btn-sm min-h-10" type="submit">{V.filter}</button>
+            </form>
+          )}
+        </div>
       </div>
-      <div className="mt-5">
+      <div className="mt-4">
         <RestockFeed rows={rows} model={model} showModel={!model} />
         <div className="mt-3 flex items-center justify-between text-xs text-ink-3">
           <span>{V.page(page + 1)}</span>
           <span className="flex gap-2">{page > 0 && <Link className="chip px-3 py-1" href={base({ page: String(page - 1) })}>{V.newer}</Link>}{rows.length >= LIMIT && <Link className="chip px-3 py-1" href={base({ page: String(page + 1) })}>{V.older}</Link>}</span>
         </div>
-      </div>
-      <div className="mt-5 flex flex-wrap gap-2">
-        <Link href={`${mapPath(cc)}${model ? `?model=${model}` : ""}`} className="btn btn-ghost btn-sm">{D.common.liveMap}</Link>
-        <Link href={`${prefixOf(cc) || "/"}?model=${model ?? DEFAULT_MODEL}#notify`} className="btn btn-primary btn-sm">{V.getAlerts}</Link>
       </div>
       <RelatedBlock title={V.byPlace}>
         {us ? <BrowseStates current={state} title="By state" /> : states.length > 1 ? <BrowseCountryRegions country={c} current={state} title={V.byRegion(c)} /> : <BrowseCountryPopular country={c} />}

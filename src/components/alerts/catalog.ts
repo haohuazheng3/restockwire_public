@@ -1,6 +1,6 @@
-import { catalogFor, isGearKey, storesOf, storeByNumber, type Store } from "@/lib/apple/catalog";
+import { catalogFor, storesOf, storeByNumber, type Store } from "@/lib/apple/catalog";
 import { COUNTRIES, type CountryCode } from "@/lib/apple/countries";
-import { OFFERED_MODELS } from "@/lib/apple/offered";
+import { PICKUP_MODEL } from "@/lib/apple/offered";
 import type { Lang } from "@/lib/i18n/locales";
 import { price } from "@/lib/i18n/format";
 import { cityLabel, colorLabel, regionLabel, storeLabel } from "@/lib/i18n/places";
@@ -27,21 +27,15 @@ export function pickerStoresFor(numbers: string[], lang: Lang = "en"): PickerSto
 }
 
 /**
- * Every configuration (storage × colour × price) per model, for the phone grid. The US catalogue as it always
- * was; another country's carries its prices, the country and its store list (the browser never imports
- * other countries' data: it arrives here, as props). In another language each configuration also carries its
+ * Only the Duo grid is sent to the browser. For non-US stores, include local prices and the store
+ * list. In another language each configuration also carries its
  * colour's name and its price as that language writes them (`colorLabel`, `priceLabel`); `color` stays the key.
  */
 export function buildPhoneCatalog(cc: CountryCode = "us", lang: Lang = "en"): PhoneCatalog {
-  const configs = {} as PhoneCatalog["configs"];
-  for (const m of OFFERED_MODELS) {
-    const list = catalogFor(m.key, cc);
-    // HomeView and Apple TV 4K join the list only for a country whose stores carry them, so nobody is shown a blank HomeView tab.
-    if (isGearKey(m.key) && list.length === 0) continue;
-    configs[m.key] = list.map((c) => {
-      const row = { storage: c.storage, color: c.color, price: c.price, partNumber: c.partNumber };
-      return lang === "en" ? row : { ...row, colorLabel: colorLabel(c.color, lang), priceLabel: price(lang, COUNTRIES[cc], c.price) };
-    });
-  }
+  const options = catalogFor(PICKUP_MODEL, cc).map((c) => {
+    const row = { storage: c.storage, color: c.color, price: c.price, partNumber: c.partNumber };
+    return lang === "en" ? row : { ...row, colorLabel: colorLabel(c.color, lang), priceLabel: price(lang, COUNTRIES[cc], c.price) };
+  });
+  const configs = { [PICKUP_MODEL]: options };
   return cc === "us" ? { configs } : { configs, country: cc, stores: pickerStores(cc, lang) };
 }

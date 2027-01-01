@@ -108,7 +108,7 @@ export const account: Dict["account"] = {
 
   install: {
     metaTitle: "Instala la app: alertas de reposición directas a tu pantalla de bloqueo",
-    metaDescription: "Pon RestockWire en tu pantalla de inicio y te llegará una notificación en el instante en que una tienda cercana tenga un iPhone Duo, 18 Pro o Pro Max disponible para recogida.",
+    metaDescription: "Pon RestockWire en tu pantalla de inicio y te llegará una notificación en el instante en que una tienda cercana tenga un iPhone Duo disponible para recogida.",
   },
 
   pricing: {

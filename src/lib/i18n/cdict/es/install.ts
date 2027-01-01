@@ -79,6 +79,6 @@ export const install: CDict["install"] = {
     androidAlert: { title: "¿Permitir que RestockWire te envíe notificaciones?", dontAllow: "No permitir", allow: "Permitir" },
     desktopAlert: { wantsTo: "restockwire.com quiere", show: "Mostrar notificaciones", block: "Bloquear", allow: "Permitir" },
     desktopInstall: { callout: "Instalar", title: "¿Instalar RestockWire?", text: "Funciona en una ventana aparte", cancel: "Cancelar", install: "Instalar" },
-    lockScreen: { date: "jueves, 29 de octubre", now: "ahora", title: "iPhone 18 Pro 512GB Plata", body: "Apple Puerta del Sol · Madrid — Disponible hoy. Abre apple.com para reservarlo." },
+    lockScreen: { date: "jueves, 29 de octubre", now: "ahora", title: "iPhone Duo 512GB Cielo nocturno", body: "Apple Puerta del Sol · Madrid — Disponible hoy. Abre apple.com para reservarlo." },
   },
 };

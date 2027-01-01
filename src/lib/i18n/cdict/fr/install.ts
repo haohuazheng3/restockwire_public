@@ -79,6 +79,6 @@ export const install: CDict["install"] = {
     androidAlert: { title: "Autoriser RestockWire à vous envoyer des notifications ?", dontAllow: "Ne pas autoriser", allow: "Autoriser" },
     desktopAlert: { wantsTo: "restockwire.com souhaite", show: "Afficher des notifications", block: "Bloquer", allow: "Autoriser" },
     desktopInstall: { callout: "Installer", title: "Installer RestockWire ?", text: "Une fenêtre à part, comme une app", cancel: "Annuler", install: "Installer" },
-    lockScreen: { date: "jeudi 29 octobre", now: "maintenant", title: "iPhone 18 Pro 512GB Glacier", body: "Apple Champs-Élysées · Paris — En retrait maintenant, réservation sur apple.com." },
+    lockScreen: { date: "jeudi 29 octobre", now: "maintenant", title: "iPhone Duo 512GB Ciel nocturne", body: "Apple Champs-Élysées · Paris — En retrait maintenant, réservation sur apple.com." },
   },
 };

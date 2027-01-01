@@ -137,6 +137,7 @@ export const alerts: CDict["alerts"] = {
   },
 
   signIn: {
+    loadFailed: "Inloggningen kunde inte laddas. Kontrollera anslutningen och försök igen.",
     sendCode: "Mejla mig en kod",
     sending: "Skickar",
     verify: "Bekräfta",

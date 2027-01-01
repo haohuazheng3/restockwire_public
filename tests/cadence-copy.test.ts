@@ -33,7 +33,9 @@ describe("live check scopes", () => {
   it("round-trips and keeps one canonical key per scope (the CDN cache key)", () => {
     expect(liveKey({ model: "duo" })).toBe("m:duo");
     expect(liveKey({ stores: ["R123", "R085", "R085"] })).toBe("s:R085.R123");
-    expect(liveKey({ model: "18-pro", stores: ["R085"] })).toBe("m:18-pro|s:R085");
+    expect(liveKey({ model: "duo", stores: ["R085"] })).toBe("m:duo|s:R085");
+    expect(liveKey({ model: "18-pro", stores: ["R085"] })).toBeNull();
+    expect(parseLiveKey("m:18-pro-max|s:R085")).toBeNull();
     expect(liveKey({})).toBeNull();
     expect(parseLiveKey("m:duo|s:R085.R123")).toEqual({ model: "duo", stores: ["R085", "R123"] });
     expect(parseLiveKey("m:pixel")).toBeNull();

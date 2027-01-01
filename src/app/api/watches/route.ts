@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { ensureUser } from "@/lib/auth";
 import { db, schema } from "@/lib/db";
 import { STORE_INDEX, catalogFor, type ProductKey } from "@/lib/apple/catalog";
-import { OFFERED_MODELS } from "@/lib/apple/offered";
+import { PICKUP_MODEL } from "@/lib/apple/offered";
 import { COUNTRIES } from "@/lib/apple/countries";
 import { userPlan } from "@/lib/billing";
 import { coveredWatchIds, SAVE_CAP } from "@/lib/plans";
@@ -18,9 +18,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // The products the site carries (lib/apple/offered.ts); unsoldAt turns down a rule for a product the store's country has no listing for.
-const modelKeys = OFFERED_MODELS.map((m) => m.key) as [ProductKey, ...ProductKey[]];
+const ownPickup = (userId: string) => and(eq(schema.watches.userId, userId), eq(schema.watches.model, PICKUP_MODEL));
 const storeNumber = z.string().regex(/^R\d{3,4}$/);
-const phone = z.object({ model: z.enum(modelKeys), storage: z.string().min(1).max(16), color: z.string().min(1).max(32) });
+const phone = z.object({ model: z.literal(PICKUP_MODEL), storage: z.string().min(1).max(16), color: z.string().min(1).max(32) });
 export type Phone = z.infer<typeof phone>;
 /**
  * One rule = one store × one exact phone. A request lists phones (`items`, or the single model/storage/
@@ -30,7 +30,7 @@ export type Phone = z.infer<typeof phone>;
  */
 export const Body = z
   .object({
-    model: z.enum(modelKeys).optional(),
+    model: z.literal(PICKUP_MODEL).optional(),
     storage: z.string().min(1).max(16).optional(),
     color: z.string().min(1).max(32).optional(),
     items: z.array(phone).min(1).max(SAVE_CAP).optional(),
@@ -46,7 +46,7 @@ export function storeNumbersOf(b: { storeNumber?: string; storeNumbers?: string[
   return [...new Set([...(b.storeNumbers ?? []), ...(b.storeNumber ? [b.storeNumber] : [])])];
 }
 /** The phones a body asks for, in order, without repeats. */
-export function phonesOf(b: { model?: ProductKey; storage?: string; color?: string; items?: Phone[] }): Phone[] {
+export function phonesOf(b: { model?: typeof PICKUP_MODEL; storage?: string; color?: string; items?: Phone[] }): Phone[] {
   const all = [...(b.items ?? []), ...(b.model && b.storage && b.color ? [{ model: b.model, storage: b.storage, color: b.color }] : [])];
   const seen = new Set<string>();
   return all.filter((p) => { const k = `${p.model}|${p.storage}|${p.color}`; if (seen.has(k)) return false; seen.add(k); return true; });
@@ -54,7 +54,7 @@ export function phonesOf(b: { model?: ProductKey; storage?: string; color?: stri
 
 /** The single configuration a rule watches, or null for a legacy-shaped row. Part number and price are the store's country's. */
 export function ruleConfig(w: { model: string; storages: string[]; colors: string[]; storeNumbers: string[] }) {
-  if (w.storages.length !== 1 || w.colors.length !== 1 || w.storeNumbers.length !== 1) return null;
+  if (w.model !== PICKUP_MODEL || w.storages.length !== 1 || w.colors.length !== 1 || w.storeNumbers.length !== 1) return null;
   const item = catalogFor(w.model as ProductKey, STORE_INDEX.get(w.storeNumbers[0])?.country ?? "us").find((c) => c.storage === w.storages[0] && c.color === w.colors[0]);
   return item ? { storage: w.storages[0], color: w.colors[0], storeNumber: w.storeNumbers[0], partNumber: item.partNumber, price: item.price } : null;
 }
@@ -63,7 +63,7 @@ export function ruleConfig(w: { model: string; storages: string[]; colors: strin
  * A store outside the US sells its own country's catalogue: every phone asked for must be in it. Null when
  * every combination exists (US stores are checked against the US catalogue above, as always).
  */
-export function unsoldAt(phones: Phone[], storeNumbers: string[]): string | null {
+export function unsoldAt(phones: Array<{ model: ProductKey; storage: string; color: string }>, storeNumbers: string[]): string | null {
   for (const n of storeNumbers) {
     const store = STORE_INDEX.get(n);
     if (!store || store.country === "us") continue;
@@ -79,7 +79,7 @@ export function unsoldAt(phones: Phone[], storeNumbers: string[]): string | null
 export async function GET() {
   const u = await ensureUser();
   if (!u) return NextResponse.json({ error: "sign in first" }, { status: 401 });
-  const [rows, { plan, sub }, devices] = await Promise.all([db().select().from(schema.watches).where(eq(schema.watches.userId, u.id)), userPlan(u.id), deviceSummary(u.id, await cookieLang())]);
+  const [rows, { plan, sub }, devices] = await Promise.all([db().select().from(schema.watches).where(ownPickup(u.id)), userPlan(u.id), deviceSummary(u.id, await cookieLang())]);
   const covered = coveredWatchIds(rows, plan.limit);
   return NextResponse.json({
     watches: rows.map((w) => ({ ...w, config: ruleConfig(w), covered: covered.has(w.id) })),
@@ -122,7 +122,8 @@ export async function POST(req: Request) {
   const combos = wanted.flatMap((n) => phones.map((p) => ({ ...p, storeNumber: n })));
   if (combos.length > SAVE_CAP) return NextResponse.json({ error: `that is ${combos.length} alerts — at most ${SAVE_CAP} per account` }, { status: 400 });
 
-  const [existing, { plan, sub }, devices] = await Promise.all([db().select(ROW).from(schema.watches).where(eq(schema.watches.userId, u.id)) as Promise<Row[]>, userPlan(u.id), deviceSummary(u.id, await cookieLang())]);
+  const [existing, { plan, sub }, devices] = await Promise.all([db().select(ROW).from(schema.watches).where(ownPickup(u.id)) as Promise<Row[]>, userPlan(u.id), deviceSummary(u.id, await cookieLang())]);
+  if (plan.key === "free") return NextResponse.json({ error: "Active pickup plan required" }, { status: 403 });
   const fresh = combos.filter((c) => !findRule(existing, c, c.storeNumber));
   const retiring = dropped.flatMap((n) => phones.map((p) => findRule(existing, p, n)?.id)).filter((id): id is string => Boolean(id));
   const activeNow = existing.filter((w) => w.active).length - retiring.length;
@@ -131,7 +132,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: room === 0 ? `you can keep at most ${SAVE_CAP} alerts — delete some first` : `you can keep at most ${SAVE_CAP} alerts — room for ${room} more; untick some stores or delete alerts first` }, { status: 400 });
   }
   if (retiring.length) {
-    await db().update(schema.watches).set({ active: false, updatedAt: new Date() }).where(and(eq(schema.watches.userId, u.id), inArray(schema.watches.id, retiring)));
+    await db().update(schema.watches).set({ active: false, updatedAt: new Date() }).where(and(ownPickup(u.id), inArray(schema.watches.id, retiring)));
   }
   let insertedIds: string[] = [];
   if (fresh.length) {
@@ -145,7 +146,7 @@ export async function POST(req: Request) {
       .returning({ id: schema.watches.id });
     insertedIds = inserted.map((r) => r.id);
   }
-  let rows: Row[] = fresh.length ? await db().select(ROW).from(schema.watches).where(eq(schema.watches.userId, u.id)) : existing.map((w) => (retiring.includes(w.id) ? { ...w, active: false } : w));
+  let rows: Row[] = fresh.length ? await db().select(ROW).from(schema.watches).where(ownPickup(u.id)) : existing.map((w) => (retiring.includes(w.id) ? { ...w, active: false } : w));
   // Two batches racing past the cap check: retire this request's newest rows until the account fits again.
   const over = rows.filter((w) => w.active).length - SAVE_CAP;
   if (over > 0 && insertedIds.length) {
@@ -199,16 +200,17 @@ export async function PUT(req: Request) {
   if (unsold) return NextResponse.json({ error: unsold }, { status: 400 });
   if (phones.length * stores.length > SAVE_CAP) return NextResponse.json({ error: `that is ${phones.length * stores.length} alerts — at most ${SAVE_CAP} per account` }, { status: 400 });
 
-  const [existing, { plan, sub }] = await Promise.all([db().select(ROW).from(schema.watches).where(eq(schema.watches.userId, u.id)) as Promise<Row[]>, userPlan(u.id)]);
+  const [existing, { plan, sub }] = await Promise.all([db().select(ROW).from(schema.watches).where(ownPickup(u.id)) as Promise<Row[]>, userPlan(u.id)]);
+  if (plan.key === "free") return NextResponse.json({ error: "Active pickup plan required" }, { status: 403 });
   const { add, retire } = reconcile(existing, { phones, stores });
-  if (retire.length) await db().update(schema.watches).set({ active: false, updatedAt: new Date() }).where(and(eq(schema.watches.userId, u.id), inArray(schema.watches.id, retire)));
+  if (retire.length) await db().update(schema.watches).set({ active: false, updatedAt: new Date() }).where(and(ownPickup(u.id), inArray(schema.watches.id, retire)));
   if (add.length) {
     await db()
       .insert(schema.watches)
       .values(add.map((c, i) => ({ id: randomUUID(), userId: u.id, subscriptionId: sub?.id ?? null, model: c.model, storages: [c.storage], colors: [c.color], storeNumbers: [c.storeNumber], createdAt: sql`now() + ${i} * interval '1 millisecond'` })))
       .onConflictDoNothing();
   }
-  const rows = add.length || retire.length ? ((await db().select(ROW).from(schema.watches).where(eq(schema.watches.userId, u.id))) as Row[]) : existing;
+  const rows = add.length || retire.length ? ((await db().select(ROW).from(schema.watches).where(ownPickup(u.id))) as Row[]) : existing;
   const active = rows.filter((w) => w.active).length;
   return NextResponse.json({
     set: alertSetOf(rows),
@@ -226,11 +228,12 @@ export async function PATCH(req: Request) {
   if (!u) return NextResponse.json({ error: "sign in first" }, { status: 401 });
   const parsed = Patch.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "bad request" }, { status: 400 });
+  if ((await userPlan(u.id)).plan.key === "free") return NextResponse.json({ error: "Active pickup plan required" }, { status: 403 });
   const { id, dismiss, ...set } = parsed.data;
   const r = await db()
     .update(schema.watches)
     .set({ ...set, ...(dismiss ? { active: false, deactivatedReason: "legacy_dismissed" } : {}), updatedAt: new Date() })
-    .where(and(eq(schema.watches.id, id), eq(schema.watches.userId, u.id)))
+    .where(and(eq(schema.watches.id, id), ownPickup(u.id)))
     .returning({ id: schema.watches.id });
   if (r.length === 0) return NextResponse.json({ error: "not found" }, { status: 404 });
   return NextResponse.json({ ok: true });

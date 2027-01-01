@@ -58,10 +58,13 @@ export function PendingLink({ children, ref, href, prefetch, onMouseEnter, onTou
     else if (ref) ref.current = el;
   }, [ref]);
   const to = typeof href === "string" ? localizePath(href, loc.lang) : href;
-  if (typeof to === "string" && to.startsWith("/") && langOfPath(to, app?.lang ?? "en") !== loc.lang) {
+  // The setup dialog loads its own data on open. Keep a real URL for new
+  // tabs and the no-JS fallback, without prefetching the standalone wizard.
+  const setup = typeof to === "string" && /^\/pokemon\/setup(?:\?|$)/.test(to);
+  if (typeof to === "string" && (setup || (to.startsWith("/") && langOfPath(to, app?.lang ?? "en") !== loc.lang))) {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { replace, scroll, shallow, locale, legacyBehavior, passHref, onNavigate, ...a } = props as PendingLinkProps & Record<string, unknown>;
-    return <a {...(a as React.AnchorHTMLAttributes<HTMLAnchorElement>)} href={to} ref={setRef} onMouseEnter={onMouseEnter} onTouchStart={onTouchStart} onFocus={onFocus} onClick={onClick}>{children}</a>;
+    return <a {...(setup ? { "aria-haspopup": "dialog" as const } : {})} {...(a as React.AnchorHTMLAttributes<HTMLAnchorElement>)} href={to} ref={setRef} onMouseEnter={onMouseEnter} onTouchStart={onTouchStart} onFocus={onFocus} onClick={onClick}>{children}</a>;
   }
   // Intent prefetch: once per link, only when the default viewport prefetch is off (prefetch === true keeps next/link's own).
   const intent = () => {

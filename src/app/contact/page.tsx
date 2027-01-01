@@ -8,8 +8,8 @@ export default function Contact() {
     <Page title="Contact RestockWire" lead="We answer within two business days.">
       {/* Signed in: "End subscription" (or that the plan is already ending) before writing in. */}
       <ContactPlanNote />
-      <p>The form below reaches the same inbox as <a href="mailto:contact@restockwire.com">contact@restockwire.com</a>. Alerts, billing, refunds, a store we got wrong: all welcome.</p>
       <ContactForm />
+      <p className="text-sm"><a href="mailto:contact@restockwire.com">contact@restockwire.com</a></p>
     </Page>
   );
 }

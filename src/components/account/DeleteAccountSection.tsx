@@ -28,7 +28,7 @@ async function dropPush(): Promise<void> {
   } catch { /* no service worker, or not allowed: nothing to stop */ }
 }
 
-export function DeleteAccountSection({ email, plan }: { email: string; plan: DeletePlan | null }) {
+export function DeleteAccountSection({ email, plan, pokemonPlan }: { email: string; plan: DeletePlan | null; pokemonPlan: boolean }) {
   const d = useT().account.del;
   const lang = useLang();
   const { signOut } = useClerk();
@@ -54,11 +54,13 @@ export function DeleteAccountSection({ email, plan }: { email: string; plan: Del
     <Section id="delete-account" group={DASHBOARD_GROUP} icon={<TrashIcon />} title={d.title} summary={d.summary} defaultOpen={false}>
       <p className="text-sm text-ink-2">{d.lead}</p>
       {plan && <p className="mt-2 text-sm font-medium text-ink">{plan.ending && until ? fill(d.planEnding, { plan: plan.name, date: until }) : fill(d.plan, { plan: plan.name })}</p>}
+      {pokemonPlan && <p className="mt-2 text-sm font-medium text-ink">{fill(d.plan, { plan: "Pokémon TCG" })}</p>}
       <p className="mt-2 text-xs text-ink-3">{d.kept}</p>
       {!asking ? (
         <button type="button" className="btn btn-ghost btn-sm mt-4" style={{ color: "var(--bad)" }} onClick={() => setAsking(true)}>{d.start}</button>
       ) : (
         <div className="mt-4 rounded-2xl border border-line-2 p-4" role="group" aria-label={d.title}>
+          <p className="mb-2 text-sm">Deleting this account ends every RestockWire subscription and removes all saved alerts.</p>
           <div className="break-words font-semibold">{fill(d.confirmQ, { email })}</div>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className="btn btn-sm" style={{ background: "var(--bad)", color: "#fff" }} disabled={busy} aria-busy={busy} onClick={() => void confirm()}>

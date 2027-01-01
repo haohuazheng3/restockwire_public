@@ -66,7 +66,10 @@ describe("one banner per alert on an iPhone that gets declarative pushes", () =>
 
   it("every sender goes through pushMessagesFor: the test route, restock alerts, \"Still listed\" reminders", () => {
     expect(readFileSync("src/lib/push/server.ts", "utf8")).toContain("pushMessagesFor(row, payload,");
-    expect(readFileSync("src/app/api/push/test/route.ts", "utf8")).toContain("sendPushToRows([row], testPayload(");
+    // The test route builds its message from testPayload (the graphics card test only swaps title, link and tag).
+    const testRoute = readFileSync("src/app/api/push/test/route.ts", "utf8");
+    expect(testRoute).toContain("const base = testPayload(");
+    expect(testRoute).toContain("sendPushToRows([row], note,");
     expect(readFileSync("src/lib/stock/notify.ts", "utf8")).toContain("sendPushToRows(devices, restockPayload(");
     expect(readFileSync("src/lib/stock/reminders.ts", "utf8")).toContain("sendPushToRows(devices, restockPayload(");
     // The relay and the fast lane send only through notifyRestocks / the reminder loop: no web-push of their own.

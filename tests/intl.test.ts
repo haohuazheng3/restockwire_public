@@ -204,9 +204,9 @@ describe("fast lane targets for other countries", () => {
   });
   const plus: SubRow[] = [{ userId: "u1", plan: "plus", status: "active", alertLimit: 10 }];
   it("a UK rule asks for the UK part, a JP rule for the Japanese one, a US rule for the US one", () => {
-    const t = targetsFromRules([rule("w1", "R092"), rule("w2", "R079", { model: "18-pro-max", storages: ["1TB"], colors: ["Burgundy"] }), rule("w3", "R085")], plus);
+    const t = targetsFromRules([rule("w1", "R092"), rule("w2", "R079", { storages: ["1TB"], colors: ["Star White"] }), rule("w3", "R085")], plus);
     expect(t.get("R092")).toEqual(["MK2E4QN/A"]);
-    expect(t.get("R079")).toEqual(partNumbersFor("18-pro-max", ["1TB"], ["Burgundy"], "jp"));
+    expect(t.get("R079")).toEqual(partNumbersFor("duo", ["1TB"], ["Star White"], "jp"));
     expect(t.get("R079")![0]).toMatch(/J\/A$/);
     expect(t.get("R085")).toEqual(partNumbersFor("duo", ["256GB"], ["Night Sky"]));
   });
@@ -290,21 +290,21 @@ describe("freshness per country", () => {
 describe("alerts for a store outside the US", () => {
   const store = STORE_INDEX.get("R092")!;
   const item = PART_INDEX.get("MK2E4QN/A")!;
-  it("push: the store's place line, its country's apple.com, and the store's own page (the UK has pages)", () => {
+  it("push: the store's place line, its country's apple.com, and private pickup detail", () => {
     const p = restockPayload([{ item, store, quote: "Heute" }], "w1", new Date("2026-11-02T12:00:00Z"));
     expect(p.title).toBe("iPhone Duo 256GB Night Sky");
     expect(p.body).toBe("Apple Regent Street · London, UK. Open apple.com to reserve it.");
-    // Every country has its page tree (COUNTRIES_WITH_PAGES): the alert opens the store's page under /uk.
+    // The catalog remains available to members in every supported country.
     expect(COUNTRIES_WITH_PAGES.has("uk")).toBe(true);
-    expect(p.url).toBe(`${storePath(store)}?from=push`);
-    expect(p.url.startsWith("/uk/apple-stores/")).toBe(true);
+    expect(p.url).toBe(`/account?from=push&store=${store.storeNumber}&part=${encodeURIComponent(item.partNumber)}`);
+    expect(p.url.startsWith("/account?")).toBe(true);
     expect(p.data?.buyUrl).toBe("https://www.apple.com/uk/shop/buy-iphone/iphone-duo");
     expect(p.tag.startsWith("restock-w1-R092-MK2E4QN-A-")).toBe(true);
-    // A US alert is exactly what it was: its store page and Apple's own quote.
+    // A US alert is exactly what it was: its member link and Apple's own quote.
     const us = STORE_INDEX.get("R085")!;
     const usItem = PART_INDEX.get(partNumbersFor("duo")[0])!;
     const q = restockPayload([{ item: usItem, store: us, quote: "Available Today" }], "w2");
-    expect(q.url).toBe(`${storePath(us)}?from=push`);
+    expect(q.url).toBe(`/account?from=push&store=${us.storeNumber}&part=${encodeURIComponent(usItem.partNumber)}`);
     expect(q.body).toContain(" — Available Today. Open apple.com to reserve it.");
   });
   it("Apple's local-language pickup quote stays out of English alerts (push and email)", () => {

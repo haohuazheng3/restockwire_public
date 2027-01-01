@@ -45,14 +45,14 @@ export function InstallGuide({ vapidPublicKey }: { vapidPublicKey: string }) {
   }, [signedIn]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8 sm:pt-12">
+    <div className="mx-auto max-w-6xl px-4 pt-5 sm:pt-9">
       {/* hero */}
-      <section className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+      <section className="grid items-center gap-6 lg:grid-cols-[1.1fr_0.9fr]">
         <div>
           <div className="eyebrow mb-4">{d.hero.eyebrow}</div>
           <h1 className="display text-4xl sm:text-6xl">{d.hero.title}</h1>
-          <p className="mt-5 max-w-xl text-lg text-ink-2">{d.hero.lead}</p>
-          <div className="mt-7 flex flex-wrap gap-3">
+          <p className="mt-3 max-w-xl text-ink-2">{d.hero.lead}</p>
+          <div className="mt-5 flex flex-wrap gap-3">
             <a href="#steps" className="btn btn-primary btn-lg">{d.hero.seeSteps}</a>
             {on ? <button type="button" className="btn btn-ghost btn-lg" disabled={p.busy} onClick={() => void p.sendTest()}>{d.hero.sendTest}</button>
               : p.status === "ready" && signedIn ? <button type="button" className="btn btn-ghost btn-lg" disabled={p.busy} onClick={() => void p.turnOn()}>{p.busy && <span className="spinner" />}{d.hero.turnOn}</button>
@@ -68,7 +68,7 @@ export function InstallGuide({ vapidPublicKey }: { vapidPublicKey: string }) {
       </section>
 
       {/* steps */}
-      <section id="steps" className="mt-20 scroll-mt-24">
+      <section id="steps" className="mt-10 scroll-mt-24">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="display text-2xl sm:text-4xl">{d.steps.title}</h2>
@@ -104,7 +104,7 @@ export function InstallGuide({ vapidPublicKey }: { vapidPublicKey: string }) {
         <div>
           <h2 className="display text-2xl">{d.cta.title}</h2>
         </div>
-        <Link href={`${home}#notify`} className="btn btn-primary btn-lg">{d.cta.button}</Link>
+        <Link href="/account" className="btn btn-primary btn-lg">{d.hero.myAlerts}</Link>
       </section>
     </div>
   );

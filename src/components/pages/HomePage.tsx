@@ -4,6 +4,7 @@
  * hand-written copy (content/home.ts); another country's copy is built from its own live numbers, prices,
  * tax rule and stores; its title follows the per-country formula in the SEO plan §12.
  */
+import { StockIcon } from "@/components/stock/StockIcon";
 import type { Metadata } from "next";
 import { bidi } from "@/lib/i18n/format";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
@@ -90,30 +91,15 @@ export async function HomePage({ country: c, searchParams: sp }: { country: Coun
     <div className="mx-auto max-w-6xl px-4">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
 
-      <section className="pt-6 sm:pt-10">
-        <div className="eyebrow inline-flex items-center gap-2"><span className="dot dot-ok dot-live" /> On the wire · 269 US Apple Stores · every restock logged to the minute</div>
-        <h1 className="display mt-3 text-3xl sm:text-5xl">{HOME_TITLES.main.h1}</h1>
-        <p className="mt-2 max-w-3xl text-ink-2"><Inline text={HOME_INTRO} facts={facts} /></p>
-      </section>
-
-      {/* The bulletin first (lib/content/wireNow.ts): the newest US listing, what is listed now, the 14-day pattern, the last three. */}
-      <div className="mt-5"><WireNow d={now} label="in the US" name="the US" stores={usStores} country="us" restockTimesHref="/when-does-iphone-duo-restock" alertHref={alertHref({ model: "duo" })} /></div>
-
-      <section className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_1fr]">
-        <div className="min-w-0">
-          {/* Rendered with the page, not behind Suspense: a 288 px fallback swapped for the full board (1,148 px on
-              a phone) pushed the alert setup down 860 px after the first paint (PSI CLS 0.149 in some runs). */}
-          <Board model={model} c={c} />
-        </div>
-        <HomeAlertSetup />
-      </section>
-
-      <section className="mt-6 flex flex-wrap items-center gap-2 text-sm text-ink-3">
-        <span>Other models:</span>
-        {MODELS.filter((m) => m.key !== model).map((m) => <Link key={m.key} href={`/?model=${m.key}`} className="chip px-3 py-1.5 text-xs">{m.name}</Link>)}
-        <Link href="/live-map" className="chip px-3 py-1.5 text-xs">Live map</Link>
-        <Link href="/apple-stores" className="chip px-3 py-1.5 text-xs">Apple Stores by state</Link>
-      </section>
+      <header className="pt-5 sm:pt-8">
+        <h1 className="display text-balance text-2xl sm:text-4xl">{HOME_TITLES.main.h1}</h1>
+      </header>
+      <Board model={model} c={c} />
+      <div className="mt-5">
+        <WireNow d={now} label="in the US" name="the US" stores={usStores} country="us"
+          restockTimesHref="/when-does-iphone-duo-restock" alertHref={alertHref({ model: "duo" })}
+          context={<Inline text={HOME_INTRO} facts={facts} />} />
+      </div>
 
       {/* The country-wide answer to "did the Duo restock in the last 24 hours, and which configuration?", in one sentence and a table. */}
       <div className="mt-6"><Last24Hours data={recent} label="in the US" stores={usStores} country="us" alert={alertHref({ model: "duo" })} compact /></div>
@@ -152,36 +138,59 @@ async function Board({ model, c }: { model: ModelKey; c: Country }) {
   const inStock = rows.filter((r) => r.availableParts.length > 0);
   const newest = rows.reduce<Date | null>((a, r) => (r.lastCheckedAt && (!a || r.lastCheckedAt > a) ? r.lastCheckedAt : a), null);
   return (
-    <>
-      <div className="grid grid-cols-3 gap-2.5">
-        <Link href={`${p}/in-stock/${meta.slug}`} className={`fig fig-hover min-w-0 ${inStock.length ? "fig-ok" : ""}`}>
-          <div className="flex items-center gap-1.5 display text-2xl font-bold tabular-nums"><Dot state={inStock.length ? "ok" : "idle"} live={inStock.length > 0} />{inStock.length}</div>
-          <div className="truncate text-xs text-ink-3">{H.storesWith(bidi(meta.short, lang))}</div>
-        </Link>
-        <Link href={`${restocksPath(cc)}?model=${model}`} className="fig fig-hover min-w-0">
-          <div className="display text-2xl font-bold tabular-nums">{counts.day}</div>
-          <div className="truncate text-xs text-ink-3">{H.restocks24}<span className="hidden sm:inline">{H.week(counts.week)}</span></div>
-        </Link>
-        <div className="fig min-w-0">
-          <div className="truncate display text-2xl font-bold tabular-nums"><LiveChecked iso={newest} model={model} country={cc === "us" ? undefined : cc} /></div>
-          <div className="truncate text-xs text-ink-3">{H.lastCheck}</div>
+    <section className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-x-5">
+      <div className="min-w-0">
+        <nav className="mb-3 grid grid-cols-3 gap-1 rounded-2xl bg-[var(--fill-1)] p-1" aria-label={H.alsoTracking}>
+          {MODELS.map((m) => (
+            <Link key={m.key} href={`${p || "/"}?model=${m.key}`} aria-current={model === m.key ? "page" : undefined}
+              className={`flex min-h-10 items-center justify-center rounded-xl px-1 text-center text-sm font-semibold transition-colors ${model === m.key ? "bg-pane text-accent shadow-sm" : "text-ink-2 hover:bg-pane/60"}`}>
+              <span className="hidden sm:inline">{m.name}</span><span className="sm:hidden">{m.short}</span>
+            </Link>
+          ))}
+        </nav>
+        <div className="grid grid-cols-3 gap-2 max-[380px]:[&>.fig]:!px-2.5">
+          <Link href={`${p}/in-stock/${meta.slug}`} className={`fig fig-hover min-w-0 ${inStock.length ? "fig-ok" : ""}`}>
+            <div className="flex items-center gap-1.5 display text-xl font-bold tabular-nums sm:text-2xl"><Dot state={inStock.length ? "ok" : "idle"} live={inStock.length > 0} />{inStock.length}</div>
+            <div className="mt-1 text-xs leading-snug text-ink-2">{H.storesWith(bidi(meta.short, lang))}</div>
+          </Link>
+          <Link href={`${restocksPath(cc)}?model=${model}`} className="fig fig-hover min-w-0">
+            <div className="display text-xl font-bold tabular-nums sm:text-2xl">{counts.day}</div>
+            <div className="mt-1 text-xs leading-snug text-ink-2">{H.restocks24}<span className="hidden sm:inline">{H.week(counts.week)}</span></div>
+          </Link>
+          <div className="fig min-w-0">
+            <div className="display break-words text-lg font-bold tabular-nums sm:text-2xl"><LiveChecked iso={newest} model={model} country={cc === "us" ? undefined : cc} /></div>
+            <div className="mt-1 text-xs leading-snug text-ink-2">{H.lastCheck}</div>
+          </div>
+        </div>
+        {inStock.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {inStock.slice(0, 3).map((r) => { const s = STORE_INDEX.get(r.storeNumber); return s ? <Link key={r.storeNumber} href={productPath(productFor(model), storePlace(s))} className="rounded-full bg-ok/15 px-2.5 py-1 text-xs text-ok hover:bg-ok/25">{N.store(s)} · {r.availableParts.length}</Link> : null; })}
+            {inStock.length > 3 && <Link href={`${p}/in-stock/${meta.slug}`} className="rounded-full bg-ink/6 px-2.5 py-1 text-xs text-ink-2">{H.more(inStock.length - 3)}</Link>}
+          </div>
+        )}
+        <div className="mt-3 flex flex-wrap gap-2 max-sm:[&>.btn]:!px-3 max-sm:[&>.btn]:!text-[13px]">
+          <Link href={`${p}/in-stock/${meta.slug}`} className="btn btn-ghost btn-sm"><StockIcon name="storefront" />{H.liveStock(bidi(meta.short, lang))}</Link>
+          <Link href={`${mapPath(cc)}?model=${model}`} className="btn btn-ghost btn-sm"><StockIcon name="pin" />{H.modelMap(bidi(meta.short, lang))}</Link>
+          <a href={appleFamilyUrl(model, cc)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm"><StockIcon name="shop" />{H.buy}</a>
         </div>
       </div>
-      {inStock.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {inStock.slice(0, 6).map((r) => { const s = STORE_INDEX.get(r.storeNumber); return s ? <Link key={r.storeNumber} href={productPath(productFor(model), storePlace(s))} className="rounded-full bg-ok/15 px-2.5 py-1 text-xs text-ok hover:bg-ok/25">{N.store(s)} · {r.availableParts.length}</Link> : null; })}
-          {inStock.length > 6 && <Link href={`${p}/in-stock/${meta.slug}`} className="rounded-full bg-ink/6 px-2.5 py-1 text-xs text-ink-2">{H.more(inStock.length - 6)}</Link>}
+      <aside className="space-y-3 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+        <HomeAlertSetup />
+      </aside>
+      <div className="min-w-0">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-base font-semibold"><StockIcon name="log" className="text-accent" />{H.latest(bidi(meta.short, lang))}</h2>
+          <Link href={`${restocksPath(cc)}?model=${model}`} className="py-1 text-sm font-medium text-accent hover:underline">{H.allRestocks}</Link>
         </div>
-      )}
-      <div className="mt-6 mb-2 ps-1 text-[0.8125rem] font-semibold text-ink-3">{H.latest(bidi(meta.short, lang))}</div>
-      <RestockFeed rows={feed} model={model} showModel={false} emptyText={H.none(bidi(meta.short, lang))} />
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Link href={`${restocksPath(cc)}?model=${model}`} className="btn btn-ghost btn-sm">{H.allRestocks}</Link>
-        <Link href={`${mapPath(cc)}?model=${model}`} className="btn btn-ghost btn-sm">{H.modelMap(bidi(meta.short, lang))}</Link>
-        <a href={appleFamilyUrl(model, cc)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">{H.buy}</a>
-        <Link href={`${p}/in-stock/${meta.slug}`} className="btn btn-ghost btn-sm">{H.liveStock(bidi(meta.short, lang))}</Link>
+        <RestockFeed rows={feed} preview={3} model={model} showModel={false} emptyText={H.none(bidi(meta.short, lang))} />
+        {cc === "us" && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Link href="/live-map" className="chip chip-sm"><StockIcon name="pin" />Live map</Link>
+            <Link href="/apple-stores" className="chip chip-sm"><StockIcon name="storefront" />Stores by state</Link>
+          </div>
+        )}
       </div>
-    </>
+    </section>
   );
 }
 
@@ -227,27 +236,21 @@ async function IntlHome({ c, sp }: { c: Country; sp: SearchParams }) {
       <JsonLd data={ld} />
       <JsonLd data={itemListJsonLd(P.home.itemList(cc), stores)} />
 
-      <section className="pt-6 sm:pt-10">
+      <header className="pt-5 sm:pt-8">
         <div className="eyebrow inline-flex items-center gap-2"><span className="dot dot-ok dot-live" /> {H.live} · {P.allStoresPhrase(cc)}</div>
-        <h1 className="display mt-3 text-3xl sm:text-5xl">{P.homeH1(cc)}</h1>
-        <p className="mt-2 max-w-3xl text-ink-2"><Inline text={P.homeIntro(cc)} facts={facts} /></p>
-      </section>
-
-      {/* The bulletin first (lib/content/wireNow.ts). */}
-      <div className="mt-5"><WireNow d={now} label={P.home.last24Label(cc)} name={lang === "en" ? c.name : N.country()} stores={stores} country={cc} restockTimesHref={rtPath} alertHref={alertHref({ model: "duo", country: cc })} /></div>
-
-      <section className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_1fr]">
-        <div className="min-w-0"><Board model={model} c={c} /></div>
-        <HomeAlertSetup />
-      </section>
-
-      <section className="mt-6 flex flex-wrap items-center gap-2 text-sm text-ink-3">
-        <span>{H.alsoTracking}</span>
-        {MODELS.filter((x) => x.key !== model).map((x) => <Link key={x.key} href={`${p}?model=${x.key}`} className="chip px-3 py-1.5 text-xs">{x.name}</Link>)}
-        <Link href={mapPath(cc)} className="chip px-3 py-1.5 text-xs">{H.liveMap}</Link>
-        {index && <Link href={index.path} className="chip px-3 py-1.5 text-xs">{index.indexable ? (c.regionNoun && n > 3 ? P.home.storesByRegion(cc) : H.allStores) : N.apple(stores[0])}</Link>}
-        {loc.native && <Link href={rtPath} className="chip px-3 py-1.5 text-xs">{P.home.restockTimesChip}</Link>}
-      </section>
+        <h1 className="display mt-1 text-balance text-2xl sm:text-4xl">{P.homeH1(cc)}</h1>
+      </header>
+      <Board model={model} c={c} />
+      <div className="mt-5">
+        <WireNow d={now} label={P.home.last24Label(cc)} name={lang === "en" ? c.name : N.country()} stores={stores} country={cc}
+          restockTimesHref={rtPath} alertHref={alertHref({ model: "duo", country: cc })}
+          context={<Inline text={P.homeIntro(cc)} facts={facts} />} />
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Link href={mapPath(cc)} className="chip chip-sm"><StockIcon name="pin" />{H.liveMap}</Link>
+        {index && <Link href={index.path} className="chip chip-sm"><StockIcon name="storefront" />{index.indexable ? (c.regionNoun && n > 3 ? P.home.storesByRegion(cc) : H.allStores) : N.apple(stores[0])}</Link>}
+        {loc.native && <Link href={rtPath} className="chip chip-sm"><StockIcon name="log" />{P.home.restockTimesChip}</Link>}
+      </div>
 
       <div className="mt-6"><Last24Hours data={recent} label={P.home.last24Label(cc)} stores={stores} country={cc} alert={alertHref({ model: "duo", country: cc })} compact /></div>
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">

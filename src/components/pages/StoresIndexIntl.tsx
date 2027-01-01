@@ -1,4 +1,6 @@
 /** Another country's store index (/{cc}/apple-stores): the live first screen plus every store in one matrix, then where they are, the keyword sections, charts, FAQ and sources. */
+import { StockIcon } from "@/components/stock/StockIcon";
+import { StockDetails } from "@/components/stock/StockDetails";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
 import { permanentRedirect } from "next/navigation";
 import { citiesWithStores, cityPath, statePath, statesWithStores, storesOf, storePath, DEFAULT_MODEL, placeTarget, mapPath, restocksPath } from "@/lib/apple/catalog";
@@ -71,13 +73,14 @@ async function IntlStoresIndex({ c }: { c: Country }) {
   // A native version lists its own store pages, by the names Apple uses in that language.
   const itemList = loc.native ? { ...ld, itemListElement: stores.map((x, i) => ({ "@type": "ListItem", position: i + 1, name: appleStoreLabel(x, lang), url: `https://restockwire.com${pathInLocale(storePath(x), loc)}` })) } : ld;
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8">
+    <div className="mx-auto max-w-6xl px-4 pt-5 sm:pt-7">
       <JsonLd data={itemList} />
       <Breadcrumbs items={[{ href: prefixOf(cc), label: short }, { label: V.crumb }]} />
-      <h1 className="display mt-2 text-3xl sm:text-5xl">{P.storesIndexTitle(cc)}</h1>
-      {/* The answer sentence first, on its own; a native intro may carry a second paragraph ("\n\n"). */}
-      {intro.split("\n\n").map((para, i) => <p key={i} className={`${i ? "mt-2" : "mt-3"} max-w-3xl text-lg leading-relaxed text-ink-2`}><Inline text={para} facts={facts} /></p>)}
-      <div className="mt-6 flex flex-wrap gap-2"><Link href={`${mapPath(cc)}?model=${DEFAULT_MODEL}`} className="btn btn-ghost btn-sm">{C.liveMap}</Link><Link href={restocksPath(cc)} className="btn btn-ghost btn-sm">{C.restockLog}</Link><Link href={alert} className="btn btn-primary btn-sm">{C.alertMe}</Link></div>
+      <h1 className="display mt-2 text-balance text-2xl sm:text-4xl">{P.storesIndexTitle(cc)}</h1>
+      <div className="mt-4 flex flex-wrap gap-2"><Link href={`${mapPath(cc)}?model=${DEFAULT_MODEL}`} className="btn btn-ghost btn-sm min-h-10"><StockIcon name="pin" />{C.liveMap}</Link><Link href={restocksPath(cc)} className="btn btn-ghost btn-sm min-h-10"><StockIcon name="log" />{C.restockLog}</Link><Link href={alert} className="btn btn-primary btn-sm min-h-10"><StockIcon name="bell" />{C.alertMe}</Link></div>
+      <StockDetails title={C.more} className="mt-2 max-w-3xl">
+        {intro.split("\n\n").map((para, i) => <p key={i}><Inline text={para} facts={facts} /></p>)}
+      </StockDetails>
       <div className="mt-5"><WireNow d={d.now} label={C.inCountry(c)} name={where} stores={stores} country={cc} restockTimesHref={`${prefixOf(cc)}/when-does-iphone-duo-restock`} alertHref={alert} /></div>
       <AlertPanelFor href={alert} summary={V.panel(c)} country={cc} />
 

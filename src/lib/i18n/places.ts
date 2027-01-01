@@ -3,6 +3,7 @@
  * from apple.com's store lists and buy pages in that language on 2026-11-03 (docs/i18n.md §6): /jp/retail/storelist,
  * /de/shop/buy-iphone/iphone-duo… A name missing here is written as in English (proper names mostly are).
  */
+import { COUNTRY_NAMES } from "@/lib/i18n/countryNames";
 import { COUNTRIES, type CountryCode } from "@/lib/apple/countries";
 import { baseLang, type Lang } from "./locales";
 
@@ -149,6 +150,9 @@ export function countryLabel(cc: CountryCode, lang: Lang): string {
   if (lang === "en") return COUNTRIES[cc].name;
   const short = SHORT_NAME[cc]?.[fam(lang)];
   if (short) return short;
+  // The frozen table first: Intl differs between Node and Safari (see countryNames.ts), which breaks hydration.
+  const fixed = COUNTRY_NAMES[lang]?.[cc];
+  if (fixed) return fixed;
   let d = names.get(lang);
   if (!d) { d = new Intl.DisplayNames([lang], { type: "region" }); names.set(lang, d); }
   return d.of(COUNTRIES[cc].iso) ?? COUNTRIES[cc].name;

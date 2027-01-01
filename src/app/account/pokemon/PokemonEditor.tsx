@@ -1,0 +1,719 @@
+"use client";
+import { useState, useEffect, useTransition, useRef } from "react";
+import { useRouter } from "next/navigation";
+import { PendingLink as Link } from "@/components/ui/PendingLink";
+import { PlanBenefits } from "@/components/pokemon/PlanBenefits";
+import { ProductThumb } from "@/components/pokemon/ProductThumb";
+import { localProduct, sameArea, type Area } from "@/lib/pokemon/local";
+import { useLocalWatch } from "@/components/pokemon/useLocalWatch";
+import { AlertPreferences } from "@/components/pokemon/AlertPreferences";
+import { alertRouteLabels, matchesRoutes, validRoutes, type AlertRoute } from "@/lib/pokemon/alertRoutes";
+import { retailers, type Retailer } from "@/lib/pokemon/catalog";
+import { FormatFilter } from "@/components/pokemon/FormatFilter";
+import type { ProductFormat } from "@/lib/pokemon/formats";
+import { productFilter } from "@/lib/pokemon/picker";
+import { validRetailerSelection } from "@/lib/pokemon/retailerFilter";
+
+import { productMsrp } from "@/lib/pokemon/prices";
+import { MaxPrice, MaxPriceHelp, revealPrice } from "@/components/pokemon/MaxPrice";
+import { parsePrice, priceText, supportsPriceLimit, type PriceCaps } from "@/lib/pokemon/options";
+import { defaultPriceRule, priceControls, sharedLimit, type PriceControls, type PriceRule } from "@/lib/pokemon/priceLimits";
+import { mergeChoices } from "@/lib/pokemon/setup";
+
+type Props = {
+  initialFormat?: ProductFormat;
+  current: { usd: number; next: number | null; canceling: boolean; date: string; until: number } | null;
+  choices: { id: string; name: string; pick?: boolean; stores: Retailer[]; path: string }[];
+  saved: string[];
+  savedCaps: PriceCaps;
+  savedExcluded: Retailer[];
+  savedArea?: Area | null;
+  requestedArea?: Area | null;
+  requestedLocal?: boolean;
+  requestedExcluded?: Retailer[];
+  savedRoutes?: AlertRoute[];
+  requestedRoutes?: AlertRoute[];
+  requestedCaps: PriceCaps;
+  requestedIds: string[];
+  limit: number;
+  plan: number;
+  plans: readonly { usd: number; limit: number }[];
+  pending: boolean;
+  notice?: "saved";
+  onSaved?: (count: number) => void;
+  renewalLimit?: number;
+};
+type Action = "save" | "invoices" | "change" | "resume" | "cancel";
+type Confirmation = { action: "change"; usd: number } | { action: "cancel" | "resume" };
+function notify(action: Action | "confirm", payload: object = {}) {
+  return fetch("/api/pokemon", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, ...payload }),
+  });
+}
+
+function ConfirmPayment() {
+  const router = useRouter();
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    let attempts = 0,
+      stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function check() {
+      try {
+        const response = await notify("confirm");
+        if (stopped) return;
+        if (response.ok && (await response.json()).active) {
+          router.refresh();
+          return;
+        }
+      } catch {
+        /* Signed webhook updates can still arrive while the browser is offline. */
+      }
+      if (stopped) return;
+      router.refresh();
+      if (++attempts < 5) timer = setTimeout(check, 5000);
+      else setWaiting(true);
+    }
+    timer = setTimeout(check, 1500);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [router]);
+  return (
+    <section className="pane space-y-3 p-6" role="status">
+      <h2 className="text-xl font-semibold">{waiting ? "Payment is still processing" : "Confirming your payment"}</h2>
+      <p className="text-sm text-ink-2">Your list will appear automatically. Please don’t pay again.</p>
+      {waiting && (
+        <div className="flex flex-wrap items-center gap-4">
+          <button className="btn btn-primary btn-sm" onClick={() => window.location.reload()}>
+            Check again
+          </button>
+          <Link className="text-accent" href="/contact">
+            Payment help
+          </Link>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function PokemonEditor({
+  initialFormat = "",
+  current,
+  choices,
+  saved,
+  savedCaps = {},
+  savedExcluded,
+  savedArea, requestedArea, requestedLocal,
+  requestedExcluded = [],
+  savedRoutes = [],
+  requestedRoutes = [],
+  requestedCaps = {},
+  requestedIds,
+  limit,
+  plan,
+  plans,
+  pending,
+  notice,
+  onSaved,
+  renewalLimit,
+}: Props) {
+  const router = useRouter();
+  const incoming = mergeChoices(saved, requestedIds, limit);
+  const editor = useRef<HTMLElement>(null);
+  const retailerPanel = useRef<HTMLDivElement>(null);
+  const [ids, setIds] = useState(() => incoming.ids);
+  const [excludedRetailers, setExcludedRetailers] = useState(savedExcluded);
+  const [excludedRoutes, setExcludedRoutes] = useState(savedRoutes);
+  const local = useLocalWatch(ids, excludedRetailers, savedArea, false, !!requestedLocal && !requestedArea && !incoming.full);
+  const areaChanged = !sameArea(local.area, savedArea);
+  const invalidRetailers = !validRetailerSelection(ids, excludedRetailers);
+  const invalidPreferences = local.invalid || invalidRetailers || !validRoutes(ids, excludedRetailers, excludedRoutes, !!local.area);
+  const routesChanged = excludedRoutes.join() !== savedRoutes.join();
+  const offerRoutes = !incoming.full && requestedRoutes.length > 0 && !routesChanged &&
+    requestedRoutes.join() !== savedRoutes.join();
+  const retailersChanged = excludedRetailers.join() !== savedExcluded.join();
+  // A shared setup link must never overwrite an existing member's store preferences.
+  const offerFilter = !incoming.full && requestedExcluded.length > 0 && !retailersChanged &&
+    requestedExcluded.join() !== savedExcluded.join();
+  // Preserve existing limits on ordinary links. Only a single exact guide
+  // preset may propose an edit to an existing product. Saving is still manual.
+  const guidePick =
+    requestedIds.length === 1 && requestedCaps[requestedIds[0]] &&
+    requestedCaps[requestedIds[0]] === productMsrp(requestedIds[0]) ? requestedIds[0] : null;
+  const [priceEdits, setPriceEdits] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      incoming.ids
+        .filter((id) => (incoming.additions.includes(id) || guidePick === id) && requestedCaps[id])
+        .map((id) => [id, priceText(requestedCaps[id])]),
+    ),
+  );
+  const prices = ids.map((id) => supportsPriceLimit(id) ? parsePrice(priceEdits[id] ?? priceText(savedCaps[id])) : undefined);
+  const invalidPrices = prices.includes(null);
+  const caps: PriceCaps = Object.fromEntries(ids.flatMap((id, i) => (prices[i] ? [[id, prices[i]]] : [])));
+  const [filter, setFilter] = useState("");
+  const [format, setFormat] = useState<ProductFormat>(initialFormat);
+  const [picksOnly, setPicksOnly] = useState(false);
+  const [selectedOnly, setSelectedOnly] = useState(false);
+  const [request, setRequest] = useState<Action | null>(null);
+  const [updating, startTransition] = useTransition();
+  const [error, setError] = useState("");
+  const [confirm, setConfirm] = useState<Confirmation | null>(null);
+  const [priceRule, setPriceRule] = useState<PriceRule>();
+  const controls: PriceControls = {
+    ...priceControls(ids, caps, priceRule),
+    change({ rule, edits }) {
+      setPriceRule(rule);
+      setPriceEdits((previous) => ({ ...previous, ...edits }));
+      setConfirm(null);
+      setError("");
+    },
+  };
+  const busy = !!request || updating;
+  const productsChanged = ids.length !== saved.length || ids.some((id, i) => id !== saved[i] || prices[i] !== savedCaps[id]);
+  const dirty = productsChanged || retailersChanged || routesChanged || areaChanged || local.invalid;
+  const saveLabel = productsChanged
+    ? ids.length ? "Save " + ids.length + " product" + (ids.length === 1 ? "" : "s") : "Remove all products"
+    : routesChanged || areaChanged ? "Save preferences" : retailersChanged ? "Save retailers" : saved.length ? "Products saved" : "Choose a product";
+  const requested = requestedIds.length === 1 ? choices.find((p) => p.id === requestedIds[0]) : undefined;
+  const nextLimit = renewalLimit ?? plans.find((p) => p.usd === current?.next)?.limit;
+  const removedAtRenewal = nextLimit ? saved.slice(nextLimit) : [];
+  const matchProduct = productFilter(filter, format);
+  // Keep saved products at the top and in renewal order while edits are in progress.
+  const ordered = [...choices].sort((a, b) => {
+    const rank = (id: string) => {
+      const i = incoming.ids.indexOf(id);
+      return i < 0 ? choices.length : i;
+    };
+    return rank(a.id) - rank(b.id);
+  });
+  const visible = ordered.filter((p) => matchProduct(p.id) && (!picksOnly || p.pick) && (!selectedOnly || ids.includes(p.id)));
+  const hiddenPicks = ids.filter((id) => !visible.some((p) => p.id === id));
+  const choiceName = (id: string) => choices.find((p) => p.id === id)?.name;
+  const confirmLimit = confirm?.action === "change" ? plans.find((p) => p.usd === confirm.usd)?.limit : undefined;
+  function editRoutes(next: AlertRoute[]) {
+    setExcludedRoutes(next);
+    setError("");
+    setConfirm(null);
+  }
+  function editRetailers(next: Retailer[]) {
+    setExcludedRetailers(next);
+    setError("");
+    setConfirm(null);
+  }
+  async function post(action: Action, usd?: number) {
+    if (busy || (action === "save" && (invalidPrices || invalidPreferences))) return;
+    setRequest(action);
+    setError("");
+    try {
+      const response = await notify(action, {
+        usd,
+        ids: action === "save" ? ids : undefined,
+        caps: action === "save" ? caps : undefined,
+        excludedRetailers: action === "save" && retailersChanged ? excludedRetailers : undefined,
+        excludedRoutes: action === "save" && routesChanged ? excludedRoutes : undefined,
+        nearby: action === "save" && areaChanged ? local.area : undefined,
+        from: action === "change" && current ? { usd: current.usd, next: current.next, until: current.until } : undefined,
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.error || "Could not save your changes.");
+        return;
+      }
+      if (data.url) {
+        window.location.assign(data.url);
+        return;
+      }
+      setConfirm(null);
+      if (action === "save" && onSaved) {
+        onSaved(ids.length);
+        return;
+      }
+      startTransition(() => {
+        router.replace(action === "save" ? "/account/pokemon?saved=1" : "/account/pokemon", { scroll: false });
+        router.refresh();
+      });
+    } catch {
+      setError("Check your connection and reload to retry.");
+    } finally {
+      setRequest(null);
+    }
+  }
+  if (pending) return <ConfirmPayment />;
+  return (
+    <>
+      {error && (
+        <p className="sticky top-24 z-10 rounded-xl border border-bad bg-[var(--pane)] p-4 text-sm text-bad shadow" role="alert">
+          {error}
+        </p>
+      )}
+      {notice === "saved" && !dirty && (
+        <p role="status" className="rounded-2xl bg-ok/10 px-4 py-3 text-sm font-medium text-ok">
+          {saved.length ? "Alert settings saved." : "No products selected. Your subscription continues."}
+        </p>
+      )}
+      {current && (
+        <details className="pane group space-y-3 px-4 pb-4 pt-4 sm:px-5" open={!limit || !!plan || !!current.next}>
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+            <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent" aria-hidden="true">
+              <svg viewBox="0 0 24 24" className="size-5" stroke="currentColor" strokeWidth="1.8" fill="none">
+                <rect x="2" y="5" width="20" height="14" rx="3" />
+                <path d="M2 10h20M6 15h4" />
+              </svg>
+            </span>
+            <span className="me-auto">
+              <strong className="block font-semibold">Pokémon plan and billing</strong>
+              <span className="mt-0.5 block text-sm text-ink-2">
+                ${current.usd}/month · {limit ? (current.canceling ? "Ends " : "Renews ") + current.date : "Check billing"}
+              </span>
+            </span>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="size-5 shrink-0 text-ink-2 transition-transform group-open:rotate-180"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
+          {!limit && <p className="text-sm text-warn">Check payment to resume alerts.</p>}
+          {!!limit && current.canceling && <p className="text-sm">Alerts continue through {current.date}. No further charges.</p>}
+          {limit > 0 && !!nextLimit && !current.canceling && (
+            <div className="space-y-1 text-sm text-ink-2">
+              <p>
+                From {current.date}, ${current.next}/month covers your first {nextLimit} saved products.
+              </p>
+              {!!removedAtRenewal.length && <p>Alerts ending at renewal · {removedAtRenewal.map(choiceName).join(", ")}</p>}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => post("invoices")}>
+              {request === "invoices" ? "Opening billing…" : "Billing and invoices"}
+            </button>
+            <button
+              className="btn btn-ghost btn-sm"
+              disabled={busy}
+              onClick={() => setConfirm({ action: current.canceling ? "resume" : "cancel" })}
+            >
+              {current.canceling ? "Resume renewal" : "Cancel Pokémon plan"}
+            </button>
+          </div>
+          {confirm && confirm.action !== "change" && (
+            <div className="space-y-3 rounded-xl bg-ink/5 p-4">
+              <p>
+                {confirm.action === "cancel"
+                  ? "Stop Pokémon renewal? " +
+                    (limit ? "Access ends " + current.date + "." : "")
+                  : "Resume Pokémon renewal at $" + (current.next ?? current.usd) + "/month on " + current.date + "?"}
+              </p>
+              {dirty && <p className="text-sm">Unsaved changes will be lost.</p>}
+              <div className="flex flex-wrap gap-2">
+                <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => post(confirm.action)}>
+                  {confirm.action === "cancel" ? "Confirm cancellation" : "Confirm renewal"}
+                </button>
+                <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setConfirm(null)}>
+                  Go back
+                </button>
+              </div>
+            </div>
+          )}
+          {limit > 0 && !current.canceling && (
+            <section className="space-y-3 border-t border-line pt-4">
+              <h2 className="text-xl font-semibold">Change plan</h2>
+              <PlanBenefits />
+              <p className="text-sm text-ink-2">
+                Billed monthly in USD until canceled. Upgrades are prorated immediately. Downgrades start at renewal.
+              </p>
+              {!!current?.next && plans.some((p) => p.usd > current.usd) && (
+                <p className="text-sm text-ink-2">Choose “Keep plan” to cancel the downgrade for free before upgrading.</p>
+              )}
+              <div className="grid gap-2 sm:grid-cols-3">
+                {plans.map((p) => (
+                  <button
+                    key={p.usd}
+                    disabled={
+                      busy || p.usd === (current?.next ?? current?.usd) || (!!current?.next && p.usd > current.usd)
+                    }
+                    className={
+                      "flex flex-wrap items-center justify-between gap-1 rounded-2xl border p-3 text-left transition-colors enabled:hover:border-accent disabled:cursor-default sm:flex-col sm:items-start " +
+                      (p.usd === (current.next ?? current.usd) || (confirm?.action === "change" ? confirm.usd : plan) === p.usd
+                        ? "border-accent bg-accent/10"
+                        : "border-line-2 disabled:opacity-60")
+                    }
+                    onClick={() => setConfirm({ action: "change", usd: p.usd })}
+                  >
+                    <span className="text-xs text-ink-2">
+                      <strong className="text-xl font-semibold text-ink">${p.usd}</strong>/mo
+                    </span>
+                    <span className="text-sm">{p.limit} products</span>
+                    <span className="text-xs font-medium text-accent">
+                      {current.next === p.usd
+                        ? "Scheduled"
+                        : current?.usd === p.usd
+                          ? current.next
+                            ? "Keep plan"
+                            : "Current"
+                          : "Change →"}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {current && confirm?.action === "change" && (
+                <div className="pane space-y-3 p-5">
+                  <h3 className="text-lg font-semibold">
+                    ${confirm.usd}/month · {confirmLimit} products
+                  </h3>
+                  <p>
+                    {confirm.usd > current.usd
+                      ? "Stripe charges the prorated difference for this period. Your limit increases after payment."
+                      : confirm.usd === current.usd
+                        ? "Cancel the downgrade and keep your plan. No charge today."
+                        : "New price starts " +
+                          current.date +
+                          ". No charge today. Only the first " +
+                          confirmLimit +
+                          " saved products will stay active at renewal."}
+                  </p>
+                  {dirty && <p className="text-sm text-ink-2">Save or undo changes before switching.</p>}
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      className="btn btn-primary btn-sm"
+                      disabled={busy || dirty}
+                      onClick={() => post("change", confirm.usd)}
+                    >
+                      Confirm change
+                    </button>
+                    <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setConfirm(null)}>
+                      Go back
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+        </details>
+      )}
+      {requestedIds.length > 1 && limit > 0 && (
+        <p role="status" className="pane p-4 text-sm">
+          {incoming.full
+            ? "Your saved list is unchanged. Swap products or upgrade to fit these picks."
+            : incoming.additions.length
+              ? "Save to add these picks to your plan."
+              : "These products are already saved."}
+          {incoming.additions.length > 0 && (
+            <span className="mt-1 block text-ink-2">{incoming.additions.map(choiceName).join(" · ")}</span>
+          )}
+        </p>
+      )}
+      {requested && (
+        <p className="text-sm text-ink-2">
+          <strong>{requested.name}</strong> ·{" "}
+          {!limit
+            ? "Check billing to add this product."
+            : saved.includes(requested.id)
+              ? guidePick === requested.id && requestedCaps[requested.id] !== savedCaps[requested.id]
+                ? "Review the new price limit and save below."
+                : "Already saved."
+              : ids.includes(requested.id)
+                ? "Selected. Save below to start alerts."
+                : ids.length >= limit ? "Free a slot to add this product." : "Select below to add it."}
+        </p>
+      )}
+      {!!limit && (
+        <section ref={editor} className={onSaved ? undefined : "pane p-4 sm:p-5"}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-semibold tracking-tight">Your products</h2>
+            <span className="text-sm font-semibold tabular-nums" aria-live="polite">
+              {ids.length} / {limit} selected
+            </span>
+          </div>
+          <div aria-hidden="true" className="mt-2 flex gap-1">
+            {Array.from({ length: limit }, (_, i) => (
+              <span
+                key={i}
+                className={"h-1.5 flex-1 rounded-full transition-colors " + (i < ids.length ? "bg-accent" : "bg-ink/10")}
+              />
+            ))}
+          </div>
+          {renewalLimit && ids.length > renewalLimit ? (
+            <p className="mt-2 text-sm text-warn">Only your first {renewalLimit} products will stay active at renewal.</p>
+          ) : null}
+          <div id="pokemon-preferences" ref={retailerPanel} className="mt-3 scroll-mt-28">
+            <AlertPreferences ids={ids} excludedRoutes={excludedRoutes} excludedRetailers={excludedRetailers}
+              local={local} addLocal={ids.length < limit ? () => {
+                setIds([...ids, localProduct]); editRetailers(excludedRetailers.filter(k => k !== "costco"));
+              } : undefined}
+              onRoutes={editRoutes} onRetailers={editRetailers} disabled={busy} />
+            {requestedArea && local.eligible && !local.active && !sameArea(requestedArea, savedArea) &&
+              <button type="button" data-private="true" className="mt-1 min-h-11 text-sm text-accent" disabled={busy}
+                onClick={() => local.reset(requestedArea)}>Use setup ZIP {requestedArea.zip} · {requestedArea.stores
+                  ? requestedArea.stores.length + (requestedArea.stores.length === 1 ? " store" : " stores") : requestedArea.miles + " mi"}</button>}
+            {offerRoutes && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 text-sm text-ink-2">
+                <span>Setup excludes {requestedRoutes.map((r) => alertRouteLabels[r]).join(", ")}.</span>
+                <button type="button" className="min-h-11 font-medium text-accent" disabled={busy}
+                  onClick={() => editRoutes(requestedRoutes)}>Use setup alert types</button>
+              </div>
+            )}
+            {offerFilter && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 text-sm text-ink-2">
+                <span>Setup excludes {requestedExcluded.map((s) => retailers[s]).join(", ")}.</span>
+                <button
+                  type="button"
+                  className="min-h-11 font-medium text-accent"
+                  disabled={busy}
+                  onClick={() => editRetailers(requestedExcluded)}
+                >
+                  Use setup filter
+                </button>
+              </div>
+            )}
+          </div>
+          {controls.multi && (
+            <details className="group/limits mt-2">
+              <summary className="inline-flex min-h-10 cursor-pointer list-none items-center gap-1 text-sm font-medium text-accent [&::-webkit-details-marker]:hidden">
+                Bulk price limits
+                <svg
+                  className="size-4 transition-transform group-open/limits:rotate-180"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </summary>
+              <MaxPriceHelp ids={ids} controls={controls} disabled={busy} />
+            </details>
+          )}
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <label className="flex w-full min-w-0 items-center gap-2 rounded-xl bg-[var(--input-bg)] px-3 py-2.5 focus-within:ring-2 focus-within:ring-accent sm:w-auto sm:flex-1">
+              <svg
+                className="size-4 shrink-0 text-ink-3"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                fill="none"
+                strokeWidth="2"
+              >
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6" />
+              </svg>
+              <input
+                type="search"
+                className="min-w-0 flex-1 bg-transparent text-base outline-none"
+                aria-label="Find a product or retailer"
+                placeholder="Product, store or item #"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              />
+            </label>
+            <button type="button" className="chip chip-sm" aria-pressed={picksOnly} onClick={() => setPicksOnly((v) => !v)}>
+              Top picks ({choices.filter((p) => p.pick).length})
+            </button>
+            <button className="chip chip-sm" aria-pressed={selectedOnly} onClick={() => setSelectedOnly((v) => !v)}>
+              Selected ({ids.length})
+            </button>
+          </div>
+          <div className="mt-3">
+            <FormatFilter value={format} onChange={setFormat} />
+            {hiddenPicks.length > 0 && (
+              <button type="button" className="mt-2 min-h-10 text-start !text-xs !font-medium !text-accent"
+                onClick={() => { setFilter(""); setFormat(""); setPicksOnly(false); setSelectedOnly(true); }}>
+                {hiddenPicks.length} selected outside these filters · View picks →
+              </button>
+            )}
+          </div>
+          {ids.length >= limit && <p className="mt-3 text-sm text-ink-2">All slots are in use. Uncheck one to swap.</p>}
+          <div className="mt-3 divide-y divide-line">
+            {!visible.length && (
+              <div className="flex flex-wrap items-center gap-2 py-5">
+                <span>No products match this view.</span>
+                <button
+                  className="text-accent"
+                  onClick={() => {
+                    setFilter("");
+                    setFormat("");
+                    setSelectedOnly(false);
+                    setPicksOnly(false);
+                  }}
+                >
+                  Show all
+                </button>
+              </div>
+            )}
+            {visible.map((p) => {
+              const on = ids.includes(p.id);
+              const enabled = p.stores.filter((s) => !excludedRetailers.includes(s) && (matchesRoutes(s, excludedRoutes) || (p.id === localProduct && s === "costco" && !!local.area)));
+              const disabled = busy || (!on && ids.length >= limit);
+              const price = priceEdits[p.id] ?? priceText(savedCaps[p.id]);
+              const amount = parsePrice(price);
+              return (
+                <div key={p.id} className="py-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <label
+                      className={
+                        "flex min-h-11 min-w-0 flex-1 items-center gap-3 " +
+                        (disabled ? "cursor-default text-ink-2" : "cursor-pointer hover:text-accent")
+                      }
+                    >
+                      <input
+                        type="checkbox"
+                        name="products"
+                        value={p.id}
+                        className="size-5 shrink-0 accent-accent"
+                        checked={on}
+                        disabled={disabled}
+                        onChange={() => {
+                          if (!on && supportsPriceLimit(p.id)) {
+                            const rule = priceRule ?? (!saved.includes(p.id) && priceEdits[p.id] === undefined ? defaultPriceRule : undefined);
+                            if (rule && !rule.custom.includes(p.id)) {
+                              setPriceEdits((previous) => ({ ...previous, [p.id]: priceText(sharedLimit(p.id, rule)) }));
+                              if (!priceRule && !ids.length) setPriceRule({ ...rule, custom: [] });
+                            }
+                          }
+                          setIds(on ? ids.filter((id) => id !== p.id) : [...ids, p.id]);
+                          if (on && ids.length === 1) setPriceRule(undefined);
+                          setConfirm(null);
+                          setError("");
+                        }}
+                      />
+                      <ProductThumb id={p.id} />
+                      <span className="min-w-0">
+                        <strong className="block text-sm">{p.name}</strong>
+                        <span className={"block text-xs leading-relaxed " + (on && !enabled.length ? "text-bad" : "text-ink-2")}>
+                          {(enabled.length ? enabled : p.stores).map((s) => retailers[s]).join(" · ")}
+                          {!enabled.length && " · Alerts off"}
+                        </span>
+                        {on && nextLimit && ids.indexOf(p.id) >= nextLimit && !current?.canceling && (
+                          <span className="text-xs text-ink-2">Above the next plan’s limit</span>
+                        )}
+                      </span>
+                    </label>
+                    <Link
+                      href={p.path}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex min-h-11 shrink-0 items-center text-sm text-accent hover:underline"
+                      aria-label={"Stock for " + p.name + " (opens in a new tab)"}
+                    >
+                      Stock ↗
+                    </Link>
+                  </div>
+                  {on && !supportsPriceLimit(p.id) && (
+                    <p className="ms-8 text-xs text-ink-2">{p.id === localProduct && local.area ? "Nearby · " + local.chosen.length + (local.chosen.length === 1 ? " store · " : " stores · ") : ""}Check price at Costco</p>
+                  )}
+                  {on && supportsPriceLimit(p.id) && (
+                    <details className="group/price mt-1 scroll-mb-28" onToggle={revealPrice}>
+                      <summary className="ms-8 flex min-h-10 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-accent group-open/price:ms-0 [&::-webkit-details-marker]:hidden">
+                        <span className={amount === null ? "text-bad" : ""}>
+                          {amount === null ? "Check price" : amount ? "Up to $" + priceText(amount) : "Any price"}
+                        </span>
+                        {controls.multi && controls.custom.includes(p.id) && <span className="text-xs text-ink-2">· Custom</span>}
+                        <span className="sr-only"> for {p.name}</span>
+                        <svg
+                          aria-hidden="true"
+                          className="size-4 transition-transform group-open/price:rotate-180"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <path d="m6 9 6 6 6-6" />
+                        </svg>
+                      </summary>
+                      <MaxPrice
+                        productId={p.id}
+                        product={p.name}
+                        disabled={busy}
+                        value={price}
+                        controls={controls}
+                      />
+                    </details>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <div className="sticky bottom-0 z-10 mt-2 space-y-2 border-t border-line bg-pane-solid pb-[max(.5rem,env(safe-area-inset-bottom))] pt-3">
+            {invalidPrices && (
+              <p className="text-sm text-bad" role="status">
+                Correct or clear the highlighted prices.{" "}
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => {
+                    setFilter("");
+                    setFormat("");
+                    setPicksOnly(false);
+                    setSelectedOnly(true);
+                    requestAnimationFrame(() => {
+                      const input = editor.current?.querySelector<HTMLInputElement>('input[aria-invalid="true"]');
+                      const details = input?.closest("details");
+                      if (details) details.open = true;
+                      input?.focus();
+                    });
+                  }}
+                >
+                  Show price
+                </button>
+              </p>
+            )}
+            {invalidPreferences && (
+              <button
+                type="button"
+                className="min-h-10 text-sm text-bad underline"
+                onClick={() => {
+                  if (local.invalid) {
+                    retailerPanel.current?.querySelector<HTMLInputElement>('input[autocomplete="postal-code"]')?.focus();
+                    return;
+                  }
+                  retailerPanel.current?.querySelector<HTMLInputElement>("input:not(:checked)")?.focus({ preventScroll: true });
+                  retailerPanel.current?.scrollIntoView({ block: "start" });
+                }}
+              >
+                {local.invalid ? (local.checking ? "Checking stores…" : local.zip ? "Review ZIP" : "Enter ZIP") :
+                  invalidRetailers ? "Review retailer selection" : "Review alert types"}
+              </button>
+            )}
+            {productsChanged && !ids.length && <p className="text-sm">Alerts will stop. Your subscription continues.</p>}
+            <div className="flex items-center gap-2">
+              {dirty && (
+                <button
+                  className="btn btn-ghost"
+                  disabled={busy}
+                  onClick={() => {
+                    setIds(saved);
+                    setPriceRule(undefined);
+                    setPriceEdits({});
+                    setExcludedRetailers(savedExcluded);
+                    setExcludedRoutes(savedRoutes);
+                    local.reset(savedArea);
+                    setConfirm(null);
+                    setError("");
+                  }}
+                >
+                  Undo
+                </button>
+              )}
+              <button
+                disabled={busy || !dirty || invalidPrices || invalidPreferences}
+                className="btn btn-primary flex-1"
+                onClick={() => post("save")}
+              >
+                {request === "save" ? "Saving…" : saveLabel}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}

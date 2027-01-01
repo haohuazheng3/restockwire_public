@@ -4,6 +4,7 @@
  * selected configurations it lists for pickup right now. Re-polls /api/map on REFRESH_MS, so "Updated … ago" never drifts past one sweep.
  * MapLibre + OpenFreeMap tiles (no key, no quota); the library loads only on this page.
  */
+import { StockIcon } from "@/components/stock/StockIcon";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PendingLink as Link } from "@/components/ui/PendingLink";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -278,56 +279,55 @@ export function StockMap({ stores, initial, focus, country }: { stores: MapStore
   void tick;
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 pt-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="mx-auto max-w-[1400px] px-4 pt-5 sm:pt-7">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="display text-3xl sm:text-5xl">{d.title}</h1>
-          <p className="mt-2 max-w-2xl text-ink-2">{country ? fill(stores.length === 1 ? d.leadOne : d.leadAll, { n: L.n(stores.length), in: L.in }) : fill(d.leadUs, { n: L.n(stores.length) })}{fill(d.leadTail, { model })}</p>
+          <h1 className="display text-balance text-2xl sm:text-4xl">{d.title}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-ink-2">{country ? fill(stores.length === 1 ? d.leadOne : d.leadAll, { n: L.n(stores.length), in: L.in }) : fill(d.leadUs, { n: L.n(stores.length) })}{fill(d.leadTail, { model })}</p>
         </div>
-        <div className="inline-flex items-center gap-2 text-sm text-ink-3"><span className={`dot ${stats.newest ? "dot-ok dot-live" : "dot-warn"}`} /> {stats.newest ? <Rich text={d.updated} vars={{ ago: <LiveAgo iso={stats.newest} /> }} /> : d.waiting}</div>
+        <div className="inline-flex items-center gap-2 rounded-full bg-[var(--fill-1)] px-3 py-1.5 text-xs tabular-nums text-ink-2"><span className={`dot ${stats.newest ? "dot-ok dot-live" : "dot-warn"}`} /> {stats.newest ? <Rich text={d.updated} vars={{ ago: <LiveAgo iso={stats.newest} /> }} /> : d.waiting}</div>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
-        {MODELS.map((m) => <button key={m.key} type="button" className="chip" aria-pressed={filter.model === m.key} onClick={() => setFilter({ model: m.key, storage: "", color: "" })}>{m.name}</button>)}
-        <button type="button" className="chip" aria-pressed={filter.model === "all"} onClick={() => setFilter({ model: "all", storage: "", color: "" })}>{d.allModels}</button>
+      <div className="pane mt-4 flex flex-wrap items-center gap-2 p-2.5 text-sm sm:p-3">
+        {MODELS.map((m) => <button key={m.key} type="button" className="chip chip-sm min-h-10 max-sm:flex-auto" aria-pressed={filter.model === m.key} onClick={() => setFilter({ model: m.key, storage: "", color: "" })}>{m.name}</button>)}
+        <button type="button" className="chip chip-sm min-h-10 max-sm:flex-auto" aria-pressed={filter.model === "all"} onClick={() => setFilter({ model: "all", storage: "", color: "" })}>{d.allModels}</button>
         {gear.length > 0 && <span className="mx-1 text-ink-3">·</span>}
-        {gear.map((g) => <button key={g.key} type="button" className="chip" aria-pressed={filter.model === g.key} onClick={() => setFilter({ model: g.key, storage: "", color: "" })}>{g.name}</button>)}
+        {gear.map((g) => <button key={g.key} type="button" className="chip chip-sm min-h-10 max-sm:flex-auto" aria-pressed={filter.model === g.key} onClick={() => setFilter({ model: g.key, storage: "", color: "" })}>{g.name}</button>)}
         {phoneMeta && (
-          <>
-            <span className="mx-1 text-ink-3">·</span>
-            <select className="input py-2.5" style={{ width: "auto" }} value={filter.storage} onChange={(e) => setFilter((f) => ({ ...f, storage: e.target.value }))} aria-label={d.storage}>
+          <div className="ms-auto grid w-full min-w-0 grid-cols-2 gap-2 sm:w-auto">
+            <select className="input min-h-10 min-w-0 !py-2 sm:!text-sm" value={filter.storage} onChange={(e) => setFilter((f) => ({ ...f, storage: e.target.value }))} aria-label={d.storage}>
               <option value="">{d.anyStorage}</option>
               {storages.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
-            <select className="input py-2.5" style={{ width: "auto" }} value={filter.color} onChange={(e) => setFilter((f) => ({ ...f, color: e.target.value }))} aria-label={d.color}>
+            <select className="input min-h-10 min-w-0 !py-2 sm:!text-sm" value={filter.color} onChange={(e) => setFilter((f) => ({ ...f, color: e.target.value }))} aria-label={d.color}>
               <option value="">{d.anyColor}</option>
               {colors.map((c) => <option key={c} value={c}>{L.color(c)}</option>)}
             </select>
-          </>
+          </div>
         )}
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px]">
-        <div className="pane relative h-[62vh] min-h-[460px] overflow-hidden">
+      <div className="mt-3 grid gap-3 lg:grid-cols-[1fr_340px] lg:gap-4">
+        <div className="pane relative h-[53svh] min-h-[330px] overflow-hidden lg:h-[62vh] lg:min-h-[460px]">
           {/* explicit size, not inset-0: maplibre's own CSS sets position: relative on the container */}
           <div ref={mapEl} className="h-full w-full" aria-label={country ? fill(d.mapLabel, { in: L.in }) : d.mapLabelUs} role="application" />
           {!ready && !mapError && <div className="absolute inset-0 flex items-center justify-center bg-bg-2 text-sm text-ink-3"><span className="spinner me-2" /> {d.loading}</div>}
           {mapError && <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-ink-2">{fill(d.errors.tail, { error: mapError })}</div>}
-          <div className="absolute end-3 top-3 flex flex-wrap justify-end gap-1.5">
-            <button type="button" className="rounded-full border border-accent/50 bg-pane px-2.5 py-1 text-[11px] font-medium text-accent backdrop-blur hover:bg-ink/10 sm:px-3 sm:py-1.5 sm:text-xs" onClick={nearMe} disabled={locating}>{locating ? d.locating : d.nearMe}</button>
-            {Object.entries(regions).map(([name, b]) => <button key={name} type="button" className="rounded-full border border-line-2 bg-pane px-2.5 py-1 text-[11px] font-medium backdrop-blur hover:bg-ink/10 sm:px-3 sm:py-1.5 sm:text-xs" onClick={() => flyTo(b)}>{name}</button>)}
+          <div className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap justify-end gap-1.5 sm:inset-x-3 sm:top-3 [&>button]:pointer-events-auto">
+            <button type="button" className="btn btn-primary btn-sm min-h-9 !px-3 !text-xs" onClick={nearMe} disabled={locating}>{lang === "en" && <StockIcon name="locate" />}{locating ? d.locating : d.nearMe}</button>
+            {Object.entries(regions).map(([name, b]) => <button key={name} type="button" className="min-h-9 rounded-full border border-line-2 bg-pane-solid px-2.5 !text-xs !font-medium shadow-sm hover:!text-accent" onClick={() => flyTo(b)}>{name}</button>)}
           </div>
-          <div className="absolute bottom-7 start-3 flex flex-wrap gap-x-4 gap-y-1 rounded-2xl border border-line bg-pane px-3 py-2 text-xs text-ink-2 backdrop-blur">
+          <div className="absolute bottom-7 start-2 flex max-w-[94%] flex-wrap gap-x-3 gap-y-1 rounded-2xl border border-line bg-pane px-3 py-2 text-xs text-ink-2 backdrop-blur">
             <span className="inline-flex items-center gap-1.5"><span className="dot dot-ok" /> {d.legend.inStock}</span>
             <span className="inline-flex items-center gap-1.5"><span className="dot" /> {d.legend.none}</span>
             <span className="inline-flex items-center gap-1.5"><span className="dot dot-warn" /> {d.legend.unchecked}</span>
           </div>
         </div>
 
-        <aside className="space-y-4">
-          <div className="pane p-5">
+        <aside className="flex flex-col gap-3">
+          <div className="pane p-4">
             <div className="eyebrow">{d.rightNow}</div>
-            <div className="mt-2 flex items-baseline gap-2"><span className="display text-5xl">{stats.withStock}</span><span className="text-ink-3">{fill(d.ofStores, { n: L.n(stores.length) })}</span></div>
+            <div className="mt-2 flex items-baseline gap-2"><span className={`display text-4xl tabular-nums ${stats.withStock ? "text-ok" : ""}`}>{stats.withStock}</span><span className="text-ink-3">{fill(d.ofStores, { n: L.n(stores.length) })}</span></div>
             <p className="mt-1 text-sm text-ink-2">{fill(plural(lang, stats.configs, d.configs), { n: L.n(stats.configs), model })}{filter.storage ? ` · ${filter.storage}` : ""}{filter.color ? ` · ${L.color(filter.color)}` : ""}.</p>
             {stats.states.length > 0 && stats.withStock > 0 && (
               <ol className="mt-4 space-y-1.5">
@@ -345,7 +345,7 @@ export function StockMap({ stores, initial, focus, country }: { stores: MapStore
             {stats.withStock === 0 && <p className="mt-3 text-sm text-ink-3">{stats.checked ? d.noneListed : d.firstSweep}</p>}
           </div>
 
-          <div className="pane p-5">
+          <div className={`pane p-4 ${sel ? "order-first" : ""}`}>
             {sel ? (
               <>
                 <div className="flex items-start justify-between gap-3">
@@ -358,8 +358,8 @@ export function StockMap({ stores, initial, focus, country }: { stores: MapStore
                 </div>
                 <SelectedParts parts={sel.parts} decode={decode} empty={d.nothingMatching} color={L.color} storage={L.storage} />
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <Link href={sel.path} className="btn btn-primary btn-sm">{d.openStore}</Link>
-                  <Link href={`${country ? `/${country.cc}` : "/"}?model=${modelMeta?.key ?? "duo"}&store=${sel.n}#notify`} className="btn btn-ghost btn-sm">{d.alertHere}</Link>
+                  <Link href={sel.path} className="btn btn-ghost btn-sm min-h-10"><StockIcon name="storefront" />{d.openStore}</Link>
+                  <Link href={`${country ? `/${country.cc}` : "/"}?model=${modelMeta?.key ?? "duo"}&store=${sel.n}#notify`} className="btn btn-primary btn-sm min-h-10"><StockIcon name="bell" />{d.alertHere}</Link>
                 </div>
                 <p className="mt-2 text-xs text-ink-3"><Link href={sel.cityHref} className="underline hover:text-ink">{L.city(sel.city)}</Link> · <Link href={sel.stateHref} className="underline hover:text-ink">{L.region(sel.state)}</Link></p>
               </>
@@ -379,7 +379,7 @@ export function StockMap({ stores, initial, focus, country }: { stores: MapStore
         </aside>
       </div>
 
-      <section className="pane mt-8 p-5 sm:p-6">
+      <section className="pane mt-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="text-xl font-semibold">{fill(d.byRegion, { noun: regionNoun })}</h2>
           <p className="text-sm text-ink-3">{fill(d.regionsHave, { n: L.n(stats.states.filter((s) => s.withStock).length), total: L.n(stats.states.length), nouns: noun.other, model })}</p>

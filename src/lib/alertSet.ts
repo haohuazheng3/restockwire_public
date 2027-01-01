@@ -3,6 +3,7 @@
  * every store, so the rules are phones × stores — the dashboard edits the two lists and the server makes
  * the rules match. Pure, so it is tested.
  */
+import { PICKUP_MODEL } from "./apple/offered";
 export interface Phone { model: string; storage: string; color: string }
 export interface AlertSet { phones: Phone[]; stores: string[] }
 type RuleRow = { id: string; active: boolean; createdAt: Date | string; model: string; storages: string[]; colors: string[]; storeNumbers: string[] };
@@ -13,7 +14,7 @@ const single = (w: RuleRow) => w.storages.length === 1 && w.colors.length === 1 
 
 /** The phones and stores an account's active rules cover, oldest first. */
 export function alertSetOf(rows: RuleRow[]): AlertSet {
-  const live = rows.filter((w) => w.active && single(w)).sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime() || a.id.localeCompare(b.id));
+  const live = rows.filter((w) => w.active && w.model === PICKUP_MODEL && single(w)).sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime() || a.id.localeCompare(b.id));
   const phones = new Map<string, Phone>(), stores = new Set<string>();
   for (const w of live) {
     const p = { model: w.model, storage: w.storages[0], color: w.colors[0] };
@@ -28,8 +29,10 @@ export function alertSetOf(rows: RuleRow[]): AlertSet {
  * in list order, so the first store ticked is first in line for the plan) and the active rules to switch off.
  */
 export function reconcile(rows: RuleRow[], want: AlertSet): { add: (Phone & { storeNumber: string })[]; retire: string[] } {
+  // Never reinterpret a stale selection as a request to clear the current Duo rules.
+  if (want.phones.some((p) => p.model !== PICKUP_MODEL)) return { add: [], retire: [] };
   const target = new Set(want.stores.flatMap((n) => want.phones.map((p) => comboKey(p, n))));
-  const live = rows.filter((w) => w.active && single(w));
+  const live = rows.filter((w) => w.active && w.model === PICKUP_MODEL && single(w));
   const have = new Set(live.map((w) => comboKey({ model: w.model, storage: w.storages[0], color: w.colors[0] }, w.storeNumbers[0])));
   const add = want.stores.flatMap((n) => want.phones.filter((p) => !have.has(comboKey(p, n))).map((p) => ({ ...p, storeNumber: n })));
   const retire = live.filter((w) => !target.has(comboKey({ model: w.model, storage: w.storages[0], color: w.colors[0] }, w.storeNumbers[0]))).map((w) => w.id);

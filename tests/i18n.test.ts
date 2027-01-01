@@ -133,14 +133,14 @@ describe("notifications keep English as it was and follow the person's language"
     const p = restockPayload({ item, store, quote: "本日" }, "w1");
     expect(p.title).toBe("iPhone Duo 256GB Night Sky");
     expect(p.body).not.toContain("本日"); // English readers never get a Japanese quote
-    expect(p.url).toBe("/jp/apple-stores/tokyo/tokyo/ginza?from=push");
+    expect(p.url).toBe(`/account?from=push&store=${store.storeNumber}&part=X`);
   });
-  it("a Japanese reader gets Apple's names, the store's own quote and the Japanese page", () => {
+  it("a Japanese reader gets Apple's names, the store's own quote and the member link", () => {
     const p = restockPayload({ item, store, quote: "本日" }, "w1", new Date(), "ja");
     expect(p.title).toContain("ナイトスカイ");
     expect(p.body).toContain("Apple 銀座");
     expect(p.body).toContain("本日");
-    expect(p.url).toBe("/ja-jp/apple-stores/tokyo/tokyo/ginza?from=push");
+    expect(p.url).toBe(`/account?from=push&store=${store.storeNumber}&part=X`);
   });
 });
 

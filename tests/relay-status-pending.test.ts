@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const relay = readFileSync(new URL("../poller/relay.ts", import.meta.url), "utf8");
-const upsert = relay.slice(relay.indexOf("insert into store_sku_status"), relay.indexOf("statusCursor = new Date(newest"));
+const upsert = relay.slice(relay.indexOf("insert into store_sku_status"), relay.indexOf("  lastStatusTick = Date.now();"));
 
 describe("relay status mirror", () => {
   it("keeps this site's status while the cluster's pending status equals it", () => {

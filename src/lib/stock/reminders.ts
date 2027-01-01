@@ -18,6 +18,7 @@
  */
 import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db, schema } from "../db";
+import { PICKUP_MODEL } from "../apple/offered";
 import { PART_INDEX, STORE_INDEX, countryOfStore, itemFor, modelKeyFor, storeTimeZone } from "../apple/catalog";
 import { errorMessage, recordError } from "../errors";
 import { langOfUser } from "../i18n/notify";
@@ -167,7 +168,7 @@ export function dueQuery(d: ReturnType<typeof db>, zones: ReminderZone[], now: D
       gt(n.createdAt, new Date(Math.min(...zones.map((z) => z.dayStart.getTime())))),
       or(...zones.map((z) => and(inArray(n.storeNumber, z.storeNumbers), gt(n.createdAt, z.dayStart)))),
       eq(n.status, "sent"),
-      eq(w.active, true),
+      eq(w.active, true), eq(w.model, PICKUP_MODEL),
       eq(w.paused, false),
       eq(s.status, "available"),
       isNull(s.pendingStatus),
@@ -200,7 +201,7 @@ async function tick(duty: { us: boolean; intl: boolean }, now: Date): Promise<Re
 
   const userIds = [...new Set(banners.map((b) => b[0].userId))];
   const [rules, subs, devicesOf] = await Promise.all([
-    d.select({ id: w.id, userId: w.userId, active: w.active, createdAt: w.createdAt }).from(w).where(inArray(w.userId, userIds)),
+    d.select({ id: w.id, userId: w.userId, active: w.active, createdAt: w.createdAt }).from(w).where(and(inArray(w.userId, userIds), eq(w.model, PICKUP_MODEL))),
     d.select().from(schema.subscriptions).where(inArray(schema.subscriptions.userId, userIds)),
     enabledSubscriptionsFor(userIds),
   ]);

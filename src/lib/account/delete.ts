@@ -23,15 +23,28 @@ export function stillRunning(status: string | null | undefined): boolean {
 
 /** Ends every running subscription of the account now; returns the ids it ended. Throws when one could not be ended. */
 async function endSubscriptions(userId: string): Promise<string[]> {
+  const pending = await db().execute<{ session_id: string }>(sql`select session_id from pokemon_checkouts where user_id=${userId} and expires_at>now()
+    union all select session_id from ps5_checkouts p where user_id=${userId} and activated is null and session_id is not null
+    and not exists(select from ps5_subscriptions s where s.user_id=p.user_id and s.created_at>=p.created_at and s.status in ('incomplete_expired','canceled'))
+    union all select session_id from gpu_checkouts p where user_id=${userId} and activated is null and session_id is not null
+    and not exists(select from gpu_subscriptions s where s.user_id=p.user_id and s.created_at>=p.created_at and s.status in ('incomplete_expired','canceled'))`);
+  for (const { session_id } of pending.rows) {
+    const session = await stripe().checkout.sessions.retrieve(session_id);
+    if (session.status === "open") await stripe().checkout.sessions.expire(session_id);
+    if (session.status === "complete") throw new Error("Please wait for your payment to finish syncing.");
+  }
   const found = await db().execute(sql`
     select s.id, s.status, u.stripe_customer_id as customer
-      from users u left join subscriptions s on s.user_id = u.id where u.id = ${userId}`);
+      from users u left join subscriptions s on s.user_id = u.id where u.id = ${userId}
+      union all select id,status,customer from pokemon_subscriptions where user_id=${userId}
+      union all select id,status,customer from ps5_subscriptions where user_id=${userId}
+      union all select id,status,customer from gpu_subscriptions where user_id=${userId}`);
   const rows = found.rows as { id: string | null; status: string | null; customer: string | null }[];
   const ids = new Set(rows.filter((r) => r.id && stillRunning(r.status)).map((r) => r.id as string));
   // Stripe's own list too: a subscription our table missed must not outlive the account. Only ones made for this
   // account (the Stripe account is shared with other products). A key that may not list changes nothing here.
-  const customer = rows[0]?.customer;
-  if (customer) {
+  for (const customer of new Set(rows.map(r => r.customer))) {
+    if (!customer) continue;
     try {
       const list = await stripe().subscriptions.list({ customer, status: "all", limit: 100 });
       for (const s of list.data) if (s.metadata?.userId === userId && stillRunning(s.status)) ids.add(s.id);

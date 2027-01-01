@@ -4,6 +4,9 @@ import { stripe } from "@/lib/stripe";
 import { env } from "@/lib/env";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
+import { pokemonApp, pokemonWebhook } from "@/lib/pokemon/billing";
+import { psApp, ps5Webhook } from "@/lib/ps5/billing";
+import { gpuApp, gpuWebhook } from "@/lib/gpu/billing";
 import { syncSubscription } from "@/lib/billing";
 import { recordError, errorMessage } from "@/lib/errors";
 import { logOps } from "@/lib/ops";
@@ -44,13 +47,25 @@ export async function POST(req: Request) {
   // ours. Our sessions and subscriptions always carry that tag; invoices carry it on the subscription.
   const obj = event.data.object as { metadata?: Record<string, string>; parent?: { subscription_details?: { metadata?: Record<string, string> } } };
   const tag = obj?.metadata?.app ?? obj?.parent?.subscription_details?.metadata?.app;
-  if (tag !== "restockwire") return NextResponse.json({ ignored: tag ? "other app" : "untagged object" });
+  if (tag !== "restockwire" && tag !== pokemonApp && tag !== psApp && tag !== gpuApp) return NextResponse.json({ ignored: tag ? "other app" : "untagged object" });
 
   const d = db();
   const dup = await d.insert(schema.stripeEvents).values({ id: event.id, type: event.type }).onConflictDoNothing().returning({ id: schema.stripeEvents.id });
   if (dup.length === 0) return NextResponse.json({ duplicate: true });
 
   try {
+    if (tag === psApp) {
+      await ps5Webhook(event);
+      return NextResponse.json({ received: true });
+    }
+    if (tag === gpuApp) {
+      await gpuWebhook(event);
+      return NextResponse.json({ received: true });
+    }
+    if (tag === pokemonApp) {
+      await pokemonWebhook(event);
+      return NextResponse.json({ received: true });
+    }
     switch (event.type) {
       case "checkout.session.completed": {
         // The subscription itself arrives as customer.subscription.created (same second, full object).

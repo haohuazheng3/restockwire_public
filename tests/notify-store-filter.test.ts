@@ -16,6 +16,6 @@ describe("alert candidates are limited to the restocked stores", () => {
   });
   it("is part of the candidate query", () => {
     const src = readFileSync("src/lib/stock/notify.ts", "utf8");
-    expect(src).toMatch(/inArray\(schema\.watches\.model, models\), storeFilter\(/);
+    expect(src).toMatch(/eq\(schema\.watches\.model, PICKUP_MODEL\), storeFilter\(/);
   });
 });

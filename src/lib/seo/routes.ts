@@ -1,3 +1,4 @@
+import { costcoRoot, resolveCostco } from "../pokemon/costcoDirectory";
 import { MODELS, STORES, catalogFor, citySlug, citiesWithStores, stateSlug, statesWithStores, storePath, statePath, hasStatePage, storesOf, placeTarget } from "@/lib/apple/catalog";
 import { countryFromPrefix, type CountryCode } from "@/lib/apple/countries";
 import { nativeLocale, pathInLocale } from "@/lib/i18n/locales";
@@ -12,7 +13,7 @@ import { GEAR_COUNTRY_QUESTION_SLUGS, GEAR_QUESTION_SLUGS, gearQuestion } from "
  * extension, and the public/ folders (a test keeps this in step with src/app and public/).
  */
 export const TOP_LEVEL: ReadonlySet<string> = new Set([
-  "stock-check-timing", "timing-evidence",
+  "pokemon", "ps5", "gpu", "stock-check-timing", "timing-evidence",
   "stock-signal-guides", "why-iphone-stock-disappears-at-checkout", "iphone-stock-alert-delay", "does-apple-restock-iphones-on-weekends", "how-accurate-are-iphone-stock-trackers",
   "about", "account", "admin", "api", "apple-stores", "checkout", "contact", "how-restock-alerts-work", "in-stock", "live-map", "phone-alerts", "pricing", "privacy", "refunds", "restock-log", "terms",
   // The iPhone Duo question pages (the SEO plan §13): one answer page per question people put to search and answer engines.
@@ -58,6 +59,7 @@ function knownPaths() {
  * unknown slugs are a real 404, the old /apple-stores/{state}/{store} addresses a real 308.
  */
 export function publicRouteCheck(pathname: string, search = ""): { notFound: true } | { redirect: string } | null {
+  if (pathname.startsWith(costcoRoot + "/")) return resolveCostco(pathname) ? null : { notFound: true };
   const parts = pathname.split("/").filter(Boolean);
   // Any other unknown first segment would land on the /[cc] route and render its 404 late: answer it here.
   if (parts[0] && !/^[a-z]{2}(-[a-z]{2})?$/.test(parts[0]) && !TOP_LEVEL.has(parts[0]) && !parts[parts.length - 1].includes(".")) return { notFound: true };

@@ -3,10 +3,11 @@
  * alerts, on the checkout page and in the account area the site says where alerts go instead of offering
  * a setup the user already did (on another device, or in the Home Screen app while reading in Safari).
  */
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { db, schema } from "./db";
 import { CDICTS } from "./i18n/cdict/all";
-import { fill, plural } from "./i18n/format";
+import { ago, fill, plural } from "./i18n/format";
+import { endpointHash } from "./push/policy";
 import type { Lang } from "./i18n/locales";
 
 export interface DeviceSummary {
@@ -37,4 +38,20 @@ export async function deviceSummary(userId: string, lang: Lang = "en"): Promise<
   const p = schema.pushSubscriptions;
   const rows = await db().select({ platform: p.platform, standalone: p.standalone, userAgent: p.userAgent, disabledAt: p.disabledAt }).from(p).where(eq(p.userId, userId));
   return summarizeDevices(rows, lang);
+}
+
+/** Show installations without exposing the full endpoint or any other service's alert history. */
+export async function pushInstallations(userId: string) {
+  const p = schema.pushSubscriptions;
+  const rows = await db().select({
+    id: p.id, endpoint: p.endpoint, createdAt: p.createdAt, platform: p.platform,
+    standalone: p.standalone, userAgent: p.userAgent, disabledAt: p.disabledAt,
+  }).from(p).where(eq(p.userId, userId)).orderBy(desc(p.createdAt));
+  return {
+    devices: summarizeDevices(rows),
+    installations: rows.filter((x) => !x.disabledAt).map((x) => ({
+      id: x.id, hash: endpointHash(x.endpoint), platform: x.platform, standalone: x.standalone,
+      added: ago("en", x.createdAt), lastAlert: null, disabledAt: null, lastError: null,
+    })),
+  };
 }

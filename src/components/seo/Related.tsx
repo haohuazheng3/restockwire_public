@@ -13,7 +13,7 @@ export function Breadcrumbs({ items, base = "https://restockwire.com" }: { items
     itemListElement: items.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.label, ...(c.href ? { item: `${base}${localizePath(c.href, lang)}` } : {}) })),
   };
   return (
-    <nav className="text-sm text-ink-3" aria-label={t().content.breadcrumb}>
+    <nav className="rw-crumbs flex gap-1.5 text-xs text-ink-3 sm:text-sm" aria-label={t().content.breadcrumb}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       {items.map((c, i) => (
         <span key={i}>{i > 0 && " / "}{c.href ? <Link href={c.href} className="hover:text-ink">{c.label}</Link> : <span className="text-ink-2">{c.label}</span>}</span>
@@ -41,9 +41,9 @@ export function LinkRow({ title, links, more, className = "" }: { title: string;
 export function RelatedBlock({ children, title }: { children: React.ReactNode; title?: string }) {
   const heading = title ?? t().content.keepExploring;
   return (
-    <section className="pane mt-8 space-y-5 p-5 sm:p-6" aria-label={heading}>
-      <h2 className="text-lg font-semibold">{heading}</h2>
-      {children}
-    </section>
+    <details className="rw-disclosure pane mt-6 px-5 py-1 sm:px-6">
+      <summary>{heading}</summary>
+      <div className="space-y-5 pb-5">{children}</div>
+    </details>
   );
 }

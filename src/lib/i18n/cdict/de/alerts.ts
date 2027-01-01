@@ -136,6 +136,7 @@ export const alerts: CDict["alerts"] = {
   },
 
   signIn: {
+    loadFailed: "Die Anmeldung konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
     sendCode: "Code per E-Mail",
     sending: "Wird gesendet",
     verify: "Bestätigen",

@@ -110,7 +110,7 @@ export const account: Dict["account"] = {
 
   install: {
     metaTitle: "Download de app — voorraadalerts direct op je toegangsscherm",
-    metaDescription: "Zet RestockWire op je beginscherm en je krijgt een melding zodra een iPhone Duo, 18 Pro of Pro Max beschikbaar is om op te halen in een winkel bij jou in de buurt.",
+    metaDescription: "Zet RestockWire op je beginscherm en je krijgt een melding zodra een iPhone Duo beschikbaar is om op te halen in een winkel bij jou in de buurt.",
   },
 
   pricing: {

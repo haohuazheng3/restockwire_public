@@ -1,11 +1,10 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { adminTokenFrom, verifyAdminToken } from "@/lib/admin/session";
-import { publicRouteCheck } from "@/lib/seo/routes";
-import { servePageCache } from "@/lib/pageCache";
-import { APP_LOCALE_HEADER, LANG_COOKIE, LOCALE_HEADER, isAppPath, localeFromSegment, nativeLocale, signInHome } from "@/lib/i18n/locales";
+import { gone, oldLoginHome, retiredPath } from "@/lib/publicSurface";
+import { APP_LOCALE_HEADER, LANG_COOKIE, LOCALE_HEADER, isAppPath, localeFromSegment, nativeLocale } from "@/lib/i18n/locales";
 
-const isProtected = createRouteMatcher(["/account", "/account/(.*)", "/checkout/success", "/checkout/success/(.*)"]);
+const isProtected = createRouteMatcher(["/account", "/account/(.*)", "/checkout/success", "/checkout/success/(.*)", "/phone-alerts"]);
 const isAdmin = createRouteMatcher(["/admin", "/admin/(.*)", "/api/admin/(.*)"]);
 const isAdminPublic = createRouteMatcher(["/admin/login", "/api/admin/login", "/api/admin/logout"]);
 
@@ -15,15 +14,16 @@ const isAdminPublic = createRouteMatcher(["/admin/login", "/api/admin/login", "/
  * Internal .md files never exist as routes (404 by Next).
  */
 const withClerk = clerkMiddleware(async (auth, req) => {
-  const check = publicRouteCheck(req.nextUrl.pathname, req.nextUrl.search);
   // Languages (docs/i18n.md §6): a native tree (/ja-jp/…) is its language, an app page the person's (cookie),
   // everything else English. The root layout reads the result for <html lang>, the header and the footer.
   const seg = req.nextUrl.pathname.split("/")[1];
   // The Home Screen app starts at /account?lang=ja-jp (manifest): its first launch has no cookie of its own yet.
-  const asked = isAppPath(req.nextUrl.pathname) ? req.nextUrl.searchParams.get("lang") : null;
+  const signin = req.nextUrl.pathname === "/" && req.nextUrl.searchParams.get("signin") === "1";
+  const memberView = signin || isAppPath(req.nextUrl.pathname);
+  const asked = memberView ? req.nextUrl.searchParams.get("lang") : null;
   const native = nativeLocale(seg) ?? (asked && !req.cookies.get(LANG_COOKIE) ? nativeLocale(asked) : undefined);
   const person = native ?? nativeLocale(req.cookies.get(LANG_COOKIE)?.value);
-  const page = (nativeLocale(seg) ?? undefined) ?? (isAppPath(req.nextUrl.pathname) ? person : undefined) ?? localeFromSegment(seg);
+  const page = nativeLocale(seg) ?? (memberView ? person : undefined) ?? localeFromSegment(seg);
   const withLang = (res: NextResponse) => {
     // Opening a page in a language makes it the person's language for the app pages (and their sign-in).
     if (native && req.cookies.get(LANG_COOKIE)?.value !== native.id) res.cookies.set(LANG_COOKIE, native.id, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
@@ -34,11 +34,6 @@ const withClerk = clerkMiddleware(async (auth, req) => {
     h.set(APP_LOCALE_HEADER, person?.id ?? "en");
     return h;
   };
-  if (check) {
-    if ("redirect" in check) return NextResponse.redirect(new URL(check.redirect, req.url), 308);
-    // Two segments: no route matches it (a single one would match another country's /[cc] home).
-    return NextResponse.rewrite(new URL("/__not_found__/404", req.url), { status: 404, request: { headers: langHeaders() } });
-  }
   if (isAdmin(req) && !isAdminPublic(req)) {
     const ok = await verifyAdminToken(adminTokenFrom(req), process.env.ADMIN_SESSION_SECRET ?? "");
     if (!ok) {
@@ -57,16 +52,14 @@ const withClerk = clerkMiddleware(async (auth, req) => {
     return NextResponse.next({ request: { headers: h } });
   }
   if (isProtected(req)) {
-    // The success page means nothing without its Checkout session (a Home Screen app saved from it opens it bare): after signing in, the account.
-    const back = req.nextUrl.pathname.startsWith("/checkout/success") ? "/account" : req.nextUrl.pathname;
-    // Sign-in happens on the home page of the person's language (/ja-jp?signin=1), English: the US home.
-    await auth.protect({ unauthenticatedUrl: new URL(`${signInHome(person)}?signin=1&next=${encodeURIComponent(back)}`, req.url).toString() });
+    const path = req.nextUrl.pathname;
+    const back = path.startsWith("/checkout/success") ? "/account" : path +
+      (path === "/account/pokemon" || path === "/account/ps5" || path === "/account/gpu" || (path === "/account" && req.nextUrl.searchParams.has("from")) ? req.nextUrl.search : "");
+    const login = new URL(`/?signin=1&next=${encodeURIComponent(back)}`, req.url);
+    if (person) login.searchParams.set("lang", person.id);
+    await auth.protect({ unauthenticatedUrl: login.toString() });
   }
   if (req.nextUrl.pathname.startsWith("/api/")) return;
-  // Anonymous document requests of public pages: the CDN-cacheable copy (src/app/api/page-cache).
-  const cacheable = !native && servePageCache({ method: req.method, pathname: req.nextUrl.pathname, search: req.nextUrl.search, headers: req.headers, hasCookie: (n) => req.cookies.has(n) }, LANG_COOKIE);
-  // Every public page is indexable since 2026-11-18 (owner: "全部开放并提交"); the narrower index scope of 2026-11-06 is gone.
-  if (cacheable) return NextResponse.rewrite(new URL(`/api/page-cache?p=${encodeURIComponent(req.nextUrl.pathname + req.nextUrl.search)}`, req.url));
   return withLang(NextResponse.next({ request: { headers: langHeaders() } }));
 });
 
@@ -117,10 +110,30 @@ function reportAiCrawler(req: NextRequest, event: NextFetchEvent): boolean {
 }
 
 export default function proxy(req: NextRequest, event: NextFetchEvent) {
+  const { pathname: path, searchParams } = req.nextUrl;
+  // Previously delivered notifications can still open the private pickup card.
+  if (searchParams.get("from") === "push" && /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?apple-stores\/[^/]+\/[^/]+\/[^/]+$/i.test(path)) {
+    const dest = new URL("/account", req.url);
+    dest.searchParams.set("from", "push");
+    dest.searchParams.set("pickup", path);
+    const loc = nativeLocale(path.split("/")[1]);
+    if (loc) dest.searchParams.set("lang", loc.id);
+    return NextResponse.redirect(dest, { status: 307, headers: { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" } });
+  }
+  if (oldLoginHome(path, searchParams)) {
+    const url = req.nextUrl.clone();
+    url.pathname = "/";
+    const loc = nativeLocale(path.slice(1));
+    if (loc) url.searchParams.set("lang", loc.id);
+    return NextResponse.redirect(url, 307);
+  }
+  if (retiredPath(path)) return gone(path.startsWith("/api/"), req.method === "HEAD");
+  // Fixed public responses need no session and must never attach a cookie.
+  if (path === "/api/ps5/live" || path === "/api/ps5/search" || path === "/api/gpu/live" || path === "/api/gpu/search" || path === "/api/pokemon/live" || path === "/api/pokemon/changes") return NextResponse.next();
   if (reportAiCrawler(req, event) && !FW_OWN_SCOPE.test(req.nextUrl.pathname)) return NextResponse.next();
   return withClerk(req, event);
 }
 
 export const config = {
-  matcher: ["/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|txt|xml|mjs)).*)", "/(api|trpc)(.*)", "/in-stock/:path*", "/apple-stores/:path*", "/:cc/in-stock/:path*", "/:cc/apple-stores/:path*", { source: "/((?!_next/|_vercel/|api/|.*\\.(?:js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|mp4|webm)$).*)", has: [{ type: "header", key: "user-agent", value: ".*(ChatGPT-User|OAI-SearchBot|OAI-AdsBot|GPTBot|Claude-User|Claude-SearchBot|ClaudeBot|anthropic-ai|Perplexity-User|PerplexityBot|MistralAI-User|meta-externalfetcher|meta-externalagent|Meta-ExternalFetcher|Meta-ExternalAgent|FacebookBot|Google-NotebookLM|Google-CloudVertexBot|DuckAssistBot|Applebot/|YouBot|Amazonbot|CCBot|Bytespider|cohere-ai|cohere-training-data-crawler|AI2Bot|Diffbot|PanguBot|Timpibot|omgili).*" }] }, { source: "/((?!_next/|_vercel/|api/|.*\\.(?:js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|mp4|webm)$).*)", has: [{ type: "header", key: "signature-agent" }] }],
+  matcher: ["/sitemap-wide.xml", "/sitemap-wide/:path*", "/timing-evidence/:path*", "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|txt|xml|mjs)).*)", "/(api|trpc)(.*)", "/in-stock/:path*", "/apple-stores/:path*", "/:cc/in-stock/:path*", "/:cc/apple-stores/:path*", { source: "/((?!_next/|_vercel/|api/|.*\\.(?:js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|mp4|webm)$).*)", has: [{ type: "header", key: "user-agent", value: ".*(ChatGPT-User|OAI-SearchBot|OAI-AdsBot|GPTBot|Claude-User|Claude-SearchBot|ClaudeBot|anthropic-ai|Perplexity-User|PerplexityBot|MistralAI-User|meta-externalfetcher|meta-externalagent|Meta-ExternalFetcher|Meta-ExternalAgent|FacebookBot|Google-NotebookLM|Google-CloudVertexBot|DuckAssistBot|Applebot/|YouBot|Amazonbot|CCBot|Bytespider|cohere-ai|cohere-training-data-crawler|AI2Bot|Diffbot|PanguBot|Timpibot|omgili).*" }] }, { source: "/((?!_next/|_vercel/|api/|.*\\.(?:js|mjs|css|map|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|otf|mp4|webm)$).*)", has: [{ type: "header", key: "signature-agent" }] }],
 };

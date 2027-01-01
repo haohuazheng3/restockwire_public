@@ -108,7 +108,7 @@ export const account: Dict["account"] = {
 
   install: {
     metaTitle: "앱 받기: 잠금 화면으로 바로 오는 재입고 알림",
-    metaDescription: "RestockWire를 홈 화면에 추가하면, 가까운 매장에 iPhone Duo, 18 Pro, Pro Max 픽업 재고가 올라오는 순간 알림이 와요.",
+    metaDescription: "RestockWire를 홈 화면에 추가하면, 가까운 매장에 iPhone Duo 픽업 재고가 올라오는 순간 알림이 와요.",
   },
 
   pricing: {

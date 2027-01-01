@@ -3,9 +3,9 @@
  * so keep them small: push services cap payloads at 4 KB and iOS shows ~2 lines of body.
  */
 import type { AlertLine } from "../mail/resend";
-import { appleBuyUrl, storePath, storeLocality, appleName } from "../apple/catalog-us";
-import { COUNTRIES_WITH_PAGES, type CountryCode } from "../apple/countries";
-import { baseLang, localizePath, type Lang } from "../i18n/locales";
+import { appleBuyUrl, storeLocality, appleName } from "../apple/catalog-us";
+import type { CountryCode } from "../apple/countries";
+import { baseLang, type Lang } from "../i18n/locales";
 import { appleStoreLabel, cityLabel, colorLabel, countryLabel, storageLabel } from "../i18n/places";
 import { notifyText } from "../i18n/notify";
 import { phoneConfirms } from "./platform";
@@ -274,9 +274,8 @@ export function restockPayload(lines: AlertLine | AlertLine[], watchId: string, 
     kind: "restock",
     title: title.slice(0, 120),
     body: body.slice(0, 200),
-    // The store's page where its country's pages are live; elsewhere the account page (never a 404).
-    // In the reader's language where the store's country has that version (a Tokyo store for a Japanese reader: /ja-jp/…).
-    url: COUNTRIES_WITH_PAGES.has(first.store.country ?? "us") ? localizePath(`${storePath(first.store)}?from=push`, lang) : "/account?from=push",
+    // The member's private alert detail includes the original Apple checkout link.
+    url: "/account?" + new URLSearchParams({ from: "push", store: first.store.storeNumber, part: first.item.partNumber }),
     tag: `${restockTag(watchId, first.store.storeNumber, list.map((l) => l.item.partNumber))}${opts.still ? "-still" : ""}-${now.getTime().toString(36)}`,
     at: now.toISOString(),
     data: { buyUrl: appleBuyUrl(first.item, first.store.country), storeNumber: first.store.storeNumber, partNumber: first.item.partNumber },
@@ -302,27 +301,18 @@ export function formatSentAt(now: Date): string {
   return `${hh}:${mm}:${ss} UTC`;
 }
 
-export function testPayload(opts: { device?: string; now?: Date; lang?: Lang } = {}): PushPayload {
+export function testPayload(opts: { device?: string; now?: Date; lang?: Lang; pokemon?: boolean; ps5?: boolean } = {}): PushPayload {
   const now = opts.now ?? new Date();
   const T = notifyText(opts.lang ?? "en");
   const device = opts.device ?? T.device.other;
   return {
     v: 1,
     kind: "test",
-    title: T.testTitle,
+    title: opts.ps5 ? "RestockWire · PS5 test" : opts.pokemon ? "RestockWire · Pokémon test" : T.testTitle,
     body: T.testBody(formatSentAt(now), device).slice(0, 200),
-    url: "/account?from=push",
-    tag: "test",
+    url: opts.ps5 ? "/account/ps5#notifications" : opts.pokemon ? "/account/pokemon#pokemon-notifications" : "/account?from=push",
+    tag: opts.ps5 ? "ps5-test" : opts.pokemon ? "pk-test" : "test",
     at: now.toISOString(),
     data: { device },
   };
-}
-
-/** VAPID public keys travel as base64url; PushManager wants the raw 65-byte P-256 point. */
-export function urlBase64ToBytes(s: string): Uint8Array {
-  const padded = (s + "=".repeat((4 - (s.length % 4)) % 4)).replace(/-/g, "+").replace(/_/g, "/");
-  const bin = typeof atob === "function" ? atob(padded) : Buffer.from(padded, "base64").toString("binary");
-  const out = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
 }

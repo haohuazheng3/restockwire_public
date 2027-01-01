@@ -9,6 +9,8 @@
  * list of catalog-core. Their pages read their own two status sets, not the phones' three; the model row flips between
  * the two of them; English pages take their sentences from content/gear-pages.ts, native pages from the dictionary.
  */
+import { StockIcon } from "@/components/stock/StockIcon";
+import { StockDetails } from "@/components/stock/StockDetails";
 import type { Metadata } from "next";
 import { STATS_DAYS } from "@/lib/stock/window";
 import { LiveChecked } from "@/components/site/LiveChecked";
@@ -53,7 +55,6 @@ import { Figure } from "@/components/content/Figure";
 import { QuickCheckServer } from "@/components/content/QuickCheckServer";
 import { KeywordSections, slugId, type KeywordSection } from "@/components/content/KeywordSections";
 import { RichFaq, SourceList } from "@/components/content/RichFaq";
-import { AlertPanelFor } from "@/components/alerts/AlertPanelServer";
 import { TAX_SOURCES, pickupHelp } from "@/content/country-tax";
 import { INTL_PLACE_PHOTOS } from "@/content/place-photos-intl";
 import { hreflangFor } from "./shared";
@@ -240,7 +241,7 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
   const photo = ib ? (INTL_PLACE_PHOTOS[c.cc] ?? "phone-map") : undefined;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8">
+    <div className="mx-auto max-w-6xl px-4 pt-5 sm:pt-7">
       <JsonLd data={loc.native ? { ...productJsonLdFor(product, place, atStore ? line?.available.length ?? 0 : inStock), url: `${BASE}${inLoc(productPath(product, place))}` } : productJsonLdFor(product, place, atStore ? line?.available.length ?? 0 : inStock)} />
       {!atStore && place.stores.length > 1 && (
         <JsonLd data={{ "@context": "https://schema.org", "@type": "ItemList", name: V.itemList(product.name, label), numberOfItems: Math.min(50, lines.length), itemListElement: lines.slice(0, 50).map((l, i) => ({ "@type": "ListItem", position: i + 1, name: lang === "en" ? `${appleName(l.store)}` : appleStoreLabel(l.store, lang), url: `${BASE}${inLoc(productPath(product, storePlace(l.store)))}` })) }} />
@@ -248,24 +249,29 @@ export async function ProductPage({ country: c, params: p }: { country: Country;
       {chain.length > 1 ? <Breadcrumbs items={chain.map((x, i) => ({ href: i < chain.length - 1 ? productPath(product, x) : undefined, label: placeName(x, lang, true) }))} />
         : intlTop && <Breadcrumbs items={[{ href: prefixOf(c.cc), label: short }, { label: productLabel(product.name, lang) }]} />}
 
-      <h1 className="display mt-2 text-3xl sm:text-5xl">{h1}</h1>
-      {copy && facts && <p className="mt-3 max-w-3xl text-lg leading-relaxed text-ink-2"><Inline text={copy.intro} facts={facts} /></p>}
-      {gearKey && gear && top && <p className="mt-3 max-w-3xl text-lg leading-relaxed text-ink-2">{gearIntro(gearKey, product.name, inStock, place.stores.length, gearWhere)}</p>}
-      {ib && <p className="mt-3 max-w-3xl text-lg leading-relaxed text-ink-2"><Inline text={D.place.modelIntro(c.cc, phone(product), inStock)} facts={emptyFacts(c.cc)} /></p>}
-      <p className={`mt-2 items-center gap-2 text-lg text-ink-2 ${copy || ib || (gear && top) ? "hidden" : "flex"}`}>
-        <Dot state={inStock ? "ok" : "idle"} live={inStock > 0} />
-        {atStore
-          ? (one ? <b className={inStock ? "text-ok" : "text-ink"}>{inStock ? V.inStockNow : V.notInStockNow}</b> : V.configsInStock(line?.available.length ?? 0, product.parts.length))
-          : V.inStockAt(inStock, place.stores.length)}
-      </p>
-      <p className="mt-0.5 text-sm text-ink-3">{V.checked(<LiveChecked iso={checked} model={product.model} stores={top ? null : place.stores.map((s) => s.storeNumber)} country={us ? undefined : c.cc} />, V.priceLabel(product), !us && c.cc !== "ca" ? ` · ${V.taxNote(c)}` : c.cc === "ca" ? ` · ${V.beforeTax}` : "")}</p>
-      {gear && !top && <p className="mt-0.5 text-sm text-ink-3">{GEAR_CHECKS}</p>}
+      <h1 className="display mt-2 text-balance text-2xl sm:text-4xl">{h1}</h1>
+      <div className="mt-3 rounded-2xl bg-[var(--fill-1)] px-4 py-3">
+        <p className="flex items-center gap-2 font-medium">
+          <Dot state={inStock ? "ok" : "idle"} live={inStock > 0} />
+          {atStore
+            ? (one ? <b className={inStock ? "text-ok" : "text-ink"}>{inStock ? V.inStockNow : V.notInStockNow}</b> : V.configsInStock(line?.available.length ?? 0, product.parts.length))
+            : V.inStockAt(inStock, place.stores.length)}
+        </p>
+        <p className="mt-0.5 text-sm text-ink-3">{V.checked(<LiveChecked iso={checked} model={product.model} stores={top ? null : place.stores.map((s) => s.storeNumber)} country={us ? undefined : c.cc} />, V.priceLabel(product), !us && c.cc !== "ca" ? ` · ${V.taxNote(c)}` : c.cc === "ca" ? ` · ${V.beforeTax}` : "")}</p>
+        {gear && !top && <p className="mt-0.5 text-sm text-ink-3">{GEAR_CHECKS}</p>}
+      </div>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Link href={placeAlert(product, place)} className="btn btn-primary btn-sm">{C.alertMe}</Link>
-        {configItem && !atStore && <a href={appleBuyUrl(configItem, c.cc)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">{V.buyOnApple}</a>}
+        <Link id="notify" href={placeAlert(product, place)} className="btn btn-primary btn-sm min-h-10"><StockIcon name="bell" />{C.alertMe}</Link>
+        {configItem && !atStore && <a href={appleBuyUrl(configItem, c.cc)} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm min-h-10"><StockIcon name="shop" />{V.buyOnApple}</a>}
         <Link href={placePagePath(place)} className="btn btn-ghost btn-sm max-w-full truncate">{top ? (us ? "Every store" : V.allStoresIn(c)) : gear ? (atStore ? "This store" : `Stores ${where}`) : atStore ? V.everyIphoneHere : V.everyIphone(where)}</Link>
       </div>
-      <AlertPanelFor href={placeAlert(product, place)} summary={V.panel(product.name, top ? (us ? null : inCountry) : where)} country={c.cc} />
+      {(copy || ib || (gear && top)) && (
+        <StockDetails className="mt-2 max-w-3xl" title={C.more}>
+          {copy && facts && <p className="max-w-3xl"><Inline text={copy.intro} facts={facts} /></p>}
+          {gearKey && gear && top && <p className="max-w-3xl">{gearIntro(gearKey, product.name, inStock, place.stores.length, gearWhere)}</p>}
+          {ib && <p className="max-w-3xl"><Inline text={D.place.modelIntro(c.cc, phone(product), inStock)} facts={emptyFacts(c.cc)} /></p>}
+        </StockDetails>
+      )}
       {now && (
         <div className="mt-5"><WireNow d={now} label={label} name={placeName(place, lang)} one={atStore} stores={place.stores} country={c.cc}
           restockTimesHref={top ? `${prefixOf(c.cc)}/when-does-iphone-duo-restock` : atStore ? null : restockTimesPath(place.state!, place.level === "city" ? place.city! : undefined, c.cc)}
