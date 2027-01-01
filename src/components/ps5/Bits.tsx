@@ -124,7 +124,7 @@ export function ConsoleImage({ model, priority = false }: { model: Model; priori
         src={photo(model)}
         width={600}
         height={600}
-        alt={label(model) + " console and controller, drawn"}
+        alt={label(model) + " console, controller and retail box"}
         unoptimized
         loading={priority ? "eager" : "lazy"}
       />
