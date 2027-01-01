@@ -10,6 +10,7 @@ import { uniqueOffers } from "./pokemonEvidence";
 import { AmazonSellers, discoveryMs } from "./amazonSellers";
 import { AmazonFollowups, type AmazonJob, type AmazonQuote } from "./amazonFollowups";
 import { amazonBackup } from "./amazonBackup";
+import { targetBackup } from "./targetBackup";
 import { deliveryWake } from "./pokemonWake";
 import { upcoming } from "../src/lib/pokemon/upcoming";
 import type { RetailEvent } from "../src/lib/pokemon/events";
@@ -331,6 +332,8 @@ async function main() {
   if (api && !once && !dry) {
     const amazon = scheduled.filter(l => l.store === "amazon");
     amazonBackup.plan("pokemon", amazon.length, amazonBackupMs);
+    // The Target backup only tests itself for now: every listing once at each start, two of them once a day.
+    targetBackup.selfTest(scheduled.filter(l => l.store === "target").map(l => l.sku), shutdown.signal);
     // While the backup answers, three listings a minute ask the main vendor whether it is back.
     // The three change every minute, so one retired listing cannot keep the backup on.
     let turn = 0;
