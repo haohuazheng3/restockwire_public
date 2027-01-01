@@ -1,4 +1,8 @@
 import { DeviceList, type DeviceView } from "@/components/account/DeviceList";
+import { Pill } from "@/components/account/DashKit";
+import { BellIcon } from "@/components/account/icons";
+import { Section } from "@/components/alerts/Section";
+import { DASHBOARD_GROUP } from "@/lib/dashboard";
 import { env } from "@/lib/env";
 import type { DeviceSummary } from "@/lib/devices";
 import { PokemonChannels } from "./PokemonChannels";
@@ -13,12 +17,13 @@ export function PokemonNotifications({
   installations: DeviceView[];
 }) {
   return (
-    <section id="pokemon-notifications" aria-labelledby="pokemon-delivery" className="pane scroll-mt-28 px-4 pt-4 pb-2 sm:px-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <h2 id="pokemon-delivery" className="text-xl font-semibold tracking-tight">
-          Notifications
-        </h2>
-      </div>
+    <Section id="pokemon-notifications" group={DASHBOARD_GROUP} icon={<BellIcon />} title="Notifications" defaultOpen={false}
+      status={
+        <>
+          <Pill tone="ok">Email on</Pill>
+          <Pill tone={devices.active > 0 ? "ok" : "mute"}>{devices.active > 0 ? "Push on" : "Push off"}</Pill>
+        </>
+      }>
       <PokemonChannels
         email={email}
         devices={devices}
@@ -30,6 +35,6 @@ export function PokemonNotifications({
           <DeviceList devices={installations} confirmRemoval="Stop all RestockWire notifications on this installation? Your plan stays active." />
         </details>
       )}
-    </section>
+    </Section>
   );
 }

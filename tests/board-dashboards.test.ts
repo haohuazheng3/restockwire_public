@@ -1,0 +1,364 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/image", () => ({ default: (p: { alt: string; src: string }) => h("img", { alt: p.alt, src: p.src }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh() {}, replace() {} }) }));
+vi.mock("@/components/ui/PendingLink", () => ({ PendingLink: (props: Record<string, unknown>) => h("a", props) }));
+vi.mock("@/components/push/PhonePushSetup", () => ({ PhonePushSetup: () => h("button", null, "Settings") }));
+vi.mock("@/components/push/usePush", () => ({
+  IOS_TEST_DELAY_SEC: 10,
+  usePush: () => ({ status: "off", busy: false, error: "", notice: "", sendTest() {} }),
+}));
+
+import { PokemonEditor } from "@/app/account/pokemon/PokemonEditor";
+import { Dashboard as GpuDashboard } from "@/components/gpu/Dashboard";
+import { Dashboard as Ps5Dashboard } from "@/components/ps5/Dashboard";
+import { AlertTypes as Ps5Types, Retailers as Ps5Retailers, withRetailer, withRoute } from "@/components/ps5/Choices";
+import { withRetailer as gpuWithRetailer, withRoute as gpuWithRoute } from "@/components/gpu/Choices";
+import { DraftState, SaveBar, SumBanner } from "@/components/account/DashKit";
+import { DASHBOARD_GROUP } from "@/lib/dashboard";
+import { defaults as gpuDefaults } from "@/lib/gpu/rules";
+import { plans, products } from "@/lib/pokemon/catalog";
+import { editorChoices } from "@/lib/pokemon/ordering";
+import { defaults as ps5Defaults } from "@/lib/ps5/rules";
+
+/**
+ * The three member dashboards (My PS5 alerts, My graphics card alerts, My Pokémon alerts) are laid out like the
+ * account dashboard (owner, 2027-01-01): a sum line, then one accordion of folded rows, each about one thing, in
+ * one order. Nothing opens a dialog; the rows share one draft and one save bar. A module added later as a plain
+ * card, or an editor moved back into a sheet, would break that quietly. These checks name every row.
+ */
+const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
+/** The opening tag of each <Section> in a source, in order. */
+const sections = (src: string) => [...src.matchAll(/<Section\b[^]*?(?<!=)>\n/g)].map((m) => m[0]);
+const idOf = (tag: string) => tag.match(/\bid="([^"]+)"/)?.[1] ?? "";
+/** The row ids of rendered markup, in order, with whether each is open. */
+const rendered = (html: string) =>
+  [...html.matchAll(/<section id="([^"]+)" data-open="(true|false)"/g)].map((m) => [m[1], m[2] === "true"] as const);
+
+const ps5 = read("src/components/ps5/Dashboard.tsx");
+const gpu = read("src/components/gpu/Dashboard.tsx");
+const editor = read("src/app/account/pokemon/PokemonEditor.tsx");
+const notifications = read("src/app/account/pokemon/PokemonNotifications.tsx");
+const active = { active: true, status: "active", renewal: "Jan 28, 2027", canceling: false };
+
+describe("the rows of each dashboard, in the source", () => {
+  it("PS5 and graphics cards: one group, every row folded, each with its picture, in the agreed order", () => {
+    expect(DASHBOARD_GROUP).toBe("account");
+    for (const [name, src, order] of [
+      ["ps5", ps5, ["notifications", "consoles", "price", "retailers", "types", "stores", "plan"]],
+      ["gpu", gpu, ["notifications", "cards", "price", "retailers", "types", "plan"]],
+    ] as const) {
+      const tags = sections(src);
+      expect(tags.map(idOf), name).toEqual(order);
+      for (const tag of tags) {
+        expect(tag, name + " " + idOf(tag)).toContain("group={DASHBOARD_GROUP}");
+        expect(tag, name + " " + idOf(tag)).toContain("defaultOpen={false}");
+        expect(tag, name + " " + idOf(tag)).toMatch(/icon=\{<\w+Icon \/>\}/);
+      }
+      // The sum line sits above the first row, the one save bar below the last.
+      expect(src.indexOf("<SumBanner"), name).toBeGreaterThan(-1);
+      expect(src.indexOf("<SumBanner"), name).toBeLessThan(src.indexOf("<Section"));
+      expect(src.match(/<SaveBar\b/g), name).toHaveLength(1);
+      expect(src.indexOf("<SaveBar"), name).toBeGreaterThan(src.lastIndexOf("</Section>"));
+    }
+  });
+
+  it("PS5 and graphics cards: no dialog and no always-open card left", () => {
+    for (const src of [ps5, gpu]) {
+      expect(src).not.toMatch(/<Sheet\b|from "\.\/Dialog"|<dialog\b/);
+      expect(src).not.toMatch(/<section className="ps-panel/);
+      // The two panels that stand in for the whole dashboard (payment syncing, plan ended) are all that is left.
+      expect(src.match(/className="ps-panel ps-empty"/g)).toHaveLength(2);
+    }
+  });
+
+  it("Pokémon: the same rows, with the plan opening only when a link asks for it or billing needs a look", () => {
+    const block = editor.slice(editor.indexOf("  if (rows) {"), editor.indexOf("  return (\n    <>\n      {topEl}"));
+    const tags = sections(block);
+    expect(tags.map(idOf)).toEqual(["products", "price", "retailers", "pokemon-preferences", "stores", "plan"]);
+    for (const tag of tags) {
+      expect(tag, idOf(tag)).toContain("group={DASHBOARD_GROUP}");
+      expect(tag, idOf(tag)).toMatch(/icon=\{<\w+Icon \/>\}/);
+      expect(tag, idOf(tag)).toContain(idOf(tag) === "plan" ? "defaultOpen={!limit || !!plan}" : "defaultOpen={false}");
+    }
+    expect(block.indexOf("<SumBanner")).toBeLessThan(block.indexOf("{lead}"));
+    expect(block.indexOf("{lead}")).toBeLessThan(block.indexOf('<Section id="products"'));
+    expect(block.match(/<SaveBar\b/g)).toHaveLength(1);
+    // Each aspect row shows one part of the preferences.
+    for (const part of ["retailers", "types", "stores"])
+      expect(block).toContain(`<AlertPreferences {...preferences} part="${part}" />`);
+    // The notifications row: the id the emails and the push test link to.
+    const row = sections(notifications);
+    expect(row.map(idOf)).toEqual(["pokemon-notifications"]);
+    expect(row[0]).toContain("group={DASHBOARD_GROUP}");
+    expect(row[0]).toContain("defaultOpen={false}");
+    expect(notifications).not.toMatch(/<section\b/);
+  });
+
+  it("the pages put the restock rows and Delete account after the dashboard's own rows", () => {
+    for (const p of ["src/app/account/ps5/page.tsx", "src/app/account/gpu/page.tsx"]) {
+      const page = read(p);
+      const order = ["<SignOutButton ", "<Dashboard", "<MemberRestocks ", "<DeleteAccountSection"].map((s) =>
+        page.indexOf(s),
+      );
+      expect(
+        order.every((i) => i > -1),
+        p,
+      ).toBe(true);
+      expect(
+        [...order].sort((a, b) => a - b),
+        p,
+      ).toEqual(order);
+      // The member's email under the title, as on the Pokémon page.
+      expect(page, p).toContain('<p className="ps-small truncate">{user.email}</p>');
+    }
+    const page = read("src/app/account/pokemon/page.tsx");
+    const order = [
+      "<PokemonEditor\n            rows\n            lead={",
+      "<MemberRestocks ",
+      '<Section id="help" group={DASHBOARD_GROUP}',
+      "<DeleteAccountSection ",
+    ].map((s) => page.indexOf(s));
+    expect(order.every((i) => i > -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(page).not.toMatch(/<details|<section className="pane/);
+    expect(
+      page.slice(page.indexOf('<Section id="help"'), page.indexOf("<nav", page.indexOf('<Section id="help"'))),
+    ).toContain("defaultOpen={false}");
+  });
+});
+
+describe("the dashboards as a member gets them", () => {
+  it("PS5 Standard: seven folded rows, the figures above them, no save bar until a pick changes", () => {
+    const html = renderToStaticMarkup(
+      h(Ps5Dashboard, {
+        paid: false,
+        plan: { ...active, usd: 5, next: null },
+        settings: { rules: ps5Defaults(["disc"]), email_on: true, push_on: false, paused: false },
+        local: [],
+        email: "member@example.com",
+        publicKey: "",
+      }),
+    );
+    expect(rendered(html)).toEqual(
+      ["notifications", "consoles", "price", "retailers", "types", "stores", "plan"].map((id) => [id, false]),
+    );
+    expect(html.match(/aria-expanded="false"/g)).toHaveLength(7);
+    expect(html).toContain("1 console × 6 retailers");
+    expect(html).toMatch(/data-tone="ok">Saved</);
+    expect(html).toContain("Email on");
+    expect(html).toContain("Push off");
+    expect(html).not.toContain("dash-save");
+    expect(html).not.toMatch(/<dialog/);
+    // A Standard member's stores row is the way to Plus, as the old panel's button was.
+    expect(html).toContain("Upgrade to Plus");
+    expect(html).not.toContain("ZIP code");
+  });
+
+  it("PS5 Plus: the stores row holds the ZIP and the saved stores", () => {
+    const html = renderToStaticMarkup(
+      h(Ps5Dashboard, {
+        paid: false,
+        plan: { ...active, usd: 8, next: null },
+        settings: {
+          rules: {
+            ...ps5Defaults(["disc", "pro"]),
+            routes: ["shipping", "pickup"],
+            stores: ["target-1284"],
+            zip: "98101",
+            miles: 10,
+          },
+          email_on: true,
+          push_on: true,
+          paused: true,
+        },
+        local: ["Target Northgate"],
+        email: "member@example.com",
+        publicKey: "",
+      }),
+    );
+    expect(html).toContain("Target Northgate · 10 mi around 98101");
+    expect(html).toContain('placeholder="ZIP code"');
+    expect(html).toContain("Switch to Standard");
+    expect(html).toMatch(/data-tone="warn">Paused</);
+    expect(html).toContain("2 consoles × 6 retailers");
+  });
+
+  it("PS5: the states that replace the dashboard are as they were", () => {
+    const base = { local: [], email: "m@example.com", publicKey: "", settings: undefined };
+    const ended = renderToStaticMarkup(
+      h(Ps5Dashboard, {
+        ...base,
+        paid: false,
+        plan: { ...active, usd: 5, next: null, active: false, status: "canceled" },
+      }),
+    );
+    expect(ended).toContain("Your plan ended");
+    expect(ended).toContain("Past invoices");
+    expect(rendered(ended)).toEqual([]);
+    const syncing = renderToStaticMarkup(h(Ps5Dashboard, { ...base, paid: true, plan: undefined }));
+    expect(syncing).toContain("Confirming your plan…");
+    const fresh = renderToStaticMarkup(h(Ps5Dashboard, { ...base, paid: false, plan: undefined }));
+    expect(fresh).toContain("Choose your PS5");
+  });
+
+  it("graphics cards: six folded rows, no stores row and no plan change", () => {
+    const html = renderToStaticMarkup(
+      h(GpuDashboard, {
+        paid: false,
+        plan: { ...active, usd: 5 },
+        settings: { rules: gpuDefaults(["5090", "5080"]), email_on: true, push_on: false, paused: false },
+        email: "member@example.com",
+        publicKey: "",
+      }),
+    );
+    expect(rendered(html)).toEqual(
+      ["notifications", "cards", "price", "retailers", "types", "plan"].map((id) => [id, false]),
+    );
+    expect(html).toContain("2 cards × 6 retailers");
+    expect(html).not.toMatch(/Upgrade|Plus\b|ZIP|Nearby/);
+    expect(html).not.toContain("dash-save");
+  });
+
+  const pokemon = (extra: Record<string, unknown> = {}) => {
+    const ids = products.slice(0, 2).map((p) => p.id);
+    return renderToStaticMarkup(
+      h(PokemonEditor, {
+        current: { usd: 10, next: null, canceling: false, date: "Jan 28, 2027", until: Date.UTC(2027, 0, 28) },
+        saved: ids,
+        savedCaps: {},
+        savedExcluded: [],
+        requestedCaps: {},
+        requestedIds: [],
+        limit: 10,
+        plan: 0,
+        pending: false,
+        choices: editorChoices(undefined, ids),
+        plans,
+        ...extra,
+      } as Parameters<typeof PokemonEditor>[0]),
+    );
+  };
+
+  it("Pokémon: the rows folded, the notifications row first, one price control per product in the price row", () => {
+    const html = pokemon({ rows: true, lead: h("section", { id: "lead", "data-open": "false" }, "Notifications") });
+    expect(rendered(html).map(([id]) => id)).toEqual([
+      "lead",
+      "products",
+      "price",
+      "retailers",
+      "pokemon-preferences",
+      "stores",
+      "plan",
+    ]);
+    expect(rendered(html).every(([, open]) => !open)).toBe(true);
+    expect(html).toContain("2 / 10 products × 3 retailers");
+    expect(html).toMatch(/data-tone="ok">Products saved</);
+    expect(html.match(/Maximum price in USD for/g)).toHaveLength(2);
+    expect(html).not.toContain("dash-save");
+    // The old card's own heading, fold and jump anchor are gone from the dashboard.
+    expect(html).not.toMatch(/Your products|Pokémon plan and billing|Bulk price limits/);
+    // One aspect per row: each heading of the old card is now a row title, once.
+    expect(html.match(/Select all alert types|Select all retailers/g) ?? []).toHaveLength(0);
+    expect(html).toContain("In-store stock");
+  });
+
+  it("Pokémon: a link that asks for a plan opens the plan row", () => {
+    const html = pokemon({ rows: true, plan: 20 });
+    expect(rendered(html).find(([id]) => id === "plan")).toEqual(["plan", true]);
+    expect(rendered(html).filter(([, open]) => open)).toHaveLength(1);
+  });
+
+  it("Pokémon: a scheduled plan keeps the row folded and says so on the row", () => {
+    const html = pokemon({
+      rows: true,
+      current: { usd: 10, next: 5, canceling: false, date: "Jan 28, 2027", until: Date.UTC(2027, 0, 28) },
+    });
+    expect(rendered(html).find(([id]) => id === "plan")).toEqual(["plan", false]);
+    expect(html).toContain("$10/month · $5/month from Jan 28, 2027");
+    // What the row holds is what the old fold held.
+    expect(html).toContain("From Jan 28, 2027, $5/month covers your first 5 saved products.");
+  });
+
+  it("Pokémon: without `rows` the editor is the one card the lightbox shows, unchanged", () => {
+    const html = pokemon({ current: null, onSaved() {} });
+    expect(rendered(html)).toEqual([]);
+    expect(html).toContain("Your products");
+    expect(html).toContain("Products saved");
+    expect(html).toContain('id="pokemon-preferences"');
+    expect(html).toContain(">Alert types<");
+    expect(html).toContain(">Retailers<");
+    expect(html.match(/Maximum price in USD for/g)).toHaveLength(2);
+    expect(html).not.toMatch(/dash-sum|dash-save/);
+  });
+});
+
+describe("the set-alert flows are not part of this", () => {
+  it("no setup file draws a dashboard row, a sum line or the save bar", () => {
+    for (const f of [
+      "src/components/ps5/Setup.tsx",
+      "src/components/gpu/Setup.tsx",
+      "src/components/pokemon/PokemonSetup.tsx",
+      "src/components/pokemon/SetupPanel.tsx",
+    ]) {
+      expect(read(f), f).not.toMatch(/DashKit|alerts\/Section|<Section\b|SaveBar|SumBanner/);
+    }
+    // The setup asks for the Pokémon preferences together, never one part.
+    expect(read("src/components/pokemon/PokemonSetup.tsx")).not.toMatch(/\bpart=/);
+    expect(read("src/components/pokemon/SetupPanel.tsx")).not.toMatch(/\brows\b/);
+  });
+});
+
+describe("the pieces the rows are made of", () => {
+  it("PS5: one alert type or one retailer at a time, with what goes with it", () => {
+    const r = ps5Defaults(["disc"]);
+    // Asking for in-store alerts brings Costco in; dropping Costco takes in-store alerts with it.
+    const local = withRoute(r, "in-store");
+    expect(local.routes).toContain("in-store");
+    expect(local.shops).toContain("costco");
+    expect(withRetailer(local, "costco").routes).not.toContain("in-store");
+    // A store of a retailer goes when the retailer goes.
+    expect(withRetailer({ ...local, stores: ["costco-1"] }, "costco").stores).toEqual([]);
+    const types = renderToStaticMarkup(h(Ps5Types, { r, set() {}, standard: true, heading: false }));
+    expect(types).not.toMatch(/<h3|Store pickup|In-store/);
+    const shops = renderToStaticMarkup(h(Ps5Retailers, { r, set() {}, heading: false }));
+    expect(shops).not.toContain("<h3");
+    expect(shops).toContain("Select all");
+    expect(shops).not.toContain("Costco");
+  });
+
+  it("graphics cards: the queue keeps Best Buy", () => {
+    const r = { ...gpuDefaults(["5090"]), shops: ["newegg" as const], routes: ["shipping" as const] };
+    expect(gpuWithRoute(r, "queue").shops).toContain("best-buy");
+    expect(gpuWithRetailer(gpuWithRoute(r, "queue"), "best-buy").routes).not.toContain("queue");
+  });
+
+  it("the sum line and the save bar", () => {
+    const sum = renderToStaticMarkup(
+      h(SumBanner, { figures: "2 consoles × 6 retailers", note: "Shipping", state: h(DraftState, { dirty: true }) }),
+    );
+    expect(sum).toContain("2 consoles × 6 retailers");
+    expect(sum).toMatch(/data-tone="accent">Unsaved changes</);
+    expect(renderToStaticMarkup(h(SaveBar, { show: false, label: "Save alerts", onSave() {}, onDiscard() {} }))).toBe(
+      "",
+    );
+    const bar = renderToStaticMarkup(
+      h(SaveBar, {
+        show: true,
+        label: "Save alerts",
+        disabled: true,
+        bad: true,
+        message: "Select at least one console.",
+        onSave() {},
+        onDiscard() {},
+      }),
+    );
+    expect(bar).toMatch(/role="alert"[^>]*>Select at least one console\./);
+    expect(bar).toMatch(/<button[^>]*disabled=""[^>]*>Save alerts/);
+    expect(bar).toContain(">Discard<");
+  });
+});

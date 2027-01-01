@@ -87,13 +87,14 @@ export function Products({ r, set, focus }: { focus?: Model } & Props) {
     </div>
   );
 }
-function Stores({
+export function Stores({
   r,
   set,
   near,
   setNear,
   canRemove,
-}: { near: Nearby[] | null; setNear: (n: Nearby[] | null) => void; canRemove: boolean } & Props) {
+  heading = true,
+}: { near: Nearby[] | null; setNear: (n: Nearby[] | null) => void; canRemove: boolean; heading?: boolean } & Props) {
   const [error, fail] = useState("");
   const [busy, loading] = useState(false);
   const [attempt, retry] = useState(0);
@@ -130,9 +131,9 @@ function Stores({
     .filter((s) => s.models.length > 0);
   const visible = expanded ? stores : stores.filter((s, i) => i < 4 || r.stores.includes(s.key));
   return (
-    <section className="ps-option" ref={ref}>
+    <section className="ps-option" ref={ref} data-part="stores">
       <div className="ps-between">
-        <h3>Nearby stores</h3>
+        {heading ? <h3>Nearby stores</h3> : <span className="ps-small">ZIP and distance</span>}
         <span className="ps-small">
           Plus · {r.stores.length}/{maxPlaces}
         </span>
@@ -249,6 +250,89 @@ function Stores({
     </section>
   );
 }
+/** One alert type on or off, with the retailer and stores that go with it. */
+export function withRoute(r: Rules, k: Route): Rules {
+  const use = toggle(r.routes, k);
+  const shop = k === "queue" ? "best-buy" : k === "pickup" ? "target" : "costco";
+  const shops =
+    k !== "shipping" && use.includes(k) && !r.shops.includes(shop) ? ([...r.shops, shop] as Seller[]) : r.shops;
+  return {
+    ...r,
+    shops,
+    routes: use,
+    stores: r.stores.filter((s) => !localRoute(k) || use.includes(k) || !s.startsWith(shop + "-")),
+  };
+}
+/** One retailer on or off, with the alert types and stores that only it has. */
+export function withRetailer(r: Rules, s: Seller): Rules {
+  const shops = toggle(r.shops, s);
+  const paths =
+    s === "costco" && shops.includes(s) && !r.routes.includes("in-store")
+      ? [...r.routes, "in-store" as const]
+      : r.routes.filter(
+          (k) =>
+            shops.includes(s) ||
+            !(
+              (k === "in-store" && s === "costco") ||
+              (k === "pickup" && s === "target") ||
+              (k === "queue" && s === "best-buy")
+            ),
+        );
+  return { ...r, shops, routes: paths, stores: r.stores.filter((k) => !k.startsWith(s + "-")) };
+}
+/** The retailers a member can tick: Costco only with in-store alerts. */
+export const offeredSellers = (r: Rules) => sellers.filter((s) => s !== "costco" || r.routes.includes("in-store"));
+
+// Each aspect is its own piece: the dashboard gives each one a folded row, `Choices` shows them together.
+export function AlertTypes({
+  r,
+  set,
+  standard = false,
+  heading = true,
+}: { standard?: boolean; heading?: boolean } & Props) {
+  return (
+    <section className="ps-option" data-part="types">
+      {(heading || !standard) && (
+        <div className="ps-between">
+          {heading && <h3>Alert types</h3>}
+          {!standard && <span className="ps-small">Local options · Plus</span>}
+        </div>
+      )}
+      <div className="ps-grid-2">
+        {routes
+          .filter((k) => !standard || !localRoute(k))
+          .map((k) => (
+            <Choice key={k} on={() => set(withRoute(r, k))} pressed={r.routes.includes(k)}>
+              <Icon name={k} size={17} />
+              <span>{routeLabel[k]}</span>
+            </Choice>
+          ))}
+      </div>
+    </section>
+  );
+}
+export function Retailers({ r, set, focus, heading = true }: { focus?: Seller; heading?: boolean } & Props) {
+  const order = focus ? [focus, ...sellers.filter((s) => s !== focus)] : sellers;
+  return (
+    <section className="ps-option" data-part="retailers">
+      <div className="ps-between">
+        {heading ? <h3>Retailers</h3> : <span className="ps-small">Choose one or more</span>}
+        <button type="button" className="ps-link" onClick={() => set({ ...r, shops: offeredSellers(r) })}>
+          Select all
+        </button>
+      </div>
+      <div className="ps-grid-2">
+        {order
+          .filter((s) => s !== "costco" || r.routes.includes("in-store"))
+          .map((s) => (
+            <Choice key={s} pressed={r.shops.includes(s)} on={() => set(withRetailer(r, s))}>
+              <span>{shopNames[s]}</span>
+            </Choice>
+          ))}
+      </div>
+    </section>
+  );
+}
 export function Choices({
   r,
   set,
@@ -265,74 +349,10 @@ export function Choices({
   setup?: boolean;
 } & Props) {
   const local = r.routes.some(localRoute);
-  function path(k: Route) {
-    const use = toggle(r.routes, k);
-    const shop = k === "queue" ? "best-buy" : k === "pickup" ? "target" : "costco";
-    const shops =
-      k !== "shipping" && use.includes(k) && !r.shops.includes(shop) ? ([...r.shops, shop] as Seller[]) : r.shops;
-    set({
-      ...r,
-      shops,
-      routes: use,
-      stores: r.stores.filter((s) => !localRoute(k) || use.includes(k) || !s.startsWith(shop + "-")),
-    });
-  }
-  function retailer(s: Seller) {
-    const shops = toggle(r.shops, s);
-    const paths =
-      s === "costco" && shops.includes(s) && !r.routes.includes("in-store")
-        ? [...r.routes, "in-store" as const]
-        : r.routes.filter(
-            (k) =>
-              shops.includes(s) ||
-              !(
-                (k === "in-store" && s === "costco") ||
-                (k === "pickup" && s === "target") ||
-                (k === "queue" && s === "best-buy")
-              ),
-          );
-    set({ ...r, shops, routes: paths, stores: r.stores.filter((k) => !k.startsWith(s + "-")) });
-  }
-  const order = focus ? [focus, ...sellers.filter((s) => s !== focus)] : sellers;
   return (
     <>
-      <section className="ps-option">
-        <div className="ps-between">
-          <h3>Alert types</h3>
-          {!standard && <span className="ps-small">Local options · Plus</span>}
-        </div>
-        <div className="ps-grid-2">
-          {routes
-            .filter((k) => !standard || !localRoute(k))
-            .map((k) => (
-              <Choice key={k} on={() => path(k)} pressed={r.routes.includes(k)}>
-                <Icon name={k} size={17} />
-                <span>{routeLabel[k]}</span>
-              </Choice>
-            ))}
-        </div>
-      </section>
-      <section className="ps-option">
-        <div className="ps-between">
-          <h3>Retailers</h3>
-          <button
-            type="button"
-            className="ps-link"
-            onClick={() => set({ ...r, shops: sellers.filter((s) => s !== "costco" || r.routes.includes("in-store")) })}
-          >
-            Select all
-          </button>
-        </div>
-        <div className="ps-grid-2">
-          {order
-            .filter((s) => s !== "costco" || r.routes.includes("in-store"))
-            .map((s) => (
-              <Choice key={s} pressed={r.shops.includes(s)} on={() => retailer(s)}>
-                <span>{shopNames[s]}</span>
-              </Choice>
-            ))}
-        </div>
-      </section>
+      <AlertTypes r={r} set={set} standard={standard} />
+      <Retailers r={r} set={set} focus={focus} />
       {local && !standard && <Stores r={r} set={set} near={near} setNear={setNear} canRemove={setup} />}
       <section className="ps-option">
         <h3 className="mb-2">Price limit</h3>

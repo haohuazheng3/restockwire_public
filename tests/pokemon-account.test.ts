@@ -153,7 +153,9 @@ describe("Pokémon account page", () => {
         .join(","),
     });
     expect(page).toContain("Your saved list is unchanged");
-    expect(page).toContain("Pokémon plan and billing");
+    // The plan is a row of the dashboard's accordion, folded like the others: no link asked for a plan here.
+    expect(page).toMatch(/<section id="plan" data-open="false"/);
+    expect(page).toContain("Billing and invoices");
     expect(page).toContain("Checks as fast as 5s");
     expect(page).not.toContain("Stock checks · Target 5s · Walmart &amp; Costco 15s · Amazon · Featured offer 60s · Other sellers 120s");
     expect(page).not.toContain("GameStop");

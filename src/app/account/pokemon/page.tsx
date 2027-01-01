@@ -21,6 +21,9 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { MemberRestocks, RestocksFallback } from "@/components/account/RestockInsights";
 import { pokemonInsights } from "@/lib/pokemon/memberRestocks";
+import { Section } from "@/components/alerts/Section";
+import { HelpIcon } from "@/components/account/icons";
+import { DASHBOARD_GROUP } from "@/lib/dashboard";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My Pokémon alerts", robots: { index: false, follow: false } };
@@ -129,8 +132,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
           {limit > 0 && ((draft.emailEnabled && !emailEnabled) || (draft.eventsEnabled && !eventsEnabled)) && (
             <p role="status" className="pane px-4 py-3 text-sm">Already a member. Review your notification settings below.</p>
           )}
-          {limit > 0 && <PokemonNotifications email={user.email} {...devices} />}
           <PokemonEditor
+            rows
+            lead={limit > 0 ? <PokemonNotifications email={user.email} {...devices} /> : undefined}
             key={JSON.stringify([current, ids, limit, add, draft.ids, nearby, caps, draft.caps, draft.focus, draft.format, excludedRetailers, draft.excludedRetailers, excludedRoutes, draft.excludedRoutes])}
             initialFormat={draft.format}
             current={current}
@@ -159,9 +163,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
           )}
         </>
       )}
-      <details className="rw-disclosure">
-        <summary>Help &amp; billing</summary>
-        <nav className="grid grid-cols-2 gap-x-3 gap-y-4 pb-4 text-sm text-accent sm:grid-cols-3" aria-label="Pokémon account help">
+      <Section id="help" group={DASHBOARD_GROUP} icon={<HelpIcon />} title="Help & billing" defaultOpen={false}>
+        <nav className="grid grid-cols-2 gap-x-3 gap-y-4 text-sm text-accent sm:grid-cols-3" aria-label="Pokémon account help">
           <Link href="/pokemon/us">Browse stock</Link>
           <Link href="/pokemon/pricing">Compare plans</Link>
           <Link href="/pokemon/us/coverage">Retailers</Link>
@@ -171,7 +174,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
           <Link href="/refunds">Refunds</Link>
           <Link href="/contact">Contact support</Link>
         </nav>
-      </details>
+      </Section>
       {pickup && <DeleteAccountSection email={user.email} pokemonPlan={Boolean(sub)} plan={
         pickup.sub && pickup.plan.key !== "free"
           ? { name: pickup.plan.name, endsAt: pickup.sub.currentPeriodEnd?.toISOString() ?? null, ending: Boolean(pickup.sub.cancelAtPeriodEnd) }

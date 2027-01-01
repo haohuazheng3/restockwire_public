@@ -45,14 +45,17 @@ function Tile({ name, label, on, change }: { name: Choice; label: string; on: bo
   </label>;
 }
 
-function Group({ title, all, reset, children, disabled, status }: {
+function Group({ title, all, reset, children, disabled, status, bare }: {
   title: string; all: boolean; reset: () => void; children: ReactNode; disabled?: boolean; status?: string;
+  /** In a dashboard row the row itself carries the title. */
+  bare?: boolean;
 }) {
   return (
     <fieldset className="min-w-0" disabled={disabled}>
       <legend className="sr-only">{title}</legend>
       <div className="mb-1.5 flex min-h-8 items-center justify-between gap-2">
-        <h3 aria-hidden="true" className="text-[15px] font-semibold tracking-tight">{title}</h3>
+        {bare ? <span className="text-xs text-ink-2">Choose one or more</span> :
+          <h3 aria-hidden="true" className="text-[15px] font-semibold tracking-tight">{title}</h3>}
         {all ? <span className="text-xs font-medium text-ink-2">{status || "All selected"}</span> :
           <button type="button" onClick={reset} aria-label={"Select all " + title.toLowerCase()}
             className="min-h-8 !text-xs !font-semibold !text-accent hover:underline disabled:opacity-60">Select all</button>}
@@ -73,6 +76,8 @@ type Props = {
   removeLocal?: () => void;
   disabled?: boolean;
   setup?: boolean;
+  /** One aspect only, for a dashboard row. Without it the aspects show together (the setup flow, the lightbox). */
+  part?: "types" | "stores" | "retailers";
   // A link asked for in-store alerts, and the private ZIP did not travel with it.
   zipLost?: boolean;
 };
@@ -276,23 +281,24 @@ function StoreStock({ ids, excludedRetailers, onRetailers, local, addLocal, remo
   );
 }
 
-export function AlertPreferences({ ids, excludedRoutes, excludedRetailers, onRoutes, onRetailers, local, addLocal, removeLocal, disabled, setup, zipLost }: Props) {
+export function AlertPreferences({ ids, excludedRoutes, excludedRetailers, onRoutes, onRetailers, local, addLocal, removeLocal, disabled, setup, zipLost, part }: Props) {
   const view = preferenceView(ids, excludedRetailers, excludedRoutes, local.active);
   const { available, selected, routes, paused, repair } = view;
   const verifyQueue = excludedRoutes.includes("shipping") && !excludedRoutes.includes("queue") &&
     !excludedRetailers.includes("costco") && ids.some(id => byId.get(id)?.stores.includes("costco"));
   const narrowed = !!excludedRoutes.length || !!excludedRetailers.length;
+  const shows = (name: NonNullable<Props["part"]>) => !part || part === name;
   return (
-    <div className="pk-settings space-y-2.5">
-      {!setup && !!routes.length && <Group title="Alert types" all={routes.every(r => !excludedRoutes.includes(r))}
+    <div className="pk-settings space-y-2.5" data-part={part}>
+      {!setup && shows("types") && !!routes.length && <Group title="Alert types" bare={!!part} all={routes.every(r => !excludedRoutes.includes(r))}
         reset={() => onRoutes(excludedRoutes.filter(r => !routes.includes(r)))} disabled={disabled}>
         {routes.map(k => <Tile key={k} name={k} label={alertRouteLabels[k]} on={!excludedRoutes.includes(k)}
           change={() => onRoutes(alertRoutes.filter(r => r === k ? !excludedRoutes.includes(k) : excludedRoutes.includes(r)))} />)}
       </Group>}
-      {setup ? <NearbyStock ids={ids} local={local} disabled={disabled} zipLost={zipLost} /> :
+      {setup ? <NearbyStock ids={ids} local={local} disabled={disabled} zipLost={zipLost} /> : shows("stores") &&
         <StoreStock ids={ids} excludedRetailers={excludedRetailers} onRetailers={onRetailers} local={local}
           addLocal={addLocal} removeLocal={removeLocal} disabled={disabled} />}
-      {!setup && !!available.length && <Group title="Retailers" all={available.length === selected.length} status={paused.length ? view.active.length + " active" : undefined}
+      {!setup && shows("retailers") && !!available.length && <Group title="Retailers" bare={!!part} all={available.length === selected.length} status={paused.length ? view.active.length + " active" : undefined}
         reset={() => onRetailers(excludedRetailers.filter(k => !available.includes(k)))} disabled={disabled}>
         {available.map(k => <Tile key={k} name={k} label={retailers[k]} on={!excludedRetailers.includes(k)}
           change={() => onRetailers(monitoredShops.filter(s => s === k ? !excludedRetailers.includes(k) : excludedRetailers.includes(s)))} />)}
@@ -302,15 +308,15 @@ export function AlertPreferences({ ids, excludedRoutes, excludedRetailers, onRou
         <button type="button" disabled={disabled} className="min-h-8 !font-medium !text-accent"
           onClick={() => { onRetailers([]); onRoutes([]); }}>Turn all on</button>
       </p>}
-      {!repair && !!paused.length && <p role="status" className="text-xs text-ink-2">
+      {!repair && shows("types") && !!paused.length && <p role="status" className="text-xs text-ink-2">
         {paused.map(k => retailers[k]).join(", ")} · No matching alert type.{" "}
         <button type="button" disabled={disabled} className="min-h-8 !font-medium !text-accent"
           onClick={() => onRoutes(excludedRoutes.filter(r => r !== "shipping"))}>Enable shipping</button>
       </p>}
-      {verifyQueue && <p className="text-xs leading-5 text-ink-2">
+      {verifyQueue && shows("types") && <p className="text-xs leading-5 text-ink-2">
         Costco queues need manual confirmation. No shipping alerts with Shipping off.
       </p>}
-      {repair && !setup && (
+      {repair && !setup && part !== "stores" && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-bad/5 px-3 py-1.5 text-xs leading-5 text-bad">
           <span>{repair.store ? "No retailer for " : "No alerts for "}{repair.product.title}.</span>
           <button type="button" className="min-h-9 !font-medium !text-accent" disabled={disabled}

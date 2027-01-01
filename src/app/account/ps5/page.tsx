@@ -43,7 +43,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ p
     <div className="ps5 ps-main ps-account">
       <Identify userRef={user.id} email={user.email} />
       <div className="ps-between">
-        <h1>My PS5 alerts</h1>
+        <div className="min-w-0">
+          <h1>My PS5 alerts</h1>
+          <p className="ps-small truncate">{user.email}</p>
+        </div>
         <SignOutButton destination="/ps5" />
       </div>
       <Dashboard

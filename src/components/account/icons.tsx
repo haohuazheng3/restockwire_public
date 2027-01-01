@@ -20,3 +20,9 @@ export const GlobeIcon = () => <I><circle cx="12" cy="12" r="8.5" /><path d="M3.
 export const InboxIcon = () => <I><path d="M4 13.5 6.3 5.5h11.4L20 13.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z" /><path d="M4 13.5h4.5l1 2.5h5l1-2.5H20" /></I>;
 export const MailIcon = () => <I><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="m4 7.5 8 6 8-6" /></I>;
 export const TrashIcon = () => <I><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 11.2A1.5 1.5 0 0 0 8.8 19.6h6.4a1.5 1.5 0 0 0 1.5-1.4L17.5 7M10 11v5M14 11v5" /></I>;
+// RestockWire's rows: products, price limits, retailers, alert types, help.
+export const BoxIcon = () => <I><path d="M12 3 4 7v10l8 4 8-4V7z" /><path d="m4 7 8 4 8-4M12 11v10" /></I>;
+export const TagIcon = () => <I><path d="M3.5 12.2V5A1.5 1.5 0 0 1 5 3.5h7.2l8.3 8.3a1.5 1.5 0 0 1 0 2.1l-6.6 6.6a1.5 1.5 0 0 1-2.1 0z" /><circle cx="8" cy="8" r="1.4" /></I>;
+export const ShopIcon = () => <I><path d="M4.5 11v8.5h15V11" /><path d="M3 9.5 5 4.5h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z" /><path d="M10 19.5v-5h4v5" /></I>;
+export const TruckIcon = () => <I><path d="M2.5 6.5h11v10h-11z" /><path d="M13.5 10h4l3 3.5v3h-7" /><circle cx="7" cy="17.5" r="1.8" /><circle cx="17" cy="17.5" r="1.8" /></I>;
+export const HelpIcon = () => <I><circle cx="12" cy="12" r="8.5" /><path d="M9.6 9.6a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1.1.9-1.1 1.7" /><path d="M12 16.7v.1" /></I>;

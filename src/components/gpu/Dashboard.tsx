@@ -1,20 +1,25 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Icon, CardImage, SetupLink } from "./Bits";
-import { Sheet } from "./Dialog";
-import { Choices, Products, optionError } from "./Choices";
-import { type PriceEdits, invalidPrice } from "./Price";
+import { Icon, SetupLink } from "./Bits";
+import { AlertTypes, Products, Retailers, optionError } from "./Choices";
+import { PriceLimit, type PriceEdits, invalidPrice } from "./Price";
 import { type Plan, planName, prices, sellers, shopNames, routeLabel, label, gpuAccount } from "@/lib/gpu/catalog";
 import { defaults, normalizeRules, type Rules } from "@/lib/gpu/rules";
 import { capLabel } from "@/lib/gpu/limits";
 import { describeError, forget, post } from "@/lib/gpu/client";
 import { PhonePushSetup } from "@/components/push/PhonePushSetup";
 import { usePush } from "@/components/push/usePush";
+import { Count, Section } from "@/components/alerts/Section";
+import { BellIcon, BoxIcon, CardIcon, ShopIcon, TagIcon, TruckIcon } from "@/components/account/icons";
+import { DraftState, Pill, SaveBar, SumBanner } from "@/components/account/DashKit";
+import { DASHBOARD_GROUP } from "@/lib/dashboard";
 import { track } from "@/lib/track";
 
-// My graphics card alerts: the PS5 dashboard with cards in it. One plan, online retailers only, so there are no
-// stores and no plan changes. Email is always on and has no switch; Phone Push is the optional extra.
+// My graphics card alerts: the PS5 dashboard with cards in it, as one accordion of folded rows, each about one
+// thing. One plan, online retailers only, so there are no stores and no plan changes. Email is always on and has
+// no switch; Phone Push is the optional extra. The rows edit one shared draft of the rules; the save bar shows
+// while the draft differs from what is saved.
 type Account = {
   usd: Plan;
   active: boolean;
@@ -30,6 +35,11 @@ type Props = {
   paid: boolean;
 };
 type Change = "cancel" | "resume";
+/** The rules as one string, whatever order the picks were made in. */
+const keyOf = (r: Rules) =>
+  JSON.stringify([[...r.models].sort(), [...r.shops].sort(), [...r.routes].sort(), r.models.map((m) => r.caps[m])]);
+const plural = (n: number, word: string) => n + " " + word + (n === 1 ? "" : "s");
+
 export function Dashboard(props: Props) {
   const { plan, settings, paid, publicKey, email } = props;
   const router = useRouter();
@@ -38,7 +48,10 @@ export function Dashboard(props: Props) {
     [error, fail] = useState(""),
     [pending, busy] = useState("");
   const [action, ask] = useState<Change>();
-  const [editor, edit] = useState<"models" | "options">();
+  // The picks the last save sent: until the page comes back with them, the draft is not "unsaved".
+  const [sent, setSent] = useState("");
+  // Counts the times the draft started again, so the price boxes drop what was typed.
+  const [round, turn] = useState(0);
   const [rules, change] = useState<Rules>(settings?.rules ?? defaults(["5090"]));
   const [edits, setEdits] = useState<PriceEdits>({});
   const [editorError, warn] = useState("");
@@ -61,6 +74,15 @@ export function Dashboard(props: Props) {
     ask(choice);
   }
   const base = settings?.rules;
+  // What is saved changed (a save came back, or another tab saved): the draft starts again from it.
+  const baseKey = base ? keyOf(base) : "";
+  const [seen, see] = useState(baseKey);
+  if (seen !== baseKey) {
+    see(baseKey);
+    if (base) change(base);
+    setEdits({});
+    turn(round + 1);
+  }
   const push = usePush(publicKey, "gpu");
   const used = useRef(false);
   useEffect(() => {
@@ -98,18 +120,22 @@ export function Dashboard(props: Props) {
     if (pending) return;
     busy(event);
     clearMessage();
+    const saving = event === "save";
     try {
       const result = await post({ action: event, ...fields });
       if (result.url) {
         location.assign(result.url);
         return;
       }
+      if (saving && "rules" in fields) {
+        change(fields.rules as Rules);
+        setSent(keyOf(fields.rules as Rules));
+      }
       note(success);
-      edit(undefined);
       ask(undefined);
       router.refresh();
     } catch (e) {
-      if (editor) warn(describeError(e));
+      if (saving) warn(describeError(e));
       else fail(describeError(e));
     } finally {
       busy("");
@@ -145,18 +171,18 @@ export function Dashboard(props: Props) {
         )}
       </div>
     );
-  function open(section: NonNullable<typeof editor>) {
+  const dirty = !!base && keyOf(rules) !== keyOf(base) && keyOf(rules) !== sent;
+  const edit = (r: Rules) => {
+    change(r);
+    warn("");
+  };
+  function discard() {
     clearMessage();
     setEdits({});
     change(base ?? defaults(["5090"]));
-    edit(section);
+    turn(round + 1);
   }
-  const choosing = editor === "models";
   function save() {
-    if (choosing) {
-      edit("options");
-      return;
-    }
     const problem = invalidPrice(rules.models, edits) ? "Correct or clear the highlighted prices." : optionError(rules);
     if (problem) {
       warn(problem);
@@ -172,56 +198,39 @@ export function Dashboard(props: Props) {
     ],
     resume: ["Resume renewal?", "Your next renewal is $" + plan.usd + " on " + plan.renewal + ".", "Resume renewal"],
   };
+  const editing = plan.active && !!base;
+  const shops = sellers.filter((s) => rules.shops.includes(s));
+  const caps = [...new Set(rules.models.map((m) => capLabel(rules.caps[m])))];
+  const planLine = !plan.active
+    ? "Check your payment method in Billing."
+    : plan.canceling
+      ? "Ends " + plan.renewal
+      : "Renews " + plan.renewal;
+  const bar = editing && dirty;
   return (
     <>
-      {plan.active && base && (
-        <section className="ps-panel">
-          <div className="ps-between">
-            <h2>Cards</h2>
-            <button className="ps-link" onClick={() => open("models")}>
-              <Icon name="edit" size={15} /> Edit
-            </button>
-          </div>
-          {base.models.map((m) => (
-            <div className="ps-saved" key={m}>
-              <CardImage model={m} />
-              <div>
-                <b>{label(m)}</b>
-                <p className="ps-small">Price limit · {capLabel(base.caps[m])}</p>
-              </div>
-            </div>
-          ))}
-          <div className="ps-row">
-            <div className="ps-copy">
-              <b>{base.routes.map((r) => routeLabel[r]).join(" · ")}</b>
-              <small>
-                {sellers
-                  .filter((s) => base.shops.includes(s))
-                  .map((s) => shopNames[s])
-                  .join(", ")}
-              </small>
-            </div>
-            <button className="ps-link" onClick={() => open("options")}>
-              Options
-            </button>
-          </div>
-          {settings?.paused && (
-            <p className="ps-error">Alerts are paused. Your subscription still renews unless canceled.</p>
-          )}
-        </section>
+      {editing && (
+        <SumBanner
+          figures={plural(rules.models.length, "card") + " × " + plural(shops.length, "retailer")}
+          note={rules.routes.map((k) => routeLabel[k]).join(" · ")}
+          state={<DraftState dirty={dirty} paused={!!settings?.paused} />}
+        />
       )}
       {settings && plan.active && (
-        <section id="notifications" className="ps-panel">
-          <div className="ps-between">
-            <h2>Notifications</h2>
-            <button
-              className="ps-link"
-              disabled={!!pending}
-              onClick={() => submit("notify", { channel: "pause", enabled: !settings.paused })}
-            >
-              {settings.paused ? "Resume alerts" : "Pause alerts"}
-            </button>
-          </div>
+        <Section
+          id="notifications"
+          group={DASHBOARD_GROUP}
+          icon={<BellIcon />}
+          title="Notifications"
+          defaultOpen={false}
+          status={
+            <>
+              {settings.paused && <Pill tone="warn">Paused</Pill>}
+              <Pill tone="ok">Email on</Pill>
+              <Pill tone={settings.push_on ? "ok" : "mute"}>{settings.push_on ? "Push on" : "Push off"}</Pill>
+            </>
+          }
+        >
           <div className="ps-row ps-channel">
             <Icon name="mail" size={21} />
             <div className="ps-copy">
@@ -270,6 +279,19 @@ export function Dashboard(props: Props) {
               </button>
             )}
           </div>
+          <div className="ps-row">
+            <div className="ps-copy">
+              <b>{settings.paused ? "Alerts paused" : "Alerts on"}</b>
+              {settings.paused && <small>Your subscription still renews unless canceled.</small>}
+            </div>
+            <button
+              className="ps-link"
+              disabled={!!pending}
+              onClick={() => submit("notify", { channel: "pause", enabled: !settings.paused })}
+            >
+              {settings.paused ? "Resume alerts" : "Pause alerts"}
+            </button>
+          </div>
           {push.status === "on" && !settings.push_on && (
             <p className="ps-small">Turn on the switch to receive graphics card alerts on connected devices.</p>
           )}
@@ -278,23 +300,73 @@ export function Dashboard(props: Props) {
               {push.error || push.notice}
             </p>
           )}
-        </section>
+        </Section>
       )}
-      <section className="ps-panel">
+      {editing && (
+        <>
+          <Section
+            id="cards"
+            group={DASHBOARD_GROUP}
+            icon={<BoxIcon />}
+            title="Cards"
+            badge={<Count n={rules.models.length} />}
+            summary={rules.models.length ? rules.models.map((m) => label(m)).join(" · ") : "None selected"}
+            defaultOpen={false}
+          >
+            <Products r={rules} set={edit} />
+          </Section>
+          <Section
+            id="price"
+            group={DASHBOARD_GROUP}
+            icon={<TagIcon />}
+            title="Price limits"
+            summary={caps.length ? caps.join(" · ") : "Pick a card first"}
+            defaultOpen={false}
+          >
+            <PriceLimit key={round} r={rules} set={edit} edits={edits} onEdits={setEdits} />
+          </Section>
+          <Section
+            id="retailers"
+            group={DASHBOARD_GROUP}
+            icon={<ShopIcon />}
+            title="Retailers"
+            badge={<Count n={shops.length} />}
+            summary={shops.length ? shops.map((s) => shopNames[s]).join(", ") : "None selected"}
+            defaultOpen={false}
+          >
+            <Retailers r={rules} set={edit} heading={false} />
+          </Section>
+          <Section
+            id="types"
+            group={DASHBOARD_GROUP}
+            icon={<TruckIcon />}
+            title="Alert types"
+            badge={<Count n={rules.routes.length} />}
+            summary={rules.routes.length ? rules.routes.map((k) => routeLabel[k]).join(" · ") : "None selected"}
+            defaultOpen={false}
+          >
+            <AlertTypes r={rules} set={edit} heading={false} />
+          </Section>
+        </>
+      )}
+      <Section
+        id="plan"
+        group={DASHBOARD_GROUP}
+        icon={<CardIcon />}
+        title="Plan"
+        summary={planName(plan.usd) + " · $" + plan.usd + "/month · " + planLine}
+        defaultOpen={false}
+      >
         <div className="ps-between">
-          <h2>
+          <b>
             {planName(plan.usd)} · ${plan.usd}/month
-          </h2>
+          </b>
           <button className="ps-link" disabled={!!pending} onClick={() => submit("portal")}>
             Billing
           </button>
         </div>
-        <p>
-          {!plan.active
-            ? "Check your payment method in Billing."
-            : plan.canceling
-              ? "Ends " + plan.renewal
-              : "Renews " + plan.renewal}
+        <p className="ps-small" style={{ marginTop: 6 }}>
+          {planLine}
         </p>
         <div className="ps-buttons">
           <button disabled={!!pending} className="ps-link" onClick={() => review(plan.canceling ? "resume" : "cancel")}>
@@ -315,9 +387,23 @@ export function Dashboard(props: Props) {
             </div>
           </div>
         )}
-      </section>
-      {(message || error || pending) && !editor && (
-        <div className={"ps-notice" + (error ? " ps-error" : "")} role="status">
+      </Section>
+      <SaveBar
+        show={bar}
+        label={pending ? "Saving…" : "Save alerts"}
+        busy={!!pending}
+        disabled={!rules.models.length}
+        message={editorError || undefined}
+        bad={!!editorError}
+        onSave={save}
+        onDiscard={discard}
+      />
+      {(message || error || (pending && !bar)) && (
+        <div
+          className={"ps-notice" + (error ? " ps-error" : "")}
+          role="status"
+          style={bar ? { bottom: 132 } : undefined}
+        >
           {error || message || "Saving…"}
           {error && (
             <button className="ps-icon-btn" type="button" aria-label="Dismiss" onClick={clearMessage}>
@@ -325,48 +411,6 @@ export function Dashboard(props: Props) {
             </button>
           )}
         </div>
-      )}
-      {editor && (
-        <Sheet
-          title={choosing ? "Choose cards" : "Alert options"}
-          eyebrow="MY GRAPHICS CARD ALERTS"
-          section={editor}
-          close={() => {
-            if (!pending) edit(undefined);
-          }}
-          back={editor === "options" ? () => edit("models") : undefined}
-          footer={
-            <>
-              {editorError && (
-                <p role="alert" className="ps-error">
-                  {editorError}
-                </p>
-              )}
-              <button
-                type="button"
-                className="btn btn-primary w-full"
-                onClick={save}
-                disabled={!rules.models.length || !!pending}
-              >
-                {pending ? "Saving…" : choosing ? "Continue" : "Save alerts"}
-              </button>
-            </>
-          }
-        >
-          {choosing ? (
-            <Products r={rules} set={change} />
-          ) : (
-            <Choices
-              r={rules}
-              set={(r) => {
-                change(r);
-                warn("");
-              }}
-              edits={edits}
-              onEdits={setEdits}
-            />
-          )}
-        </Sheet>
       )}
     </>
   );

@@ -74,61 +74,73 @@ export function Products({ r, set, focus }: { focus?: Model } & Props) {
     </div>
   );
 }
+// The online queue runs at Best Buy only: asking for it keeps Best Buy in, dropping Best Buy lets it go.
+export function withRoute(r: Rules, k: Route): Rules {
+  const use = toggle(r.routes, k);
+  const shops: Seller[] =
+    k === "queue" && use.includes(k) && !r.shops.includes("best-buy") ? [...r.shops, "best-buy"] : r.shops;
+  return { ...r, shops, routes: use };
+}
+export function withRetailer(r: Rules, s: Seller): Rules {
+  const shops = toggle(r.shops, s);
+  return { ...r, shops, routes: r.routes.filter((k) => k !== "queue" || shops.includes("best-buy")) };
+}
+// Each aspect is its own piece: the dashboard gives each one a folded row, `Choices` shows them together.
+export function AlertTypes({ r, set, heading = true }: { heading?: boolean } & Props) {
+  return (
+    <section className="ps-option" data-part="types">
+      {heading && (
+        <div className="ps-between">
+          <h3>Alert types</h3>
+        </div>
+      )}
+      <div className="ps-grid-2">
+        {routes.map((k) => (
+          <Choice key={k} on={() => set(withRoute(r, k))} pressed={r.routes.includes(k)}>
+            <Icon name={k} size={17} />
+            <span>{routeLabel[k]}</span>
+          </Choice>
+        ))}
+      </div>
+    </section>
+  );
+}
+export function Retailers({ r, set, heading = true }: { heading?: boolean } & Props) {
+  return (
+    <section className="ps-option" data-part="retailers">
+      <div className="ps-between">
+        {heading ? <h3>Retailers</h3> : <span className="ps-small">Choose one or more</span>}
+        <button type="button" className="ps-link" onClick={() => set({ ...r, shops: [...sellers] })}>
+          Select all
+        </button>
+      </div>
+      <div className="ps-grid-2">
+        {sellers.map((s) => (
+          <Choice key={s} pressed={r.shops.includes(s)} on={() => set(withRetailer(r, s))}>
+            <span>{shopNames[s]}</span>
+          </Choice>
+        ))}
+      </div>
+    </section>
+  );
+}
 export function Choices({
   r,
   set,
   edits,
   onEdits,
 }: { edits?: PriceEdits; onEdits?: (edits: PriceEdits) => void } & Props) {
-  // The online queue runs at Best Buy only: asking for it keeps Best Buy in, dropping Best Buy lets it go.
-  function path(k: Route) {
-    const use = toggle(r.routes, k);
-    const shops: Seller[] =
-      k === "queue" && use.includes(k) && !r.shops.includes("best-buy") ? [...r.shops, "best-buy"] : r.shops;
-    set({ ...r, shops, routes: use });
-  }
-  function retailer(s: Seller) {
-    const shops = toggle(r.shops, s);
-    set({ ...r, shops, routes: r.routes.filter((k) => k !== "queue" || shops.includes("best-buy")) });
-  }
   return (
     <>
       <section className="ps-option">
         <h3 className="mb-2">Price limit</h3>
         <PriceLimit r={r} set={set} edits={edits} onEdits={onEdits} />
       </section>
-      <section className="ps-option">
-        <div className="ps-between">
-          <h3>Alert types</h3>
-        </div>
-        <div className="ps-grid-2">
-          {routes.map((k) => (
-            <Choice key={k} on={() => path(k)} pressed={r.routes.includes(k)}>
-              <Icon name={k} size={17} />
-              <span>{routeLabel[k]}</span>
-            </Choice>
-          ))}
-        </div>
-      </section>
-      <section className="ps-option">
-        <div className="ps-between">
-          <h3>Retailers</h3>
-          <button type="button" className="ps-link" onClick={() => set({ ...r, shops: [...sellers] })}>
-            Select all
-          </button>
-        </div>
-        <div className="ps-grid-2">
-          {sellers.map((s) => (
-            <Choice key={s} pressed={r.shops.includes(s)} on={() => retailer(s)}>
-              <span>{shopNames[s]}</span>
-            </Choice>
-          ))}
-        </div>
-      </section>
+      <AlertTypes r={r} set={set} />
+      <Retailers r={r} set={set} />
     </>
   );
 }
-/** What still stops a save, in the member's words. Empty when the rules can be sent. */
 export function optionError(r: Rules) {
   if (!r.models.length) return "Select at least one card.";
   if (!r.routes.length || !r.shops.length) return "Choose an alert type and a retailer.";

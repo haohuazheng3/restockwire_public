@@ -592,6 +592,14 @@ html:has(.ps-sheet[open]) {
 }
 .ps-account {
   max-width: 810px;
+  /* The dashboard is one accordion of folded rows: they sit close, like one list. */
+  gap: 10px;
+}
+.ps-account > .ps-between:first-child {
+  margin-bottom: 6px;
+}
+.ps-account .ps-option:first-child > .ps-between:first-child {
+  margin-top: 0;
 }
 .ps-account h1 {
   font-size: clamp(27px, 5vw, 38px);

@@ -436,7 +436,8 @@ describe("My graphics card alerts", () => {
       '{ ...base, title: "RestockWire · Graphics card test", url: "/account/gpu#notifications", tag: "gpu-test" }',
     );
     expect(read("src/lib/push/payload.ts")).not.toMatch(/gpu/i);
-    expect(dashboard).toContain('<section id="notifications" className="ps-panel">');
+    // The test opens the notifications row: the row carries the id the link ends in.
+    expect(dashboard).toMatch(/<Section\s+id="notifications"\s+group=\{DASHBOARD_GROUP\}/);
     // The other boards' tests are as they were.
     expect(testPayload({ ps5: true }).url).toBe("/account/ps5#notifications");
     expect(testPayload({ ps5: true }).tag).toBe("ps5-test");

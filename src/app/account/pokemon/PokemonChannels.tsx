@@ -8,7 +8,6 @@ import type { DeviceSummary } from "@/lib/devices";
 const icons = {
   bell: "M18 9a6 6 0 1 0-12 0c0 5-2 6-2 8h16c0-2-2-3-2-8M10 20a2.3 2.3 0 0 0 4 0",
   mail: "M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm-1 2 8 6 8-6",
-  calendar: "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M8 3v4m8-4v4m-7 8 2 2 4-4",
 };
 
 function ChannelIcon({ name }: { name: keyof typeof icons }) {
@@ -124,23 +123,21 @@ export function PokemonChannels({
         </div>
       </div>
 
-      <div className="py-2">
-        <a href="#pokemon-preferences" className="flex min-h-11 items-center gap-2.5 font-medium text-accent hover:underline">
-          <ChannelIcon name="calendar" /> Alert types &amp; retailers <span aria-hidden="true">↓</span>
-        </a>
-      </div>
-      <div className="py-2 text-xs leading-5 text-ink-3">
-        {notice && (
-          <p role="status" className="mt-1 text-sm text-ok">
-            {notice}
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="mt-1 text-sm text-bad">
-            {error}
-          </p>
-        )}
-      </div>
+      {/* Alert types and retailers are their own rows right under this one; no jump link is needed. */}
+      {(notice || error) && (
+        <div className="py-2 text-xs leading-5 text-ink-3">
+          {notice && (
+            <p role="status" className="mt-1 text-sm text-ok">
+              {notice}
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="mt-1 text-sm text-bad">
+              {error}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
