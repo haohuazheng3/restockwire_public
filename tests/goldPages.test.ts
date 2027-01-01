@@ -7,6 +7,8 @@ import { type Snapshot } from "../src/lib/gold/snapshot";
 import Page, { generateMetadata } from "../src/app/gold/[[...parts]]/page";
 import { liveKind } from "../src/components/gold/Content";
 import { GET as feed } from "../src/app/sitemap-gold.xml/route";
+import sitemap from "../src/app/sitemap";
+import { searchHold } from "../src/lib/gold/hold";
 import { POST as search } from "../src/app/api/gold/search/route";
 import { type Kind, type PageSpec, type Topic, allPages, corePages, crumbs, mintWeights, pageFor, topics, weightPages } from "../src/lib/gold/pages";
 import { goldBase, groups, mints, photo } from "../src/lib/gold/catalog";
@@ -136,7 +138,10 @@ it("publishes exactly the registered pages to its own sitemap", async () => {
     process.env.NEXT_PUBLIC_INDEXABLE = "1";
     const xml = await feed().text();
     const values = Array.from(xml.matchAll(/<loc>(.*?)<\/loc>/g), (m) => m[1]);
-    expect(values).toEqual(pages.map((p) => goldBase + p.path));
+    // While the owner's hold is on, no sitemap lists a gold page; the pages themselves stay indexable.
+    expect(values).toEqual(searchHold ? [] : pages.map((p) => goldBase + p.path));
+    const main = sitemap().map((entry) => new URL(entry.url).pathname).filter((path) => path === "/gold" || path.startsWith("/gold/"));
+    expect(main.length > 0).toBe(!searchHold);
     expect(xml.slice(xml.indexOf("<urlset"))).not.toMatch(/\/account|\/api\/|[?&]|\bundefined\b|<lastmod>/);
     const meta = await generateMetadata(props(typePath("oz-bars")));
     expect(meta.robots).toMatchObject({ index: true, follow: true });

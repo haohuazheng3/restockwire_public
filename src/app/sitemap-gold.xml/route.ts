@@ -1,9 +1,10 @@
 import { goldBase } from "@/lib/gold/catalog";
+import { searchHold } from "@/lib/gold/hold";
 import { allPages } from "@/lib/gold/pages";
 export const dynamic = "force-static";
 export function GET() {
   const urls =
-    process.env.NEXT_PUBLIC_INDEXABLE === "1"
+    process.env.NEXT_PUBLIC_INDEXABLE === "1" && !searchHold
       ? Array.from(allPages(), (p) => "<url><loc>" + goldBase + p.path + "</loc></url>")
       : [];
   return new Response(
