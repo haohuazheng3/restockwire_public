@@ -418,6 +418,26 @@ html:has(.ps-sheet[open]) {
 .ps-choice[aria-pressed="true"] .ps-tick svg {
   opacity: 1;
 }
+/* A choice that needs Plus: listed with the rest, with a small tag where the tick would be. */
+.ps-plus {
+  margin-left: auto;
+  flex: none;
+  white-space: nowrap;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 18px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.ps-plus + .ps-tick {
+  display: none;
+}
+/* In a dashboard row, under the choices: the tap that was not taken, or what the picks still need. */
+.ps-row-note {
+  margin-top: 10px;
+}
 .ps-console-option {
   padding: 17px 16px;
   gap: 15px;

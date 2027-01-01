@@ -135,7 +135,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
           <PokemonEditor
             rows
             lead={limit > 0 ? <PokemonNotifications email={user.email} {...devices} /> : undefined}
-            key={JSON.stringify([current, ids, limit, add, draft.ids, nearby, caps, draft.caps, draft.focus, draft.format, excludedRetailers, draft.excludedRetailers, excludedRoutes, draft.excludedRoutes])}
+            // The rows send each pick themselves and keep their own record of what is saved, so the saved picks
+            // are not part of the key: reading the page again after a save must not start the rows over.
+            key={JSON.stringify([current, limit, add, draft.ids, draft.caps, draft.focus, draft.format, draft.excludedRetailers, draft.excludedRoutes])}
             initialFormat={draft.format}
             current={current}
             saved={ids.slice(0, limit)}

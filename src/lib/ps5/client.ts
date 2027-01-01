@@ -8,13 +8,15 @@ export type Reply = {
   active?: boolean;
   stores?: Nearby[];
 };
-export async function post(input: object, part = "", signal?: AbortSignal): Promise<Reply> {
+/** `keepalive`: the request is finished even if the page is left meanwhile (a dashboard pick being saved). */
+export async function post(input: object, part = "", signal?: AbortSignal, keepalive = false): Promise<Reply> {
   const r = await fetch("/api/ps5" + part, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "same-origin",
     body: JSON.stringify(input),
     signal: signal ?? AbortSignal.timeout(25000),
+    ...(keepalive ? { keepalive } : {}),
   });
   const response = await r.json().catch(() => null);
   if (!r.ok || !response) throw new Error(response?.error || "Please try again.");

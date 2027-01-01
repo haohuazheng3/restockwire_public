@@ -585,8 +585,8 @@ footer .rw-disclosure > summary { font-size: .875rem; }
   }
 }
 
-/* Member dashboards (components/account/DashKit): the sum line above the folded rows, the state pills and the
-   save bar. Plain rules, so they hold inside the PS5 and graphics-card scope too. */
+/* Member dashboards (components/account/DashKit): the sum line above the folded rows and the state pills. No save
+   bar: a pick saves itself. Plain rules, so they hold inside the PS5 and graphics-card scope too. */
 .dash-sum {
   display: flex;
   flex-wrap: wrap;
@@ -645,36 +645,20 @@ footer .rw-disclosure > summary { font-size: .875rem; }
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   color: var(--accent);
 }
-.dash-save {
-  position: fixed;
-  inset-inline: 0;
-  bottom: 0;
-  z-index: 40;
-  border-top: 1px solid var(--line);
-  background: var(--pane-solid);
-  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
-  box-shadow: 0 -8px 24px rgb(0 0 0 / 0.08);
+.dash-sum-state {
+  flex: none;
 }
-.dash-save-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem 0.625rem;
-  max-width: 46rem;
-  margin: 0 auto;
-}
-.dash-save-text {
-  min-width: 0;
-  flex: 1 1 6rem;
-  color: var(--ink-2);
-  font-size: 0.875rem;
+/* A pick that is not saved: what is needed, or the retry. Its own line under the figures. */
+.dash-sum-alert {
+  flex: 1 0 100%;
+  color: var(--bad);
+  font-size: 0.8125rem;
   line-height: 1.25rem;
 }
-.dash-save-bad {
-  color: var(--bad);
-}
-/* The bar is fixed: the page keeps room under its last row while the bar is up. */
-body:has(.dash-save) {
-  padding-bottom: 7rem;
+.dash-sum-alert button {
+  padding-block: 0.25rem;
+  font-weight: 600;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }

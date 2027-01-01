@@ -7,8 +7,8 @@ import { ProductThumb } from "@/components/pokemon/ProductThumb";
 import { localProduct, sameArea, type Area } from "@/lib/pokemon/local";
 import { useLocalWatch } from "@/components/pokemon/useLocalWatch";
 import { AlertPreferences } from "@/components/pokemon/AlertPreferences";
-import { alertRouteLabels, matchesRoutes, preferenceView, validRoutes, type AlertRoute } from "@/lib/pokemon/alertRoutes";
-import { retailers, type Retailer } from "@/lib/pokemon/catalog";
+import { alertRouteLabels, alertRoutes, matchesRoutes, validRoutes, type AlertRoute } from "@/lib/pokemon/alertRoutes";
+import { monitoredShops, retailers, type Retailer } from "@/lib/pokemon/catalog";
 import { FormatFilter } from "@/components/pokemon/FormatFilter";
 import type { ProductFormat } from "@/lib/pokemon/formats";
 import { productFilter } from "@/lib/pokemon/picker";
@@ -21,7 +21,8 @@ import { defaultPriceRule, priceControls, sharedLimit, type PriceControls, type 
 import { mergeChoices } from "@/lib/pokemon/setup";
 import { Count, Section, openSection } from "@/components/alerts/Section";
 import { BoxIcon, CardIcon, ShopIcon, StoreIcon, TagIcon, TruckIcon } from "@/components/account/icons";
-import { Pill, SaveBar, SumBanner } from "@/components/account/DashKit";
+import { Pill, SaveAlert, SavePill, SumBanner, type Saving } from "@/components/account/DashKit";
+import { useAutosave } from "@/components/account/useAutosave";
 import { DASHBOARD_GROUP } from "@/lib/dashboard";
 
 type Props = {
@@ -48,20 +49,28 @@ type Props = {
   renewalLimit?: number;
   /**
    * The member dashboard (owner, 2027-01-01): one folded row per aspect (products, price limits, retailers, alert
-   * types, in-store stock, plan), all in the dashboard's one accordion, with one save bar for the shared draft.
-   * Without it the aspects show together in one card (the lightbox a member adds products from).
+   * types, in-store stock, plan), all in the dashboard's one accordion. The rows have no save button: a pick is
+   * sent as it is made. Without it the aspects show together in one card with its Save button (the lightbox a
+   * member adds products from).
    */
   rows?: boolean;
   /** The row that comes first on the dashboard (notifications), placed under the sum line. */
   lead?: ReactNode;
 };
+/** What the server holds for a member: the products in order, their limits, what is switched off, the ZIP area. */
+type Held = { ids: string[]; caps: PriceCaps; excludedRetailers: Retailer[]; excludedRoutes: AlertRoute[]; area?: Area | null };
+const heldKey = (h: Held) => JSON.stringify([h.ids, h.ids.map((id) => h.caps[id] || 0), h.excludedRetailers, h.excludedRoutes,
+  h.area ? [h.area.zip, h.area.miles, h.area.stores ? [...h.area.stores].sort() : null] : null]);
+const CHECKING = "Checking stores…";
 type Action = "save" | "invoices" | "change" | "resume" | "cancel";
 type Confirmation = { action: "change"; usd: number } | { action: "cancel" | "resume" };
-function notify(action: Action | "confirm", payload: object = {}) {
+/** `keepalive`: the request is finished even if the page is left meanwhile (a dashboard pick being saved). */
+function notify(action: Action | "confirm", payload: object = {}, keepalive = false) {
   return fetch("/api/pokemon", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ action, ...payload }),
+    ...(keepalive ? { keepalive } : {}),
   });
 }
 
@@ -116,12 +125,12 @@ export function PokemonEditor({
   initialFormat = "",
   current,
   choices,
-  saved,
-  savedCaps = {},
-  savedExcluded,
-  savedArea, requestedArea, requestedLocal,
+  saved: pageSaved,
+  savedCaps: pageCaps = {},
+  savedExcluded: pageExcluded,
+  savedArea: pageArea, requestedArea, requestedLocal,
   requestedExcluded = [],
-  savedRoutes = [],
+  savedRoutes: pageRoutes = [],
   requestedRoutes = [],
   requestedCaps = {},
   requestedIds,
@@ -136,15 +145,22 @@ export function PokemonEditor({
   lead,
 }: Props) {
   const router = useRouter();
+  // What is saved. The card reads it from the page. The dashboard rows send every pick themselves, so they keep
+  // their own record: what the page opened with, then each save that went through.
+  const page: Held = { ids: pageSaved, caps: pageCaps, excludedRetailers: pageExcluded, excludedRoutes: pageRoutes, area: pageArea };
+  const [held, hold] = useState(page);
+  const { ids: saved, caps: savedCaps, excludedRetailers: savedExcluded, excludedRoutes: savedRoutes, area: savedArea } = rows ? held : page;
   const incoming = mergeChoices(saved, requestedIds, limit);
   const editor = useRef<HTMLElement>(null);
   const retailerPanel = useRef<HTMLDivElement>(null);
   const priceBody = useRef<HTMLDivElement>(null);
   const storesBody = useRef<HTMLDivElement>(null);
-  const [ids, setIds] = useState(() => incoming.ids);
+  // A link can ask for picks. The card ticks them and waits for its Save button. The rows send a pick the moment
+  // it is ticked, so there the link's picks wait for one tap on "Add": a link alone never changes the alerts.
+  const [ids, setIds] = useState(() => (rows ? saved : incoming.ids));
   const [excludedRetailers, setExcludedRetailers] = useState(savedExcluded);
   const [excludedRoutes, setExcludedRoutes] = useState(savedRoutes);
-  const local = useLocalWatch(ids, excludedRetailers, savedArea, false, !!requestedLocal && !requestedArea && !incoming.full);
+  const local = useLocalWatch(ids, excludedRetailers, savedArea, false, !rows && !!requestedLocal && !requestedArea && !incoming.full);
   const areaChanged = !sameArea(local.area, savedArea);
   const invalidRetailers = !validRetailerSelection(ids, excludedRetailers);
   const invalidPreferences = local.invalid || invalidRetailers || !validRoutes(ids, excludedRetailers, excludedRoutes, !!local.area);
@@ -161,7 +177,7 @@ export function PokemonEditor({
     requestedIds.length === 1 && requestedCaps[requestedIds[0]] &&
     requestedCaps[requestedIds[0]] === productMsrp(requestedIds[0]) ? requestedIds[0] : null;
   const [priceEdits, setPriceEdits] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
+    rows ? {} : Object.fromEntries(
       incoming.ids
         .filter((id) => (incoming.additions.includes(id) || guidePick === id) && requestedCaps[id])
         .map((id) => [id, priceText(requestedCaps[id])]),
@@ -258,6 +274,35 @@ export function PokemonEditor({
       setRequest(null);
     }
   }
+  const reviewLabel = local.invalid ? (local.checking ? CHECKING : local.zip ? "Review ZIP" : "Enter ZIP") :
+    invalidRetailers ? "Review retailer selection" : "Review alert types";
+  // The rows send each pick as it is made. Nothing goes out while a price or a pick is not valid, or with no
+  // product left: the saved alerts stay as they are until the picks are whole again.
+  const autosaving = rows && limit > 0 && !pending;
+  const stop = !autosaving ? "" : invalidPrices ? "Correct or clear the highlighted prices."
+    : !ids.length && saved.length ? "Pick a product." : invalidPreferences ? reviewLabel : "";
+  const auto = useAutosave<Held>({
+    value: autosaving ? { ids, caps, excludedRetailers, excludedRoutes, area: local.area } : null,
+    saved: autosaving ? held : null,
+    keyOf: heldKey,
+    problem: stop,
+    // The filters and the area go only when they changed, as the Save button sent them. After a failed save
+    // nobody knows which picks the server holds, so everything goes.
+    async send(next, was, sure) {
+      const response = await notify("save", {
+        ids: next.ids,
+        caps: next.caps,
+        excludedRetailers: !sure || next.excludedRetailers.join() !== was.excludedRetailers.join() ? next.excludedRetailers : undefined,
+        excludedRoutes: !sure || next.excludedRoutes.join() !== was.excludedRoutes.join() ? next.excludedRoutes : undefined,
+        nearby: sure && sameArea(next.area, was.area) ? undefined : next.area ?? null,
+      }, true);
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || "Could not save your changes.");
+    },
+    describe: (e) => (e instanceof Error && e.name === "Error" ? e.message : "Check your connection."),
+    onSaved: hold,
+    settle: () => router.refresh(),
+  });
   if (pending) return <ConfirmPayment />;
   function undo() {
     setIds(saved);
@@ -302,8 +347,6 @@ export function PokemonEditor({
     retailerPanel.current?.querySelector<HTMLInputElement>("input:not(:checked)")?.focus({ preventScroll: true });
     retailerPanel.current?.scrollIntoView({ block: "start" });
   }
-  const reviewLabel = local.invalid ? (local.checking ? "Checking stores…" : local.zip ? "Review ZIP" : "Enter ZIP") :
-    invalidRetailers ? "Review retailer selection" : "Review alert types";
   const addLocal = ids.length < limit ? () => {
     setIds([...ids, localProduct]); editRetailers(excludedRetailers.filter(k => k !== "costco"));
   } : undefined;
@@ -439,11 +482,12 @@ export function PokemonEditor({
                       confirmLimit +
                       " saved products will stay active at renewal."}
               </p>
-              {dirty && <p className="text-sm text-ink-2">Save or undo changes before switching.</p>}
+              {dirty && (!rows || (auto.unsaved && !!stop && stop !== CHECKING)) &&
+                <p className="text-sm text-ink-2">{rows ? "Finish your picks above first." : "Save or undo changes before switching."}</p>}
               <div className="flex flex-wrap gap-2">
                 <button
                   className="btn btn-primary btn-sm"
-                  disabled={busy || dirty}
+                  disabled={busy || dirty || auto.status !== "saved"}
                   onClick={() => post("change", confirm.usd)}
                 >
                   Confirm change
@@ -458,6 +502,17 @@ export function PokemonEditor({
       )}
     </>
   );
+  // In the rows: the picks a link asked for that are not ticked yet, and whether they fit.
+  const linked = rows ? incoming.ids.filter((id) => !ids.includes(id)) : [];
+  const room = ids.length + linked.length <= limit;
+  function addLinked() {
+    setPriceEdits((previous) => ({ ...previous,
+      ...Object.fromEntries(linked.filter((id) => requestedCaps[id]).map((id) => [id, priceText(requestedCaps[id])])) }));
+    setIds([...ids, ...linked]);
+    setConfirm(null);
+    setError("");
+  }
+  const linkButton = "min-h-8 !text-sm !font-medium !text-accent hover:underline disabled:opacity-60";
   const noticesEl = (
     <>
       {requestedIds.length > 1 && limit > 0 && (
@@ -465,10 +520,15 @@ export function PokemonEditor({
           {incoming.full
             ? "Your saved list is unchanged. Swap products or upgrade to fit these picks."
             : incoming.additions.length
-              ? "Save to add these picks to your plan."
+              ? rows ? (linked.length ? "Picks from your link." : "Adding these picks.") : "Save to add these picks to your plan."
               : "These products are already saved."}
           {incoming.additions.length > 0 && (
             <span className="mt-1 block text-ink-2">{incoming.additions.map(choiceName).join(" · ")}</span>
+          )}
+          {linked.length > 0 && (
+            <button type="button" className="btn btn-primary btn-sm mt-2" disabled={busy || !room} onClick={addLinked}>
+              Add to my alerts
+            </button>
           )}
         </p>
       )}
@@ -479,11 +539,21 @@ export function PokemonEditor({
             ? "Check billing to add this product."
             : saved.includes(requested.id)
               ? guidePick === requested.id && requestedCaps[requested.id] !== savedCaps[requested.id]
-                ? "Review the new price limit and save below."
+                ? rows ? (
+                  <>
+                    Limit from your link · ${priceText(requestedCaps[requested.id])}{" "}
+                    <button type="button" className={linkButton} disabled={busy}
+                      onClick={() => setPriceEdits((previous) => ({ ...previous, [requested.id]: priceText(requestedCaps[requested.id]) }))}>
+                      Use this limit
+                    </button>
+                  </>
+                ) : "Review the new price limit and save below."
                 : "Already saved."
               : ids.includes(requested.id)
-                ? "Selected. Save below to start alerts."
-                : ids.length >= limit ? "Free a slot to add this product." : "Select below to add it."}
+                ? rows ? "Adding to your alerts." : "Selected. Save below to start alerts."
+                : ids.length >= limit ? "Free a slot to add this product." : rows ? (
+                  <button type="button" className={linkButton} disabled={busy} onClick={addLinked}>Add to my alerts</button>
+                ) : "Select below to add it."}
         </p>
       )}
     </>
@@ -656,7 +726,7 @@ export function PokemonEditor({
           {error}
         </p>
       )}
-      {notice === "saved" && !dirty && (
+      {notice === "saved" && !dirty && !rows && (
         <p role="status" className="rounded-2xl bg-ok/10 px-4 py-3 text-sm font-medium text-ok">
           {saved.length ? "Alert settings saved." : "No products selected. Your subscription continues."}
         </p>
@@ -679,27 +749,35 @@ export function PokemonEditor({
     </>
   );
   if (rows) {
-    // One folded row per aspect. Each row reads and writes the same draft; the bar below saves all of it at once.
-    const view = preferenceView(ids, excludedRetailers, excludedRoutes, local.active);
-    const types = view.routes.filter((r) => !excludedRoutes.includes(r));
+    // One folded row per aspect. A pick shows at once and is sent at once; the sum line and the row summaries
+    // say what is saved. The Retailers and Alert types rows list every retailer and every alert type, whatever
+    // products are picked, and the in-store row is always there.
+    const shopsOn = monitoredShops.filter((s) => !savedExcluded.includes(s) &&
+      (matchesRoutes(s, savedRoutes) || (s === "costco" && !!savedArea && saved.includes(localProduct))));
+    const types = alertRoutes.filter((r) => !savedRoutes.includes(r));
     const priced = ordered.filter((p) => ids.includes(p.id) && supportsPriceLimit(p.id));
-    const limits = [...new Set(priced.map((p) => {
-      const amount = parsePrice(priceEdits[p.id] ?? priceText(savedCaps[p.id]));
-      return amount === null ? "Check price" : amount ? "$" + priceText(amount) : "Any price";
-    }))];
-    const storesRow = local.eligible || ids.includes(localProduct) || !!addLocal;
+    const keptPriced = saved.filter(supportsPriceLimit);
+    const limits = [...new Set(keptPriced.map((id) => (savedCaps[id] ? "$" + priceText(savedCaps[id]) : "Any price")))];
     const preferences = {
       ids, excludedRoutes, excludedRetailers, local, addLocal, onRoutes: editRoutes, onRetailers: editRetailers, disabled: busy,
+      onFull: () => openSection("products"),
+    };
+    // What still stops a save, in a few words; a tap on it opens the row it is in.
+    const open = stop === CHECKING ? "" : stop;
+    const saving: Saving = {
+      status: auto.status, error: auto.error, unsaved: auto.unsaved || invalidPrices, problem: open, onRetry: auto.retry,
+      onShow: invalidPrices ? showPrice : !ids.length ? () => openSection("products") : reviewPreferences,
     };
     return (
       <>
         {topEl}
         {!!limit && (
           <SumBanner
-            figures={ids.length + " / " + limit + " products" +
-              (view.active.length ? " × " + view.active.length + (view.active.length === 1 ? " retailer" : " retailers") : "")}
+            figures={saved.length + " / " + limit + " products" +
+              (shopsOn.length ? " × " + shopsOn.length + (shopsOn.length === 1 ? " retailer" : " retailers") : "")}
             note={types.map((r) => alertRouteLabels[r]).join(" · ")}
-            state={dirty ? <Pill tone="accent">Unsaved changes</Pill> : <Pill tone={saved.length ? "ok" : "mute"}>{saveLabel}</Pill>}
+            state={saved.length || auto.unsaved || auto.status !== "saved" ? <SavePill {...saving} /> : <Pill>Choose a product</Pill>}
+            alert={<SaveAlert {...saving} />}
           />
         )}
         {noticesEl}
@@ -707,8 +785,11 @@ export function PokemonEditor({
         {!!limit && (
           <>
             <Section id="products" group={DASHBOARD_GROUP} icon={<BoxIcon />} title="Products" defaultOpen={false}
-              badge={<Count n={ids.length} />}
-              summary={ids.length ? ids.map(choiceName).filter(Boolean).join(" · ") : "None selected"}>
+              badge={<Count n={saved.length} />}
+              summary={saved.length ? saved.map(choiceName).filter(Boolean).join(" · ") : "None selected"}>
+              {!ids.length && !!saved.length && (
+                <p role="alert" className="mb-2 text-sm text-bad">Pick a product. Until then your saved alerts stay on.</p>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm text-ink-2">Up to {limit} on your plan</span>
                 <span className="text-sm font-semibold tabular-nums" aria-live="polite">
@@ -720,9 +801,11 @@ export function PokemonEditor({
               {listEl}
             </Section>
             <Section id="price" group={DASHBOARD_GROUP} icon={<TagIcon />} title="Price limits" defaultOpen={false}
-              summary={!ids.length ? "Pick a product first" : !priced.length ? "Check price at Costco"
-                : limits.length > 3 ? priced.length + " limits" : limits.join(" · ")}>
-              <div ref={priceBody} className="space-y-2">
+              summary={!saved.length ? "Pick a product first" : !keptPriced.length ? "Check price at Costco"
+                : limits.length > 3 ? keptPriced.length + " limits" : limits.join(" · ")}>
+              {/* A typed price is sent after a pause in the typing, on Enter, or when the box is left. */}
+              <div ref={priceBody} className="space-y-2" onInput={auto.typing} onBlur={auto.flush}
+                onKeyDown={(e) => { if (e.key === "Enter") auto.flush(); }}>
                 {!ids.length && <p className="text-sm text-ink-2">Pick a product first.</p>}
                 <MaxPriceHelp ids={ids} controls={controls} disabled={busy} />
                 {!!priced.length && (
@@ -747,29 +830,29 @@ export function PokemonEditor({
               </div>
             </Section>
             <Section id="retailers" group={DASHBOARD_GROUP} icon={<ShopIcon />} title="Retailers" defaultOpen={false}
-              badge={<Count n={view.active.length} />}
-              summary={view.active.length ? view.active.map((k) => retailers[k]).join(" · ") : ids.length ? "None selected" : "Pick a product first"}>
+              badge={<Count n={shopsOn.length} />}
+              summary={shopsOn.length ? shopsOn.map((k) => retailers[k]).join(" · ") : "None selected"}>
               <AlertPreferences {...preferences} part="retailers" />
               {offerShops}
             </Section>
             <Section id="pokemon-preferences" group={DASHBOARD_GROUP} icon={<TruckIcon />} title="Alert types" defaultOpen={false}
               badge={<Count n={types.length} />}
-              summary={types.length ? types.map((r) => alertRouteLabels[r]).join(" · ") : ids.length ? "None selected" : "Pick a product first"}>
+              summary={types.length ? types.map((r) => alertRouteLabels[r]).join(" · ") : "None selected"}>
               <AlertPreferences {...preferences} part="types" />
               {offerTypes}
             </Section>
-            {storesRow && (
-              <Section id="stores" group={DASHBOARD_GROUP} icon={<StoreIcon />} title="In-store stock" defaultOpen={false}
-                status={<Pill tone={local.active ? "ok" : "mute"}>{local.active ? "On" : "Off"}</Pill>}
-                summary={local.active
-                  ? <span data-private="true">{local.chosen.length + (local.chosen.length === 1 ? " store" : " stores") + (local.zip ? " · ZIP " + local.zip : "")}</span>
-                  : "Costco stores near you"}>
-                <div ref={storesBody}>
-                  <AlertPreferences {...preferences} part="stores" />
-                  {offerZip}
-                </div>
-              </Section>
-            )}
+            <Section id="stores" group={DASHBOARD_GROUP} icon={<StoreIcon />} title="In-store stock" defaultOpen={false}
+              status={<Pill tone={savedArea ? "ok" : "mute"}>{savedArea ? "On" : "Off"}</Pill>}
+              summary={savedArea
+                ? <span data-private="true">{(savedArea.stores
+                    ? savedArea.stores.length + (savedArea.stores.length === 1 ? " store" : " stores")
+                    : savedArea.miles + " mi") + " · ZIP " + savedArea.zip}</span>
+                : "Costco stores near you"}>
+              <div ref={storesBody}>
+                <AlertPreferences {...preferences} part="stores" />
+                {offerZip}
+              </div>
+            </Section>
           </>
         )}
         {current && (
@@ -780,24 +863,6 @@ export function PokemonEditor({
             </div>
           </Section>
         )}
-        <SaveBar
-          show={!!limit && dirty}
-          label={request === "save" ? "Saving…" : saveLabel}
-          busy={busy}
-          disabled={invalidPrices || invalidPreferences}
-          bad={invalidPrices || invalidPreferences}
-          message={invalidPrices ? (
-            <>
-              Correct or clear the highlighted prices.{" "}
-              <button type="button" className="underline" onClick={showPrice}>Show price</button>
-            </>
-          ) : invalidPreferences ? (
-            <button type="button" className="underline" onClick={reviewPreferences}>{reviewLabel}</button>
-          ) : productsChanged && !ids.length ? "Alerts will stop. Your subscription continues." : undefined}
-          onSave={() => post("save")}
-          onDiscard={undo}
-          discardLabel="Undo"
-        />
       </>
     );
   }

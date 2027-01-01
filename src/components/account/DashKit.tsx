@@ -1,12 +1,24 @@
 /**
  * Pieces every member dashboard shares with the folded rows (components/alerts/Section): the sum line above the
- * rows, the state pills, and the one save bar a changed draft brings up. Plain markup with its own classes
- * (globals.css), so it looks the same inside the PS5 and graphics-card scope as on the Pokémon page.
+ * rows and the state pills. The dashboards have no save bar and no save button (owner, 2027-01-01): a pick saves
+ * itself, and the sum line is where the page says how that went. Plain markup with its own classes (globals.css),
+ * so it looks the same inside the PS5 and graphics-card scope as on the Pokémon page.
  */
 import type { ReactNode } from "react";
+import type { SaveStatus } from "@/lib/autosave";
 
-/** What is watched, in figures; one short note; the state (saved, paused, unsaved). */
-export function SumBanner({ figures, note, state }: { figures: ReactNode; note?: ReactNode; state?: ReactNode }) {
+/** What is watched, in figures; one short note; how the last pick was saved; what still stops a save. */
+export function SumBanner({
+  figures,
+  note,
+  state,
+  alert,
+}: {
+  figures: ReactNode;
+  note?: ReactNode;
+  state?: ReactNode;
+  alert?: ReactNode;
+}) {
   return (
     <div className="dash-sum" data-dash="sum">
       <div className="dash-sum-copy">
@@ -18,6 +30,7 @@ export function SumBanner({ figures, note, state }: { figures: ReactNode; note?:
           {state}
         </div>
       )}
+      {alert}
     </div>
   );
 }
@@ -31,56 +44,48 @@ export function Pill({ tone = "mute", children }: { tone?: Tone; children: React
   );
 }
 
-/** The state of the picks for the sum line. */
-export function DraftState({ dirty, paused = false }: { dirty: boolean; paused?: boolean }) {
-  return dirty ? (
-    <Pill tone="accent">Unsaved changes</Pill>
-  ) : paused ? (
-    <Pill tone="warn">Paused</Pill>
-  ) : (
-    <Pill tone="ok">Saved</Pill>
-  );
+export type Saving = {
+  status: SaveStatus;
+  /** What the failed save answered. */
+  error?: string;
+  /** The picks on the page differ from what is saved. */
+  unsaved?: boolean;
+  /** Why the picks on the page are not saved: something is still to pick or to correct. */
+  problem?: string;
+  onRetry?: () => void;
+  /** Opens the row the problem is in. */
+  onShow?: () => void;
+};
+const stuck = (s: Saving) => !!s.unsaved && !!s.problem;
+
+/** The sum line's pill: saving, saved, or not saved. A member never reads "Saved" over picks that are not. */
+export function SavePill(s: Saving) {
+  if (stuck(s) || s.status === "failed") return <Pill tone="warn">Not saved</Pill>;
+  if (s.status === "saving" || s.unsaved) return <Pill>Saving…</Pill>;
+  return <Pill tone="ok">Saved</Pill>;
 }
 
-/**
- * The save bar: on screen only while the draft differs from what is saved, whichever row the change was made in.
- * `message` is what still stops a save, or what saving will do.
- */
-export function SaveBar({
-  show,
-  label,
-  busy = false,
-  disabled = false,
-  message,
-  bad = false,
-  onSave,
-  onDiscard,
-  discardLabel = "Discard",
-}: {
-  show: boolean;
-  label: string;
-  busy?: boolean;
-  disabled?: boolean;
-  message?: ReactNode;
-  bad?: boolean;
-  onSave: () => void;
-  onDiscard: () => void;
-  discardLabel?: string;
-}) {
-  if (!show) return null;
-  return (
-    <div className="dash-save" data-dash="save" role="region" aria-label="Unsaved changes">
-      <div className="dash-save-inner">
-        <div className={"dash-save-text" + (bad ? " dash-save-bad" : "")} role={bad ? "alert" : "status"}>
-          {message ?? "Unsaved changes"}
-        </div>
-        <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={onDiscard}>
-          {discardLabel}
-        </button>
-        <button type="button" className="btn btn-primary btn-sm" disabled={busy || disabled} onClick={onSave}>
-          {label}
-        </button>
+/** Under the figures, only when a pick is not saved: what is needed in a few words, or the retry. */
+export function SaveAlert(s: Saving) {
+  if (stuck(s))
+    return (
+      <div className="dash-sum-alert" role="alert">
+        {s.onShow ? (
+          <button type="button" onClick={s.onShow}>
+            {s.problem}
+          </button>
+        ) : (
+          s.problem
+        )}
       </div>
+    );
+  if (s.status !== "failed") return null;
+  return (
+    <div className="dash-sum-alert" role="alert">
+      {s.error || "Couldn’t save."}{" "}
+      <button type="button" onClick={s.onRetry}>
+        Retry
+      </button>
     </div>
   );
 }

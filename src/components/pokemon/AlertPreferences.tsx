@@ -2,7 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { byId, monitoredShops, retailers, type Retailer } from "@/lib/pokemon/catalog";
-import { alertRouteLabels, alertRoutes, preferenceView, type AlertRoute } from "@/lib/pokemon/alertRoutes";
+import { alertRouteLabels, alertRoutes, matchesRoutes, preferenceView, type AlertRoute } from "@/lib/pokemon/alertRoutes";
 import { localProduct, maxStores, warehouseItem } from "@/lib/pokemon/local";
 import { nearestZip } from "@/lib/pokemon/zipLocate";
 import { track } from "@/lib/track";
@@ -76,8 +76,13 @@ type Props = {
   removeLocal?: () => void;
   disabled?: boolean;
   setup?: boolean;
-  /** One aspect only, for a dashboard row. Without it the aspects show together (the setup flow, the lightbox). */
+  /**
+   * One aspect only, for a dashboard row. Without it the aspects show together (the setup flow, the lightbox).
+   * A dashboard row lists every retailer and every alert type, whatever products are picked (owner, 2027-01-01).
+   */
   part?: "types" | "stores" | "retailers";
+  /** The dashboard: the in-store switch is always there. With every slot in use, a tap leads to the products. */
+  onFull?: () => void;
   // A link asked for in-store alerts, and the private ZIP did not travel with it.
   zipLost?: boolean;
 };
@@ -218,17 +223,18 @@ function NearbyStock({ ids, local, disabled, zipLost }: Pick<Props, "ids" | "loc
 
 // The member editor keeps one switch, then a ZIP (typed, or read from the
 // device) and the stores around it to tick. In-store reports exist for one Costco item only.
-function StoreStock({ ids, excludedRetailers, onRetailers, local, addLocal, removeLocal, disabled }:
-  Pick<Props, "ids" | "excludedRetailers" | "onRetailers" | "local" | "addLocal" | "removeLocal" | "disabled">) {
+function StoreStock({ ids, excludedRetailers, onRetailers, local, addLocal, removeLocal, disabled, onFull }:
+  Pick<Props, "ids" | "excludedRetailers" | "onRetailers" | "local" | "addLocal" | "removeLocal" | "disabled" | "onFull">) {
   const tip = useId();
   const [all, showAll] = useState(false);
   const { locating, setLocating, locate } = useNearMe(local);
   // Ticking the box can add the one item with in-store reports. Unticking takes that addition back.
   const [added, setAdded] = useState(false);
   const hasLocal = ids.includes(localProduct);
-  if (!local.eligible && !hasLocal && !addLocal) return null;
+  if (!local.eligible && !hasLocal && !addLocal && !onFull) return null;
   const title = byId.get(localProduct)?.title ?? "Costco Mini Tins";
   function activate() {
+    if (!hasLocal && !addLocal) return onFull?.();
     if (!hasLocal) { addLocal?.(); setAdded(true); }
     else if (excludedRetailers.includes("costco")) onRetailers(excludedRetailers.filter(s => s !== "costco"));
     local.toggle(true);
@@ -237,7 +243,7 @@ function StoreStock({ ids, excludedRetailers, onRetailers, local, addLocal, remo
   const note = locatingNotes[locating];
   const about = hasLocal
     ? (local.eligible ? "" : "Turns Costco back on · ") + title + " · Costco item " + warehouseItem
-    : "Adds " + title + " · Costco item " + warehouseItem;
+    : addLocal ? "Adds " + title + " · Costco item " + warehouseItem : "Free a slot to add " + title;
   return (
     <>
       <fieldset disabled={disabled} className="min-w-0">
@@ -281,9 +287,17 @@ function StoreStock({ ids, excludedRetailers, onRetailers, local, addLocal, remo
   );
 }
 
-export function AlertPreferences({ ids, excludedRoutes, excludedRetailers, onRoutes, onRetailers, local, addLocal, removeLocal, disabled, setup, zipLost, part }: Props) {
+export function AlertPreferences({ ids, excludedRoutes, excludedRetailers, onRoutes, onRetailers, local, addLocal, removeLocal, disabled, setup, zipLost, part, onFull }: Props) {
   const view = preferenceView(ids, excludedRetailers, excludedRoutes, local.active);
-  const { available, selected, routes, paused, repair } = view;
+  const { repair } = view;
+  // A dashboard row shows every alert type and every monitored retailer. Together (setup, lightbox) only those
+  // the picked products have.
+  const routes = part ? alertRoutes : view.routes;
+  const available = part ? monitoredShops : view.available;
+  const selected = part ? available.filter(k => !excludedRetailers.includes(k)) : view.selected;
+  // Ticked retailers whose every alert type is off.
+  const paused = part ? selected.filter(s => !matchesRoutes(s, excludedRoutes) && !(local.active && s === "costco" && ids.includes(localProduct)))
+    : view.paused;
   const verifyQueue = excludedRoutes.includes("shipping") && !excludedRoutes.includes("queue") &&
     !excludedRetailers.includes("costco") && ids.some(id => byId.get(id)?.stores.includes("costco"));
   const narrowed = !!excludedRoutes.length || !!excludedRetailers.length;
@@ -297,8 +311,8 @@ export function AlertPreferences({ ids, excludedRoutes, excludedRetailers, onRou
       </Group>}
       {setup ? <NearbyStock ids={ids} local={local} disabled={disabled} zipLost={zipLost} /> : shows("stores") &&
         <StoreStock ids={ids} excludedRetailers={excludedRetailers} onRetailers={onRetailers} local={local}
-          addLocal={addLocal} removeLocal={removeLocal} disabled={disabled} />}
-      {!setup && shows("retailers") && !!available.length && <Group title="Retailers" bare={!!part} all={available.length === selected.length} status={paused.length ? view.active.length + " active" : undefined}
+          addLocal={addLocal} removeLocal={removeLocal} disabled={disabled} onFull={onFull} />}
+      {!setup && shows("retailers") && !!available.length && <Group title="Retailers" bare={!!part} all={available.length === selected.length} status={paused.length ? selected.length - paused.length + " active" : undefined}
         reset={() => onRetailers(excludedRetailers.filter(k => !available.includes(k)))} disabled={disabled}>
         {available.map(k => <Tile key={k} name={k} label={retailers[k]} on={!excludedRetailers.includes(k)}
           change={() => onRetailers(monitoredShops.filter(s => s === k ? !excludedRetailers.includes(k) : excludedRetailers.includes(s)))} />)}

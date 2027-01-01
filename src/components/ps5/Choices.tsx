@@ -55,19 +55,30 @@ function Choice({
     </button>
   );
 }
-export function Products({ r, set, focus }: { focus?: Model } & Props) {
+export function Products({
+  r,
+  set,
+  focus,
+  keep = false,
+}: {
+  focus?: Model;
+  /** The dashboard: one console always stays on, so there is nothing to clear. */
+  keep?: boolean;
+} & Props) {
   const order = focus ? [focus, ...models.filter((m) => m !== focus)] : models;
   return (
     <div className="ps-selection">
       <div className="ps-between ps-step-label">
         <span>Choose one or more</span>
-        <button
-          type="button"
-          className="ps-link"
-          onClick={() => set({ ...r, models: r.models.length === 3 ? [] : [...models] })}
-        >
-          {r.models.length === 3 ? "Clear all" : "Select all"}
-        </button>
+        {!(keep && r.models.length === 3) && (
+          <button
+            type="button"
+            className="ps-link"
+            onClick={() => set({ ...r, models: r.models.length === 3 ? [] : [...models] })}
+          >
+            {r.models.length === 3 ? "Clear all" : "Select all"}
+          </button>
+        )}
       </div>
       {order.map((m) => (
         <Choice
@@ -280,6 +291,14 @@ export function withRetailer(r: Rules, s: Seller): Rules {
         );
   return { ...r, shops, routes: paths, stores: r.stores.filter((k) => !k.startsWith(s + "-")) };
 }
+/** Costco on. It has in-store alerts only, so they come with it. */
+export function withCostco(r: Rules): Rules {
+  return {
+    ...r,
+    shops: r.shops.includes("costco") ? r.shops : [...r.shops, "costco"],
+    routes: r.routes.includes("in-store") ? r.routes : [...r.routes, "in-store"],
+  };
+}
 /** The retailers a member can tick: Costco only with in-store alerts. */
 export const offeredSellers = (r: Rules) => sellers.filter((s) => s !== "costco" || r.routes.includes("in-store"));
 
@@ -289,10 +308,19 @@ export function AlertTypes({
   set,
   standard = false,
   heading = true,
-}: { standard?: boolean; heading?: boolean } & Props) {
+  plus,
+  local = false,
+}: {
+  standard?: boolean;
+  heading?: boolean;
+  /** The dashboard of a Standard member: the local types are listed too, tagged Plus, and a tap asks for Plus. */
+  plus?: (k: Route) => void;
+  /** The local types only: the upgrade in the dashboard's stores row. */
+  local?: boolean;
+} & Props) {
   return (
     <section className="ps-option" data-part="types">
-      {(heading || !standard) && (
+      {(heading || !standard) && !local && (
         <div className="ps-between">
           {heading && <h3>Alert types</h3>}
           {!standard && <span className="ps-small">Local options · Plus</span>}
@@ -300,18 +328,40 @@ export function AlertTypes({
       )}
       <div className="ps-grid-2">
         {routes
-          .filter((k) => !standard || !localRoute(k))
-          .map((k) => (
-            <Choice key={k} on={() => set(withRoute(r, k))} pressed={r.routes.includes(k)}>
-              <Icon name={k} size={17} />
-              <span>{routeLabel[k]}</span>
-            </Choice>
-          ))}
+          .filter((k) => (local ? localRoute(k) : !!plus || !standard || !localRoute(k)))
+          .map((k) => {
+            const gated = !!plus && localRoute(k);
+            return (
+              <Choice
+                key={k}
+                on={() => (gated ? plus(k) : set(withRoute(r, k)))}
+                pressed={!gated && r.routes.includes(k)}
+              >
+                <Icon name={k} size={17} />
+                <span>{routeLabel[k]}</span>
+                {gated && <span className="ps-plus">Plus</span>}
+              </Choice>
+            );
+          })}
       </div>
     </section>
   );
 }
-export function Retailers({ r, set, focus, heading = true }: { focus?: Seller; heading?: boolean } & Props) {
+export function Retailers({
+  r,
+  set,
+  focus,
+  heading = true,
+  all = false,
+  plus,
+}: {
+  focus?: Seller;
+  heading?: boolean;
+  /** The dashboard: every retailer is listed, whatever is picked. Costco is on only with in-store alerts. */
+  all?: boolean;
+  /** The dashboard of a Standard member: Costco is tagged Plus, and a tap asks for Plus. */
+  plus?: () => void;
+} & Props) {
   const order = focus ? [focus, ...sellers.filter((s) => s !== focus)] : sellers;
   return (
     <section className="ps-option" data-part="retailers">
@@ -323,12 +373,21 @@ export function Retailers({ r, set, focus, heading = true }: { focus?: Seller; h
       </div>
       <div className="ps-grid-2">
         {order
-          .filter((s) => s !== "costco" || r.routes.includes("in-store"))
-          .map((s) => (
-            <Choice key={s} pressed={r.shops.includes(s)} on={() => set(withRetailer(r, s))}>
-              <span>{shopNames[s]}</span>
-            </Choice>
-          ))}
+          .filter((s) => all || s !== "costco" || r.routes.includes("in-store"))
+          .map((s) => {
+            const gated = !!plus && s === "costco";
+            const on = r.shops.includes(s) && (s !== "costco" || r.routes.includes("in-store"));
+            return (
+              <Choice
+                key={s}
+                pressed={!gated && on}
+                on={() => (gated ? plus() : set(s === "costco" && !on ? withCostco(r) : withRetailer(r, s)))}
+              >
+                <span>{shopNames[s]}</span>
+                {gated && <span className="ps-plus">Plus</span>}
+              </Choice>
+            );
+          })}
       </div>
     </section>
   );

@@ -45,16 +45,27 @@ function Choice({
     </button>
   );
 }
-export function Products({ r, set, focus }: { focus?: Model } & Props) {
+export function Products({
+  r,
+  set,
+  focus,
+  keep = false,
+}: {
+  focus?: Model;
+  /** The dashboard: one card always stays on, so there is nothing to clear. */
+  keep?: boolean;
+} & Props) {
   const order = focus ? [focus, ...models.filter((m) => m !== focus)] : models;
   const all = r.models.length === models.length;
   return (
     <div className="ps-selection">
       <div className="ps-between ps-step-label">
         <span>Choose one or more</span>
-        <button type="button" className="ps-link" onClick={() => set({ ...r, models: all ? [] : [...models] })}>
-          {all ? "Clear all" : "Select all"}
-        </button>
+        {!(keep && all) && (
+          <button type="button" className="ps-link" onClick={() => set({ ...r, models: all ? [] : [...models] })}>
+            {all ? "Clear all" : "Select all"}
+          </button>
+        )}
       </div>
       {order.map((m) => (
         <Choice

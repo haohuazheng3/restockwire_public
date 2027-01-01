@@ -10,16 +10,18 @@ import { capLabel } from "@/lib/gpu/limits";
 import { describeError, forget, post } from "@/lib/gpu/client";
 import { PhonePushSetup } from "@/components/push/PhonePushSetup";
 import { usePush } from "@/components/push/usePush";
-import { Count, Section } from "@/components/alerts/Section";
+import { Count, Section, openSection } from "@/components/alerts/Section";
 import { BellIcon, BoxIcon, CardIcon, ShopIcon, TagIcon, TruckIcon } from "@/components/account/icons";
-import { DraftState, Pill, SaveBar, SumBanner } from "@/components/account/DashKit";
+import { Pill, SaveAlert, SavePill, SumBanner, type Saving } from "@/components/account/DashKit";
+import { useAutosave } from "@/components/account/useAutosave";
 import { DASHBOARD_GROUP } from "@/lib/dashboard";
 import { track } from "@/lib/track";
 
 // My graphics card alerts: the PS5 dashboard with cards in it, as one accordion of folded rows, each about one
 // thing. One plan, online retailers only, so there are no stores and no plan changes. Email is always on and has
-// no switch; Phone Push is the optional extra. The rows edit one shared draft of the rules; the save bar shows
-// while the draft differs from what is saved.
+// no switch; Phone Push is the optional extra. Nothing has a save button (the owner, 2027-01-01): a pick shows at
+// once and saves at once, and the sum line says how that went. The Retailers and Alert types rows list every
+// retailer and every alert type, whatever cards are picked.
 type Account = {
   usd: Plan;
   active: boolean;
@@ -39,6 +41,23 @@ type Change = "cancel" | "resume";
 const keyOf = (r: Rules) =>
   JSON.stringify([[...r.models].sort(), [...r.shops].sort(), [...r.routes].sort(), r.models.map((m) => r.caps[m])]);
 const plural = (n: number, word: string) => n + " " + word + (n === 1 ? "" : "s");
+type Hint = { row: string; text: string };
+/** A tap that cannot stand is not taken: the last card, the last retailer and shipping stay on. */
+function refused(next: Rules): Hint | null {
+  if (!next.models.length) return { row: "cards", text: "One card stays on." };
+  if (!next.shops.length) return { row: "retailers", text: "One retailer stays on." };
+  if (!next.routes.includes("shipping")) return { row: "types", text: "Shipping stays on." };
+  return null;
+}
+/** The row a problem is in. */
+const rowOf = (problem: string) =>
+  problem.includes("price")
+    ? "price"
+    : problem.includes("card")
+      ? "cards"
+      : /retailer|Best Buy/.test(problem)
+        ? "retailers"
+        : "types";
 
 export function Dashboard(props: Props) {
   const { plan, settings, paid, publicKey, email } = props;
@@ -48,17 +67,21 @@ export function Dashboard(props: Props) {
     [error, fail] = useState(""),
     [pending, busy] = useState("");
   const [action, ask] = useState<Change>();
-  // The picks the last save sent: until the page comes back with them, the draft is not "unsaved".
-  const [sent, setSent] = useState("");
+  // What the server holds, as far as this page knows: the rules it opened with, then each save that went through.
+  const [held, hold] = useState(settings?.rules);
+  // This page has saved since it opened. Its own record is then newer than the page data it gets back.
+  const [mine, setMine] = useState(false);
   // Counts the times the draft started again, so the price boxes drop what was typed.
   const [round, turn] = useState(0);
   const [rules, change] = useState<Rules>(settings?.rules ?? defaults(["5090"]));
   const [edits, setEdits] = useState<PriceEdits>({});
-  const [editorError, warn] = useState("");
+  // A tap that was not taken, and the row it was in.
+  const [hint, setHint] = useState<Hint | null>(null);
+  // A switch shows its new side at once; the page data catches up after the request.
+  const [flip, setFlip] = useState<{ push?: boolean; paused?: boolean }>({});
   const clearMessage = () => {
     note("");
     fail("");
-    warn("");
   };
   const confirmBox = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -74,15 +97,46 @@ export function Dashboard(props: Props) {
     ask(choice);
   }
   const base = settings?.rules;
-  // What is saved changed (a save came back, or another tab saved): the draft starts again from it.
+  // The page came back with other rules. Before anything was saved from here they are the newer ones and the
+  // picks start again from them; after that this page's record is the newer one, and a pick is never put back.
   const baseKey = base ? keyOf(base) : "";
   const [seen, see] = useState(baseKey);
   if (seen !== baseKey) {
     see(baseKey);
-    if (base) change(base);
-    setEdits({});
-    turn(round + 1);
+    if (base && !mine) {
+      if (!held || keyOf(rules) === keyOf(held)) {
+        change(base);
+        setEdits({});
+        turn(round + 1);
+      }
+      hold(base);
+    }
   }
+  const flags = settings ? settings.push_on + "," + settings.paused : "";
+  const [flagsSeen, seeFlags] = useState(flags);
+  if (flagsSeen !== flags) {
+    seeFlags(flags);
+    setFlip({});
+  }
+  const editing = !!plan?.active && !!held;
+  // A typed price that the rules would refuse is not sent, and the saved rules stay.
+  const badPrice = invalidPrice(rules.models, edits);
+  const problem = !editing ? "" : badPrice ? "Correct or clear the highlighted prices." : optionError(rules);
+  const auto = useAutosave<Rules>({
+    value: editing ? rules : null,
+    saved: held ?? null,
+    keyOf,
+    problem,
+    send: async (value) => {
+      await post({ action: "save", rules: normalizeRules(value) }, "", undefined, true);
+    },
+    describe: describeError,
+    onSaved(value) {
+      hold(value);
+      setMine(true);
+    },
+    settle: () => router.refresh(),
+  });
   const push = usePush(publicKey, "gpu");
   const used = useRef(false);
   useEffect(() => {
@@ -116,30 +170,33 @@ export function Dashboard(props: Props) {
       clearTimeout(timer);
     };
   }, [plan?.active, plan?.usd, paid, waiting, router]);
+  // The requests that are not a pick: a test, a switch, and the plan actions.
   async function submit(event: string, fields: object = {}, success = "Updated") {
-    if (pending) return;
+    if (pending) return false;
     busy(event);
     clearMessage();
-    const saving = event === "save";
     try {
       const result = await post({ action: event, ...fields });
       if (result.url) {
         location.assign(result.url);
-        return;
-      }
-      if (saving && "rules" in fields) {
-        change(fields.rules as Rules);
-        setSent(keyOf(fields.rules as Rules));
+        return true;
       }
       note(success);
       ask(undefined);
       router.refresh();
+      return true;
     } catch (e) {
-      if (saving) warn(describeError(e));
-      else fail(describeError(e));
+      fail(describeError(e));
+      return false;
     } finally {
       busy("");
     }
+  }
+  async function toggle(channel: "push" | "pause", enabled: boolean) {
+    const side = channel === "push" ? "push" : "paused";
+    setFlip((f) => ({ ...f, [side]: enabled }));
+    // Not saved: the switch goes back to where it was.
+    if (!(await submit("notify", { channel, enabled }))) setFlip((f) => ({ ...f, [side]: !enabled }));
   }
   if (!plan?.active && paid)
     return (
@@ -171,24 +228,11 @@ export function Dashboard(props: Props) {
         )}
       </div>
     );
-  const dirty = !!base && keyOf(rules) !== keyOf(base) && keyOf(rules) !== sent;
-  const edit = (r: Rules) => {
-    change(r);
-    warn("");
-  };
-  function discard() {
-    clearMessage();
-    setEdits({});
-    change(base ?? defaults(["5090"]));
-    turn(round + 1);
-  }
-  function save() {
-    const problem = invalidPrice(rules.models, edits) ? "Correct or clear the highlighted prices." : optionError(rules);
-    if (problem) {
-      warn(problem);
-      return;
-    }
-    void submit("save", { rules: normalizeRules(rules) }, "Alerts saved.");
+  // A pick is shown at once. The effect that follows the render sends it, or holds it while a price is wrong.
+  function edit(next: Rules) {
+    const stop = refused(next);
+    setHint(stop);
+    if (!stop) change(next);
   }
   const confirmations: Record<Change, [string, string, string]> = {
     cancel: [
@@ -198,22 +242,41 @@ export function Dashboard(props: Props) {
     ],
     resume: ["Resume renewal?", "Your next renewal is $" + plan.usd + " on " + plan.renewal + ".", "Resume renewal"],
   };
-  const editing = plan.active && !!base;
-  const shops = sellers.filter((s) => rules.shops.includes(s));
-  const caps = [...new Set(rules.models.map((m) => capLabel(rules.caps[m])))];
+  // The sum line and the row summaries say what is saved; the tiles show the picks as they are tapped.
+  const kept = held ?? rules;
+  const shops = sellers.filter((s) => kept.shops.includes(s));
+  const caps = [...new Set(kept.models.map((m) => capLabel(kept.caps[m])))];
+  const saving: Saving = {
+    status: auto.status,
+    error: auto.error,
+    // A price that is not valid never reaches the rules, so it is counted here.
+    unsaved: auto.unsaved || (editing && badPrice),
+    problem,
+    onRetry: auto.retry,
+    onShow: () => openSection(rowOf(problem)),
+  };
+  // In its row: the tap that was not taken.
+  const rowNote = (row: string) =>
+    hint?.row === row ? (
+      <p role="status" className="ps-small ps-row-note">
+        {hint.text}
+      </p>
+    ) : null;
+  const pushOn = flip.push ?? !!settings?.push_on;
+  const paused = flip.paused ?? !!settings?.paused;
   const planLine = !plan.active
     ? "Check your payment method in Billing."
     : plan.canceling
       ? "Ends " + plan.renewal
       : "Renews " + plan.renewal;
-  const bar = editing && dirty;
   return (
     <>
       {editing && (
         <SumBanner
-          figures={plural(rules.models.length, "card") + " × " + plural(shops.length, "retailer")}
-          note={rules.routes.map((k) => routeLabel[k]).join(" · ")}
-          state={<DraftState dirty={dirty} paused={!!settings?.paused} />}
+          figures={plural(kept.models.length, "card") + " × " + plural(shops.length, "retailer")}
+          note={kept.routes.map((k) => routeLabel[k]).join(" · ")}
+          state={<SavePill {...saving} />}
+          alert={<SaveAlert {...saving} />}
         />
       )}
       {settings && plan.active && (
@@ -225,9 +288,9 @@ export function Dashboard(props: Props) {
           defaultOpen={false}
           status={
             <>
-              {settings.paused && <Pill tone="warn">Paused</Pill>}
+              {paused && <Pill tone="warn">Paused</Pill>}
               <Pill tone="ok">Email on</Pill>
-              <Pill tone={settings.push_on ? "ok" : "mute"}>{settings.push_on ? "Push on" : "Push off"}</Pill>
+              <Pill tone={pushOn ? "ok" : "mute"}>{pushOn ? "Push on" : "Push off"}</Pill>
             </>
           }
         >
@@ -265,15 +328,15 @@ export function Dashboard(props: Props) {
             ) : (
               <PhonePushSetup push={push} />
             )}
-            {(push.status === "on" || settings.push_on) && (
+            {(push.status === "on" || pushOn) && (
               <button
                 type="button"
                 role="switch"
                 aria-label="Graphics card Phone Push alerts"
                 className="ps-switch"
                 disabled={!!pending}
-                aria-checked={settings.push_on}
-                onClick={() => submit("notify", { channel: "push", enabled: !settings.push_on })}
+                aria-checked={pushOn}
+                onClick={() => toggle("push", !pushOn)}
               >
                 <span />
               </button>
@@ -281,18 +344,14 @@ export function Dashboard(props: Props) {
           </div>
           <div className="ps-row">
             <div className="ps-copy">
-              <b>{settings.paused ? "Alerts paused" : "Alerts on"}</b>
-              {settings.paused && <small>Your subscription still renews unless canceled.</small>}
+              <b>{paused ? "Alerts paused" : "Alerts on"}</b>
+              {paused && <small>Your subscription still renews unless canceled.</small>}
             </div>
-            <button
-              className="ps-link"
-              disabled={!!pending}
-              onClick={() => submit("notify", { channel: "pause", enabled: !settings.paused })}
-            >
-              {settings.paused ? "Resume alerts" : "Pause alerts"}
+            <button className="ps-link" disabled={!!pending} onClick={() => toggle("pause", !paused)}>
+              {paused ? "Resume alerts" : "Pause alerts"}
             </button>
           </div>
-          {push.status === "on" && !settings.push_on && (
+          {push.status === "on" && !pushOn && (
             <p className="ps-small">Turn on the switch to receive graphics card alerts on connected devices.</p>
           )}
           {(push.error || push.notice) && (
@@ -309,11 +368,12 @@ export function Dashboard(props: Props) {
             group={DASHBOARD_GROUP}
             icon={<BoxIcon />}
             title="Cards"
-            badge={<Count n={rules.models.length} />}
-            summary={rules.models.length ? rules.models.map((m) => label(m)).join(" · ") : "None selected"}
+            badge={<Count n={kept.models.length} />}
+            summary={kept.models.length ? kept.models.map((m) => label(m)).join(" · ") : "None selected"}
             defaultOpen={false}
           >
-            <Products r={rules} set={edit} />
+            <Products r={rules} set={edit} keep />
+            {rowNote("cards")}
           </Section>
           <Section
             id="price"
@@ -323,7 +383,10 @@ export function Dashboard(props: Props) {
             summary={caps.length ? caps.join(" · ") : "Pick a card first"}
             defaultOpen={false}
           >
-            <PriceLimit key={round} r={rules} set={edit} edits={edits} onEdits={setEdits} />
+            {/* A typed price saves after a pause in the typing, on Enter, or when the box is left. */}
+            <div onInput={auto.typing} onBlur={auto.flush} onKeyDown={(e) => e.key === "Enter" && auto.flush()}>
+              <PriceLimit key={round} r={rules} set={edit} edits={edits} onEdits={setEdits} />
+            </div>
           </Section>
           <Section
             id="retailers"
@@ -335,17 +398,19 @@ export function Dashboard(props: Props) {
             defaultOpen={false}
           >
             <Retailers r={rules} set={edit} heading={false} />
+            {rowNote("retailers")}
           </Section>
           <Section
             id="types"
             group={DASHBOARD_GROUP}
             icon={<TruckIcon />}
             title="Alert types"
-            badge={<Count n={rules.routes.length} />}
-            summary={rules.routes.length ? rules.routes.map((k) => routeLabel[k]).join(" · ") : "None selected"}
+            badge={<Count n={kept.routes.length} />}
+            summary={kept.routes.length ? kept.routes.map((k) => routeLabel[k]).join(" · ") : "None selected"}
             defaultOpen={false}
           >
             <AlertTypes r={rules} set={edit} heading={false} />
+            {rowNote("types")}
           </Section>
         </>
       )}
@@ -388,22 +453,8 @@ export function Dashboard(props: Props) {
           </div>
         )}
       </Section>
-      <SaveBar
-        show={bar}
-        label={pending ? "Saving…" : "Save alerts"}
-        busy={!!pending}
-        disabled={!rules.models.length}
-        message={editorError || undefined}
-        bad={!!editorError}
-        onSave={save}
-        onDiscard={discard}
-      />
-      {(message || error || (pending && !bar)) && (
-        <div
-          className={"ps-notice" + (error ? " ps-error" : "")}
-          role="status"
-          style={bar ? { bottom: 132 } : undefined}
-        >
+      {(message || error || pending) && (
+        <div className={"ps-notice" + (error ? " ps-error" : "")} role="status">
           {error || message || "Saving…"}
           {error && (
             <button className="ps-icon-btn" type="button" aria-label="Dismiss" onClick={clearMessage}>

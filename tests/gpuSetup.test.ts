@@ -407,17 +407,22 @@ describe("My graphics card alerts", () => {
     );
   });
 
-  it("saves the cards and limits, tests both channels, and has cancel and resume as its only plan actions", () => {
-    expect(dashboard).toContain('void submit("save", { rules: normalizeRules(rules) }, "Alerts saved.");');
+  it("saves each pick at once, tests both channels, and has cancel and resume as its only plan actions", () => {
+    // No save button: the picks go out by themselves, one request at a time (lib/autosave).
+    expect(dashboard).toContain("useAutosave<Rules>(");
+    expect(dashboard).toContain('await post({ action: "save", rules: normalizeRules(value) }, "", undefined, true);');
+    expect(dashboard).not.toMatch(/SaveBar|submit\("save"/);
     // The setup's own events stay the setup's: an edit here is not counted as a setup step.
     expect(dashboard).not.toMatch(/trackOptions|gpu_options_selected|gpu_products_selected/);
     expect(dashboard).toContain('submit("email-test", {}, "Test email sent.")');
-    expect(dashboard).toContain('submit("notify", { channel: "pause", enabled: !settings.paused })');
-    expect(dashboard).toContain('submit("notify", { channel: "push", enabled: !settings.push_on })');
+    // The two switches flip at once and go back if the request fails.
+    expect(dashboard).toContain('toggle("pause", !paused)');
+    expect(dashboard).toContain('toggle("push", !pushOn)');
+    expect(dashboard).toContain('submit("notify", { channel, enabled })');
     expect(dashboard).toContain('submit("portal")');
     expect(dashboard).toContain('type Change = "cancel" | "resume";');
     expect(dashboard).toContain('usePush(publicKey, "gpu")');
-    // A typed price that the rules would refuse stops the save.
+    // A typed price that the rules would refuse is not sent.
     expect(dashboard).toContain("invalidPrice(rules.models, edits)");
     // Coming back from Stripe: confirm, then the page reads the plan again.
     expect(dashboard).toContain('(await post({ action: "confirm" })).active');

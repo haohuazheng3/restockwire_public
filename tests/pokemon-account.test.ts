@@ -35,6 +35,8 @@ const { default: Page } = await import("@/app/account/pokemon/page");
 const render = async (query: Record<string, string> = {}) =>
   renderToStaticMarkup(await Page({ searchParams: Promise.resolve(query) }));
 const selectedProducts = (page: string) => page.match(/<input[^>]*name="products"[^>]*checked=""/g) ?? [];
+/** The dashboard saves each pick at once (owner, 2027-01-01): no button keeps or drops picks. */
+const saveButton = /<button[^>]*>(?:Save\b[^<]*|Discard|Undo)</;
 const add = products[0].id;
 const sub: Membership = {
   id: "p",
@@ -133,7 +135,9 @@ describe("Pokémon account page", () => {
       expect(page).not.toMatch(/Online alerts unavailable|Awaiting stock confirmation/);
       expect(page).not.toContain("Costco alerts are temporarily unavailable for selected bundles");
       expect(page).not.toContain("products recently checked");
-      expect(selectedProducts(page)).toHaveLength(1);
+      // A saved product is ticked. One a link asks for waits for a tap: a link alone changes no alerts.
+      expect(selectedProducts(page)).toHaveLength(ids.length);
+      if (!ids.length) expect(page).toContain("Add to my alerts");
     }
   });
   it("opens Costco checkout with no stock reading at all", async () => {
@@ -165,7 +169,10 @@ describe("Pokémon account page", () => {
     expect(page).not.toContain("Checkout ·");
     membership.mockResolvedValueOnce({ sub, ids: [add], limit: 5 });
     const normal = await render({ step: "3", picks: products[1].id });
-    expect(normal).toContain("Save 2 products");
+    // One more pick from a link: offered, not ticked. The dashboard has no save button.
+    expect(normal).toContain("Add to my alerts");
+    expect(selectedProducts(normal)).toHaveLength(1);
+    expect(normal).not.toMatch(saveButton);
   });
   it("starts with all available retailers and displays saved filters without applying a shared link", async () => {
     membership.mockResolvedValueOnce({ sub, ids: [add], limit: 5 });
@@ -178,16 +185,21 @@ describe("Pokémon account page", () => {
     expect(page).toMatch(/aria-label="Amazon"[^>]*checked/);
     expect(page).toContain("Setup excludes Amazon.");
     expect(page).toContain("Use setup filter");
-    expect(page).toContain("Products saved");
+    expect(page).toMatch(/data-tone="ok">Saved</);
     expect(page).not.toContain("Save retailers");
   });
-  it("blocks saving a new product when its only retailer is disabled", async () => {
+  it("does not tick a linked product whose only retailer is off, and saves nothing by itself", async () => {
     const exclusive = products.find((p) => p.stores.length === 1 && p.stores[0] === "costco")!;
     membership.mockResolvedValueOnce({ sub, ids: [add], limit: 5, excludedRetailers: ["costco"] });
     const page = await render({ add: exclusive.id });
-    expect(page).toContain("No retailer for " + exclusive.title);
-    expect(page).toContain("Review retailer selection");
-    expect(page).toMatch(/<button[^>]*disabled=""[^>]*>Save 2 products/);
+    // The product is one tap away. Ticked with its retailer off it is not sent (lib/autosave: held picks).
+    expect(page).toContain("Add to my alerts");
+    expect(selectedProducts(page)).toHaveLength(1);
+    expect(page).not.toContain("No retailer for " + exclusive.title);
+    expect(page).toMatch(/data-tone="ok">Saved</);
+    expect(page).not.toMatch(saveButton);
+    // Costco is listed although it is off and the saved product is not sold there.
+    expect(page).toMatch(/data-name="costco"/);
   });
   it("lists the enabled stores of a saved product without a stock label", async () => {
     membership.mockResolvedValueOnce({ sub, ids: [add], limit: 5, excludedRetailers: ["target"] });
@@ -203,24 +215,29 @@ describe("Pokémon account page", () => {
       expect(page).toContain("Checkout · $5/mo");
     }
   });
-  it("displays saved limits and applies a link's proposed limits to additions only", async () => {
+  it("displays saved limits and keeps a link's proposed limits for its additions", async () => {
     membership.mockResolvedValueOnce({ sub, ids: [add], limit: 5, caps: { [add]: 4599 }, emailEnabled: true });
     const page = await render({ picks: [add, products[1].id].join(","), caps: "1.10999" });
     expect(page).toContain('value="45.99"');
-    expect(page).toContain('value="109.99"');
+    // The addition is offered, not ticked: its limit comes along with the tap.
+    expect(page).toContain("Picks from your link.");
+    expect(page).toContain("Add to my alerts");
+    expect(page).not.toContain('value="109.99"');
     expect(page).not.toContain('value="0.01"');
-    expect(page.match(/Maximum price in USD for/g)).toHaveLength(2);
-    expect(page).toContain("Save 2 products");
+    expect(page.match(/Maximum price in USD for/g)).toHaveLength(1);
+    expect(page).not.toMatch(saveButton);
   });
-  it("offers the catalog price for an existing product only as a draft pending explicit save", async () => {
+  it("offers the catalog price for an existing product as one tap, and keeps the saved limit until then", async () => {
     const cents = priceGuide(add).cents;
     const links: Record<string, string>[] = [{ add, msrp: "1" }, { picks: add, caps: String(cents) }];
     for (const query of links) {
       membership.mockResolvedValueOnce({ sub, ids: [add], limit: 5, caps: { [add]: 1 } });
       const page = await render(query);
-      expect(page).toContain('value="' + (cents / 100).toFixed(2) + '"');
-      expect(page).toContain("Review the new price limit and save below.");
-      expect(page).toContain("Save 1 product");
+      expect(page).toContain("Limit from your link · $" + (cents / 100).toFixed(2));
+      expect(page).toContain("Use this limit");
+      expect(page).toContain('value="0.01"');
+      expect(page).not.toContain('value="' + (cents / 100).toFixed(2) + '"');
+      expect(page).not.toMatch(saveButton);
     }
   });
   it("shows the automatically saved list after payment", async () => {
@@ -228,18 +245,20 @@ describe("Pokémon account page", () => {
     const page = await render({ paid: "1" });
     expect(page).toContain("Your product list is saved");
     expect(page.indexOf("Plan active.")).toBeLessThan(page.indexOf('id="pokemon-notifications"'));
-    expect(page).toContain("Products saved");
+    expect(page).toMatch(/data-tone="ok">Saved</);
     expect(page).not.toContain("/account#notifications");
     expect(page).not.toContain("iPhone pickup");
     expect(page).toContain("Push setup");
     expect(page).not.toContain("Checkout ·");
   });
-  it("preselects the requested product after payment and requires an explicit save", async () => {
+  it("offers the requested product after payment as one tap", async () => {
     membership.mockResolvedValueOnce({ sub, ids: [], limit: 5 });
     const page = await render({ paid: "1", add });
     expect(page).toContain("Push setup");
-    expect(page).toContain("Save 1 product");
-    expect(selectedProducts(page)).toHaveLength(1);
+    expect(page).toContain("Add to my alerts");
+    expect(page).toMatch(/>Choose a product</);
+    expect(selectedProducts(page)).toHaveLength(0);
+    expect(page).not.toMatch(saveButton);
     expect(page).toContain("/pokemon/help/manage-membership");
     expect(page).toContain("/pokemon/help/notifications");
   });
@@ -261,5 +280,5 @@ it("filters saved Pokémon choices by package without removing hidden saved item
   expect(page).toMatch(/aria-pressed="true"[^>]*>Tin<\/button>/);
   expect(page.match(/name="products"/g)).toHaveLength(4);
   expect(page).toContain("Mini Tin");
-  expect(page).toContain("Products saved");
+  expect(page).toMatch(/data-tone="ok">Saved</);
 });
