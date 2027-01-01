@@ -17,7 +17,7 @@ import {
   directoryRequest,
   type Warehouse,
 } from "./costcoProtocol";
-import { BadReading, CostcoTransport, RetryLane } from "./costcoTransport";
+import { BadReading, CostcoTransport, RetryLane, onlineGate } from "./costcoTransport";
 import { flushWarehouse, warehousePublisher, type WarehouseSink, type WarehouseNotice } from "./costcoPublish";
 
 import { publishQueues, type QueueSink } from "./costcoQueue";
@@ -257,6 +257,7 @@ export function queue(t: CostcoTransport) {
 async function lane(l: Lane, j: CostcoJournal, signal: AbortSignal, extra: string[] = []) {
   try {
     if (j.halted(l)) {
+      if (l === "online") onlineGate.halted = true;
       j.logHalt(l);
       return;
     }

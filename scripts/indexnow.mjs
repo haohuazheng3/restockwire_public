@@ -10,7 +10,7 @@ const KEY = "4bd1955b2d5e299065d307a1a903f28b";
 const base = `https://${HOST}`;
 let urls = process.argv.slice(2).map((p) => (p.startsWith("http") ? p : base + p));
 if (urls.length === 0) {
-  const xml = (await Promise.all(["sitemap.xml", "sitemap-costco.xml", "sitemap-ps5.xml", "sitemap-gpu.xml"].map(async (name) => {
+  const xml = (await Promise.all(["sitemap.xml", "sitemap-costco.xml", "sitemap-ps5.xml", "sitemap-gpu.xml", "sitemap-gold.xml"].map(async (name) => {
     const response = await fetch(base + "/" + name);
     if (!response.ok) throw new Error(name + " unavailable");
     return response.text();

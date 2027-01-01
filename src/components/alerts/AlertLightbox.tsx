@@ -52,7 +52,7 @@ export function AlertLightbox() {
     reopened.current = true;
     if (isSignedIn) { clearPendingSignIn(); clearSignInRetry(); return; }
     const p = retry ?? readPendingSignIn();
-    if (p?.href && p.href !== "/ps5?setup=resume" && p.href !== "/gpu?setup=resume" && !pendingPokemonSetup(p.href) && !ref.current?.open) openAlertLightbox(p.href);
+    if (p?.href && p.href !== "/ps5?setup=resume" && p.href !== "/gpu?setup=resume" && p.href !== "/gold?setup=resume" && !pendingPokemonSetup(p.href) && !ref.current?.open) openAlertLightbox(p.href);
   }, [isLoaded, isSignedIn]);
 
   const hide = useCallback(() => ref.current?.close(), []);

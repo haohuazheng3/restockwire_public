@@ -12,6 +12,7 @@ export function Footer() {
         {board === "pokemon" && <Link href="/pokemon/help">Pokémon help</Link>}
         {board === "ps5" && <Link href="/ps5/help">PS5 help</Link>}
         {board === "gpu" && <Link href="/gpu/help">Graphics card help</Link>}
+        {board === "gold" && <Link href="/gold/help">Gold help</Link>}
         <Link href="/contact">Contact</Link>
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>

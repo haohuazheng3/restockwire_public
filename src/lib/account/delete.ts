@@ -27,7 +27,9 @@ async function endSubscriptions(userId: string): Promise<string[]> {
     union all select session_id from ps5_checkouts p where user_id=${userId} and activated is null and session_id is not null
     and not exists(select from ps5_subscriptions s where s.user_id=p.user_id and s.created_at>=p.created_at and s.status in ('incomplete_expired','canceled'))
     union all select session_id from gpu_checkouts p where user_id=${userId} and activated is null and session_id is not null
-    and not exists(select from gpu_subscriptions s where s.user_id=p.user_id and s.created_at>=p.created_at and s.status in ('incomplete_expired','canceled'))`);
+    and not exists(select from gpu_subscriptions s where s.user_id=p.user_id and s.created_at>=p.created_at and s.status in ('incomplete_expired','canceled'))
+    union all select session_id from gold_checkouts p where user_id=${userId} and activated is null and session_id is not null
+    and not exists(select from gold_subscriptions s where s.user_id=p.user_id and s.created_at>=p.created_at and s.status in ('incomplete_expired','canceled'))`);
   for (const { session_id } of pending.rows) {
     const session = await stripe().checkout.sessions.retrieve(session_id);
     if (session.status === "open") await stripe().checkout.sessions.expire(session_id);
@@ -38,7 +40,8 @@ async function endSubscriptions(userId: string): Promise<string[]> {
       from users u left join subscriptions s on s.user_id = u.id where u.id = ${userId}
       union all select id,status,customer from pokemon_subscriptions where user_id=${userId}
       union all select id,status,customer from ps5_subscriptions where user_id=${userId}
-      union all select id,status,customer from gpu_subscriptions where user_id=${userId}`);
+      union all select id,status,customer from gpu_subscriptions where user_id=${userId}
+      union all select id,status,customer from gold_subscriptions where user_id=${userId}`);
   const rows = found.rows as { id: string | null; status: string | null; customer: string | null }[];
   const ids = new Set(rows.filter((r) => r.id && stillRunning(r.status)).map((r) => r.id as string));
   // Stripe's own list too: a subscription our table missed must not outlive the account. Only ones made for this

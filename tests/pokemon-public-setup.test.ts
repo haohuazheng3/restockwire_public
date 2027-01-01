@@ -746,8 +746,10 @@ describe("public Pokémon alert setup entry points", () => {
   it("keeps each board's Explore and Pricing links separate and setup in the page, search and footer", async () => {
     for (const path of ["/", "/pokemon", "/pokemon/us"]) {
       const html = await nav(path);
-      expect(html.match(/<a /g)).toHaveLength(5);
-      expect(html).toMatch(/Pokémon Live.*PS5 Live.*GPU Live.*Explore.*Pricing/);
+      expect(html.match(/<a /g)).toHaveLength(6);
+      expect(html).toMatch(/Pokémon Live.*PS5 Live.*GPU Live.*Gold Live.*Explore.*Pricing/);
+      expect(html).toContain('href="/gold"');
+      expect(html).not.toContain('href="/gold/pricing"');
       expect(html).toContain('href="/ps5"');
       expect(html).toContain('href="/gpu"');
       expect(html).not.toContain('href="/gpu/pricing"');
@@ -764,6 +766,11 @@ describe("public Pokémon alert setup entry points", () => {
     expect(gpu).toContain('href="/gpu/us"');
     expect(gpu).not.toContain('href="/pokemon/pricing"');
     expect(gpu).not.toContain('href="/ps5/pricing"');
+    const gold = await nav("/gold/us/types/oz-bars");
+    expect(gold).toContain('href="/gold/pricing"');
+    expect(gold).toContain('href="/gold/us"');
+    expect(gold).not.toContain('href="/pokemon/pricing"');
+    expect(gold).not.toContain('href="/gpu/pricing"');
     expect(await nav("/account/pokemon")).not.toContain("Duo Live");
     expect(await nav("/account")).not.toContain("Pokémon Live");
     await checkNavigation("/pokemon", [setupPath]);

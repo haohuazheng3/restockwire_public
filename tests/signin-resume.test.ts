@@ -114,7 +114,7 @@ describe("a sign-in waiting for its emailed code", () => {
 
     const lightbox = readFileSync("src/components/alerts/AlertLightbox.tsx", "utf8");
     expect(lightbox).toContain("if (isSignedIn) { clearPendingSignIn(); clearSignInRetry(); return; }");
-    expect(lightbox).toContain('if (p?.href && p.href !== "/ps5?setup=resume" && p.href !== "/gpu?setup=resume" && !pendingPokemonSetup(p.href) && !ref.current?.open) openAlertLightbox(p.href);');
+    expect(lightbox).toContain('if (p?.href && p.href !== "/ps5?setup=resume" && p.href !== "/gpu?setup=resume" && p.href !== "/gold?setup=resume" && !pendingPokemonSetup(p.href) && !ref.current?.open) openAlertLightbox(p.href);');
     // Closed by hand: it does not open by itself on the next page.
     const onClose = lightbox.slice(lightbox.indexOf("const onClose = () => {"), lightbox.indexOf("const key = req"));
     expect(onClose).toContain("clearPendingSignIn();");

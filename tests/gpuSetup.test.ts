@@ -450,7 +450,7 @@ describe("My graphics card alerts", () => {
     expect(testPayload().tag).toBe("test");
     const route = read("src/app/api/push/test/route.ts");
     expect(route).toContain('const gpu = body?.testFor === "gpu";');
-    expect(route).toContain("const scoped = pokemon || ps5 || gpu;");
+    expect(route).toContain("const scoped = pokemon || ps5 || gpu || gold;");
     expect(read("src/components/push/usePush.ts")).toContain('testFor?: "pokemon" | "ps5" | "gpu"');
   });
 

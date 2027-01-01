@@ -9,7 +9,7 @@ export function useLiveView() {
   const account = pathname === "/account" || pathname.startsWith("/account/");
   const board = boardForPath(pathname);
   // Generic entry points must also work for returning pickup subscribers.
-  const accountHref = board === "ps5" ? "/account/ps5" : board === "gpu" ? "/account/gpu" : pathname === "/pokemon/setup" ? "/account/pokemon" : account ? (board === "duo" ? "/account" : "/account/pokemon") : "/account?from=home";
+  const accountHref = board === "ps5" ? "/account/ps5" : board === "gpu" ? "/account/gpu" : board === "gold" ? "/account/gold" : pathname === "/pokemon/setup" ? "/account/pokemon" : account ? (board === "duo" ? "/account" : "/account/pokemon") : "/account?from=home";
   return { home: pathname === "/", account, board, accountHref };
 }
 

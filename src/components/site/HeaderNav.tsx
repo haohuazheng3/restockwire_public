@@ -30,7 +30,7 @@ export function HeaderNav() {
   }, [pathname, board]);
   if (board === "duo") return null;
   const { pricing } = boards[board];
-  const explore = board === "ps5" ? "/ps5/us" : board === "gpu" ? "/gpu/us" : "/pokemon/us";
+  const explore = board === "ps5" ? "/ps5/us" : board === "gpu" ? "/gpu/us" : board === "gold" ? "/gold/us" : "/pokemon/us";
   const linkClass = "flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-full px-2.5 text-[13px] font-semibold text-ink-2 transition-colors hover:bg-ink/5 hover:text-ink aria-[current]:bg-accent/10 aria-[current]:text-accent md:px-4 md:text-sm";
   return (
     <nav ref={row} aria-label={d.main}
@@ -40,6 +40,7 @@ export function HeaderNav() {
         <Link href={boards.pokemon.live} aria-current={pathname === "/" ? "page" : undefined} className={linkClass}>Pokémon Live</Link>
         <Link href={boards.ps5.live} aria-current={pathname === "/ps5" ? "page" : undefined} className={linkClass}>PS5 Live</Link>
         <Link href={boards.gpu.live} aria-current={pathname === "/gpu" ? "page" : undefined} className={linkClass}>GPU Live</Link>
+        <Link href={boards.gold.live} aria-current={pathname === "/gold" ? "page" : undefined} className={linkClass}>Gold Live</Link>
         <Link href={explore} aria-current={pathname.startsWith(explore) ? "page" : undefined} className={linkClass}>Explore</Link>
         <Link href={pricing} aria-current={pathname.startsWith(pricing) ? "page" : undefined} className={linkClass}>Pricing</Link>
       </div>

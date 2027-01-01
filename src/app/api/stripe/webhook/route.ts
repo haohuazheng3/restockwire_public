@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import { pokemonApp, pokemonWebhook } from "@/lib/pokemon/billing";
 import { psApp, ps5Webhook } from "@/lib/ps5/billing";
+import { goldApp, goldWebhook } from "@/lib/gold/billing";
 import { gpuApp, gpuWebhook } from "@/lib/gpu/billing";
 import { syncSubscription } from "@/lib/billing";
 import { recordError, errorMessage } from "@/lib/errors";
@@ -47,7 +48,7 @@ export async function POST(req: Request) {
   // ours. Our sessions and subscriptions always carry that tag; invoices carry it on the subscription.
   const obj = event.data.object as { metadata?: Record<string, string>; parent?: { subscription_details?: { metadata?: Record<string, string> } } };
   const tag = obj?.metadata?.app ?? obj?.parent?.subscription_details?.metadata?.app;
-  if (tag !== "restockwire" && tag !== pokemonApp && tag !== psApp && tag !== gpuApp) return NextResponse.json({ ignored: tag ? "other app" : "untagged object" });
+  if (tag !== "restockwire" && tag !== pokemonApp && tag !== psApp && tag !== gpuApp && tag !== goldApp) return NextResponse.json({ ignored: tag ? "other app" : "untagged object" });
 
   const d = db();
   const dup = await d.insert(schema.stripeEvents).values({ id: event.id, type: event.type }).onConflictDoNothing().returning({ id: schema.stripeEvents.id });
@@ -60,6 +61,10 @@ export async function POST(req: Request) {
     }
     if (tag === gpuApp) {
       await gpuWebhook(event);
+      return NextResponse.json({ received: true });
+    }
+    if (tag === goldApp) {
+      await goldWebhook(event);
       return NextResponse.json({ received: true });
     }
     if (tag === pokemonApp) {

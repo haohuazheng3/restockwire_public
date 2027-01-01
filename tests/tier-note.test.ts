@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { fastSeconds as goldSeconds } from "@/lib/gold/catalog";
 import { fastSeconds as gpuSeconds } from "@/lib/gpu/catalog";
 import { fastSeconds as pokemonSeconds, publicDelayMinutes } from "@/lib/pokemon/guides";
 import { watchedMs } from "@/lib/pokemon/cadence";
@@ -18,7 +19,7 @@ describe("the two-speed line on section pages", () => {
   });
 
   it("reads the same in every section", () => {
-    expect(new Set([pokemonSeconds, ps5Seconds, gpuSeconds, watchedMs / 1000])).toEqual(new Set([5]));
+    expect(new Set([pokemonSeconds, ps5Seconds, gpuSeconds, goldSeconds, watchedMs / 1000])).toEqual(new Set([5]));
     expect(delayMinutes).toBe(publicDelayMinutes);
   });
 
@@ -28,6 +29,7 @@ describe("the two-speed line on section pages", () => {
       "src/components/pokemon/PokemonLive.tsx",
       "src/components/ps5/Content.tsx",
       "src/components/gpu/Content.tsx",
+      "src/components/gold/Content.tsx",
     ];
     for (const path of once) expect(source(path).split("<TierNote ").length - 1, path).toBe(1);
     // The Costco file holds two page templates: the warehouse area page and the item / buying page.

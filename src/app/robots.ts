@@ -26,7 +26,7 @@ export default function robots(): MetadataRoute.Robots {
       { userAgent: NAMED_AGENTS, allow: "/", disallow: PRIVATE },
     ],
     // The dedicated Pokémon feed also lets us check discovery of this section independently.
-    sitemap: [`${base}/sitemap.xml`, `${base}/sitemap-pokemon.xml`, `${base}/sitemap-costco.xml`, `${base}/sitemap-ps5.xml`, `${base}/sitemap-gpu.xml`],
+    sitemap: [`${base}/sitemap.xml`, `${base}/sitemap-pokemon.xml`, `${base}/sitemap-costco.xml`, `${base}/sitemap-ps5.xml`, `${base}/sitemap-gpu.xml`, `${base}/sitemap-gold.xml`],
     host: base,
   };
 }

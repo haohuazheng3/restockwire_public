@@ -2,7 +2,7 @@
 import { useClerk } from "@clerk/nextjs";
 import { useT } from "@/components/i18n/LangProvider";
 /** Back to the home page of the person's language ("/" in English). */
-export function SignOutButton({ destination }: { destination?: "/pokemon" | "/ps5" | "/gpu" }) {
+export function SignOutButton({ destination }: { destination?: "/pokemon" | "/ps5" | "/gpu" | "/gold" }) {
   const { signOut } = useClerk();
   const d = useT().account;
   const home = "/";

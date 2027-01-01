@@ -88,7 +88,7 @@ function message(e: unknown, d: T): string {
   return m === SW_UNAVAILABLE ? d.errors.noServiceWorker : m;
 }
 
-export function usePush(vapidPublicKey: string, testFor?: "pokemon" | "ps5" | "gpu"): PushState {
+export function usePush(vapidPublicKey: string, testFor?: "pokemon" | "ps5" | "gpu" | "gold"): PushState {
   const tErr = useApiError();
   const { isLoaded, isSignedIn } = useAuth();
   const d = useT().account.push;
@@ -230,8 +230,8 @@ export function usePush(vapidPublicKey: string, testFor?: "pokemon" | "ps5" | "g
     setBusy(true); setError(null); setNotice(delaySec ? fill(d.test.soon, { s: delaySec }) : null);
     try {
       // An iOS Home Screen installation has its own endpoint, even on the same phone.
-      const sub = (testFor === "pokemon" || testFor === "ps5" || testFor === "gpu") ? await currentSubscription() : null;
-      if ((testFor === "pokemon" || testFor === "ps5" || testFor === "gpu") && !sub) {
+      const sub = (testFor === "pokemon" || testFor === "ps5" || testFor === "gpu" || testFor === "gold") ? await currentSubscription() : null;
+      if ((testFor === "pokemon" || testFor === "ps5" || testFor === "gpu" || testFor === "gold") && !sub) {
         setNotice(null);
         setError("Turn on Phone Push on this device first.");
         void evaluate();
@@ -243,7 +243,7 @@ export function usePush(vapidPublicKey: string, testFor?: "pokemon" | "ps5" | "g
       });
       const j = (await res.json().catch(() => ({}))) as TestResponse;
       if (!res.ok) throw new Error((j.error ? tErr(j.error) : undefined) ?? d.errors.noTest);
-      if ((testFor === "pokemon" || testFor === "ps5" || testFor === "gpu") && j.sent === 1) {
+      if ((testFor === "pokemon" || testFor === "ps5" || testFor === "gpu" || testFor === "gold") && j.sent === 1) {
         // A computer hides a banner under Do Not Disturb or with notifications off for the browser, and the page
         // cannot see either (2026-12-30: a member on Windows tested twice, then opened the device list).
         setNotice(ios ? "Test sent to this phone. Check Notification Center."

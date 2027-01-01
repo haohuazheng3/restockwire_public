@@ -54,7 +54,7 @@ const withClerk = clerkMiddleware(async (auth, req) => {
   if (isProtected(req)) {
     const path = req.nextUrl.pathname;
     const back = path.startsWith("/checkout/success") ? "/account" : path +
-      (path === "/account/pokemon" || path === "/account/ps5" || path === "/account/gpu" || (path === "/account" && req.nextUrl.searchParams.has("from")) ? req.nextUrl.search : "");
+      (path === "/account/pokemon" || path === "/account/ps5" || path === "/account/gpu" || path === "/account/gold" || (path === "/account" && req.nextUrl.searchParams.has("from")) ? req.nextUrl.search : "");
     const login = new URL(`/?signin=1&next=${encodeURIComponent(back)}`, req.url);
     if (person) login.searchParams.set("lang", person.id);
     await auth.protect({ unauthenticatedUrl: login.toString() });
@@ -129,7 +129,7 @@ export default function proxy(req: NextRequest, event: NextFetchEvent) {
   }
   if (retiredPath(path)) return gone(path.startsWith("/api/"), req.method === "HEAD");
   // Fixed public responses need no session and must never attach a cookie.
-  if (path === "/api/ps5/live" || path === "/api/ps5/search" || path === "/api/gpu/live" || path === "/api/gpu/search" || path === "/api/pokemon/live" || path === "/api/pokemon/changes") return NextResponse.next();
+  if (path === "/api/ps5/live" || path === "/api/ps5/search" || path === "/api/gpu/live" || path === "/api/gpu/search" || path === "/api/gold/live" || path === "/api/gold/search" || path === "/api/pokemon/live" || path === "/api/pokemon/changes") return NextResponse.next();
   if (reportAiCrawler(req, event) && !FW_OWN_SCOPE.test(req.nextUrl.pathname)) return NextResponse.next();
   return withClerk(req, event);
 }

@@ -28,16 +28,17 @@ const PageLink = lazy(async () => {
   return { default: function PageLink({ path }: { path: string }) { return <Cards href={setupEntry(path) ?? setup} />; } };
 });
 
-// A console page's own button knows its console and store, a graphics card page's its card. Pass the tap to it.
-function Console({ gpu = false }: { gpu?: boolean }) {
+// A console page's own button knows its console and store, a graphics card page's its card, a gold page's its
+// group. Pass the tap to it.
+function Console({ gpu = false, gold = false }: { gpu?: boolean; gold?: boolean }) {
   function open(event: MouseEvent<HTMLAnchorElement>) {
-    track("setup_bar", { to: gpu ? "gpu" : "ps5" });
-    const own = document.querySelector<HTMLAnchorElement>(gpu ? "main a[data-gpu-setup]" : "main a[data-ps-setup]");
+    track("setup_bar", { to: gold ? "gold" : gpu ? "gpu" : "ps5" });
+    const own = document.querySelector<HTMLAnchorElement>(gold ? "main a[data-gold-setup]" : gpu ? "main a[data-gpu-setup]" : "main a[data-ps-setup]");
     if (!own || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     own.click();
   }
-  return <a href={gpu ? "/gpu?setup=start" : "/ps5?setup=start"} className={pill} onClick={open}>{bell}Set up alerts</a>;
+  return <a href={gold ? "/gold?setup=start" : gpu ? "/gpu?setup=start" : "/ps5?setup=start"} className={pill} onClick={open}>{bell}Set up alerts</a>;
 }
 
 export function SetupBar() {
@@ -47,6 +48,7 @@ export function SetupBar() {
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(env(safe-area-inset-bottom),1rem)]" data-name="setup-bar">
       {/^\/ps5(\/|$)/.test(path) ? <Console />
         : /^\/gpu(\/|$)/.test(path) ? <Console gpu />
+        : /^\/gold(\/|$)/.test(path) ? <Console gold />
         : path.startsWith("/pokemon/") ? <Suspense fallback={<Cards href={setup} />}><PageLink path={path} /></Suspense>
         : <Cards href={setup} />}
     </div>

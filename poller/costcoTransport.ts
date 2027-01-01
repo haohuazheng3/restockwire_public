@@ -22,6 +22,12 @@ function temporary(status: number, error: string) {
   ].includes(error);
 }
 
+/**
+ * What another loop on Costco's online endpoint may read: when this lane last asked, until when it is held, and
+ * whether it is halted. The gold loop yields to it and never the other way round.
+ */
+export const onlineGate = { last: 0, held: 0, halted: false };
+
 export class CostcoTransport {
   private next = 0;
   private probing = false;
@@ -81,6 +87,7 @@ export class CostcoTransport {
     if (j.halted(lane)) throw new RetryLane();
     const start = Date.now();
     this.next = start + interval;
+    if (lane === "online") onlineGate.last = start;
     const log: Attempt = { lane, key, start, ms: 0, status: 0, retry: null, kpsdk: null, error: null };
     let elapsed: number | undefined;
     let body = "",
@@ -167,6 +174,7 @@ export class CostcoTransport {
         j.log(log);
         const next = recover ? j.scheduleRecovery(lane, key, at, log.error!, retry) : Math.max(at + 30000, retry);
         j.set(lane + "-resume", String(next));
+        if (lane === "online") Object.assign(onlineGate, { held: next, halted: j.halted(lane) });
         j.set(lane + "-errors", String(n));
         onFailure?.(body, at, !blocked && log.status === 200 && !!body.trim());
       });

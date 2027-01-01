@@ -17,6 +17,8 @@ export default function About() {
       <p>Compare <a href="/ps5">PS5 Slim Disc, Digital and Pro</a> across US retailers. Check <a href="/ps5/us/stores">nearby stores</a> or follow national offers. <a href="/ps5/pricing">PS5 alerts</a> have their own monthly plans.</p>
       <h2>Graphics cards</h2>
       <p>Follow <a href="/gpu">RTX 5090, RTX 5080 and RTX 5070</a> listings at Best Buy, Newegg, Amazon, Walmart, the ASUS Store and the Zotac Store. <a href="/gpu/pricing">Graphics card alerts</a> have their own monthly plan.</p>
+      <h2>Costco gold</h2>
+      <p>Follow the <a href="/gold">gold bars and gold coins</a> Costco sells online: stock, Costco’s price and the price per ounce. <a href="/gold/pricing">Gold alerts</a> have their own monthly plan.</p>
       <h2>Pokémon TCG</h2>
       <StatGrid cols={2}>
         <Stat value={monitoredShops.length} label="US retailers" />

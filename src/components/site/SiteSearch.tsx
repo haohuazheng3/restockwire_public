@@ -17,6 +17,7 @@ const SearchIcon = ({ className = "h-4 w-4" }: { className?: string }) => (
 
 const PsSearch = lazy(() => import("@/components/ps5/Search"));
 const GpuSearch = lazy(() => import("@/components/gpu/Search"));
+const GoldSearch = lazy(() => import("@/components/gold/Search"));
 const PokemonSearch = lazy(async () => {
   const { setupEntry } = await import("@/lib/pokemon/entry");
   return {
@@ -31,6 +32,7 @@ export function SiteSearch() {
   const { account, board } = useLiveView();
   if (board === "ps5" && !account) return <Suspense fallback={null}><PsSearch /></Suspense>;
   if (board === "gpu" && !account) return <Suspense fallback={null}><GpuSearch /></Suspense>;
+  if (board === "gold" && !account) return <Suspense fallback={null}><GoldSearch /></Suspense>;
   if (account || board === "duo" || path === "/pokemon/setup" || path === "/pokemon/sso-callback" || path.startsWith("/admin")) return null;
   return <Suspense fallback={null}><PokemonSearch pathname={path.startsWith("/pokemon") ? path : "/pokemon/us"} /></Suspense>;
 }

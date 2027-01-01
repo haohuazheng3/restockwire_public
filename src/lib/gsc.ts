@@ -29,7 +29,7 @@ async function accessToken(scope = SCOPE): Promise<string> {
  * All feeds are re-submitted by the daily cron, so a sitemap added here reaches
  * Search Console within a day without anyone handling the service account's key.
  */
-export const SITEMAPS = ["https://restockwire.com/sitemap.xml", "https://restockwire.com/sitemap-pokemon.xml", "https://restockwire.com/sitemap-costco.xml", "https://restockwire.com/sitemap-ps5.xml", "https://restockwire.com/sitemap-gpu.xml"];
+export const SITEMAPS = ["https://restockwire.com/sitemap.xml", "https://restockwire.com/sitemap-pokemon.xml", "https://restockwire.com/sitemap-costco.xml", "https://restockwire.com/sitemap-ps5.xml", "https://restockwire.com/sitemap-gpu.xml", "https://restockwire.com/sitemap-gold.xml"];
 
 /** PUT every sitemap (idempotent; needs the full webmasters scope). Returns each one's HTTP status. */
 export async function submitSitemaps(): Promise<Record<string, number>> {

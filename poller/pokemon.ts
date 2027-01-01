@@ -1,6 +1,7 @@
 import { publishPublicSnapshot } from "./pokemonPublic";
 import { servePS5 } from "./ps5";
 import { serveGPU } from "./gpu";
+import { serveGold } from "./gold";
 import { projectWarehouses, psWarehouseIds } from "./ps5Warehouse";
 import { checkCatalogEvents, walmartCalendar, checkInvitations } from "./pokemonEvents";
 import { costcoListings, runCostco } from "./costcoDirect";
@@ -36,6 +37,8 @@ const once = process.argv.includes("--once");
 const ps5Enabled = process.env.RW_PS5_ENABLED === "1";
 // The graphics card board needs no host setting: it runs unless switched off.
 const gpuEnabled = process.env.RW_GPU_DISABLED !== "1";
+// The Costco gold board runs the same way: on unless switched off.
+const goldEnabled = process.env.RW_GOLD_DISABLED !== "1";
 const dry = process.argv.includes("--dry-run");
 let stopped = false;
 const shutdown = new AbortController();
@@ -362,6 +365,7 @@ async function main() {
       loop(publishPublicSnapshot, normalMs, "pokemon-public"),
       ...(ps5Enabled ? [servePS5(shutdown.signal, api || "")] : []),
       ...(gpuEnabled ? [serveGPU(shutdown.signal, api || "")] : []),
+      ...(goldEnabled ? [serveGold(shutdown.signal)] : []),
       runCostco(shutdown.signal, async (sku, at, available, restocked, publicStart) => {
         const listing = costcoListings.find(l => l.sku === sku);
         if (!listing) return;

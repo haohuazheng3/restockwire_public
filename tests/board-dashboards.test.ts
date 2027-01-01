@@ -54,6 +54,7 @@ const rendered = (html: string) =>
 
 const ps5 = read("src/components/ps5/Dashboard.tsx");
 const gpu = read("src/components/gpu/Dashboard.tsx");
+const gold = read("src/components/gold/Dashboard.tsx");
 const editor = read("src/app/account/pokemon/PokemonEditor.tsx");
 const notifications = read("src/app/account/pokemon/PokemonNotifications.tsx");
 const active = { active: true, status: "active", renewal: "Jan 28, 2027", canceling: false };
@@ -64,6 +65,7 @@ describe("the rows of each dashboard, in the source", () => {
     for (const [name, src, order] of [
       ["ps5", ps5, ["notifications", "consoles", "price", "retailers", "types", "stores", "plan"]],
       ["gpu", gpu, ["notifications", "cards", "price", "retailers", "types", "plan"]],
+      ["gold", gold, ["notifications", "groups", "price", "retailers", "types", "plan"]],
     ] as const) {
       const tags = sections(src);
       expect(tags.map(idOf), name).toEqual(order);
@@ -83,7 +85,7 @@ describe("the rows of each dashboard, in the source", () => {
   });
 
   it("PS5 and graphics cards: no dialog and no always-open card left", () => {
-    for (const src of [ps5, gpu]) {
+    for (const src of [ps5, gpu, gold]) {
       expect(src).not.toMatch(/<Sheet\b|from "\.\/Dialog"|<dialog\b/);
       expect(src).not.toMatch(/<section className="ps-panel/);
       // The two panels that stand in for the whole dashboard (payment syncing, plan ended) are all that is left.
@@ -127,7 +129,7 @@ describe("the rows of each dashboard, in the source", () => {
   });
 
   it("the pages put the restock rows and Delete account after the dashboard's own rows", () => {
-    for (const p of ["src/app/account/ps5/page.tsx", "src/app/account/gpu/page.tsx"]) {
+    for (const p of ["src/app/account/ps5/page.tsx", "src/app/account/gpu/page.tsx", "src/app/account/gold/page.tsx"]) {
       const page = read(p);
       const order = ["<SignOutButton ", "<Dashboard", "<MemberRestocks ", "<DeleteAccountSection"].map((s) =>
         page.indexOf(s),

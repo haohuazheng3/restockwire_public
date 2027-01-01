@@ -13,7 +13,7 @@ describe("the active feeds", () => {
     try {
       process.env.NEXT_PUBLIC_INDEXABLE = "1";
       expect(robots().sitemap).toEqual(SITEMAPS);
-      expect(SITEMAPS.map((u) => new URL(u).pathname)).toEqual(["/sitemap.xml", "/sitemap-pokemon.xml", "/sitemap-costco.xml", "/sitemap-ps5.xml", "/sitemap-gpu.xml"]);
+      expect(SITEMAPS.map((u) => new URL(u).pathname)).toEqual(["/sitemap.xml", "/sitemap-pokemon.xml", "/sitemap-costco.xml", "/sitemap-ps5.xml", "/sitemap-gpu.xml", "/sitemap-gold.xml"]);
       expect(sitemap().filter((entry) => retiredPath(new URL(entry.url).pathname))).toEqual([]);
     } finally {
       if (before === undefined) delete process.env.NEXT_PUBLIC_INDEXABLE;

@@ -27,7 +27,7 @@ import { passProtectChecks, type ProtectGated } from "@/lib/protectCheck";
  */
 const SENT = new Map<string, number>();
 
-export function EmailSignIn({ onSignedIn, onVerifying, cta, carry, compact, alternatives, pokemon, ps5, gpu, onAttempt }: {
+export function EmailSignIn({ onSignedIn, onVerifying, cta, carry, compact, alternatives, pokemon, ps5, gpu, gold, onAttempt }: {
   onAttempt?: () => void;
   compact?: boolean;
   alternatives?: ReactNode;
@@ -35,6 +35,8 @@ export function EmailSignIn({ onSignedIn, onVerifying, cta, carry, compact, alte
   ps5?: boolean;
   /** The graphics card setup: the same form as the PS5 one, its events named gpu_*. */
   gpu?: boolean;
+  /** The gold setup: the same form again, its events named gold_*. */
+  gold?: boolean;
   onSignedIn: () => Promise<void> | void;
   /** Called just before the session starts (the page should not react to "signed in" on its own then). */
   onVerifying?: () => void; cta?: string;
@@ -59,16 +61,16 @@ export function EmailSignIn({ onSignedIn, onVerifying, cta, carry, compact, alte
   useEffect(() => {
     if (setup && !seenEmail.current) {
       seenEmail.current = true;
-      track(gpu ? "gpu_email_viewed" : ps5 ? "ps5_email_viewed" : "pokemon_email_viewed");
+      track(gold ? "gold_email_viewed" : gpu ? "gpu_email_viewed" : ps5 ? "ps5_email_viewed" : "pokemon_email_viewed");
     }
-  }, [setup, ps5, gpu]);
+  }, [setup, ps5, gpu, gold]);
   const seenReady = useRef(false);
   useEffect(() => {
     if (ready) {
       clearSignInRetry();
       if (setup && !seenReady.current) {
         seenReady.current = true;
-        track(gpu ? "gpu_email_ready" : ps5 ? "ps5_email_ready" : "pokemon_email_ready");
+        track(gold ? "gold_email_ready" : gpu ? "gpu_email_ready" : ps5 ? "ps5_email_ready" : "pokemon_email_ready");
       }
       return;
     }
@@ -86,7 +88,7 @@ export function EmailSignIn({ onSignedIn, onVerifying, cta, carry, compact, alte
       window.removeEventListener("offline", update);
       window.removeEventListener("online", update);
     };
-  }, [ready, setup, ps5, gpu]);
+  }, [ready, setup, ps5, gpu, gold]);
 
   function retryLoad() {
     if (ready || requested.current) return;
@@ -125,7 +127,7 @@ export function EmailSignIn({ onSignedIn, onVerifying, cta, carry, compact, alte
     if (!isLoaded || !signIn || !signUp || resumed.current) return;
     resumed.current = true;
     const p = readPendingSignIn();
-    if (!p || (expected ? expected !== p.href : pendingPokemonSetup(p.href) || p.href === "/ps5?setup=resume" || p.href === "/gpu?setup=resume")) return;
+    if (!p || (expected ? expected !== p.href : pendingPokemonSetup(p.href) || p.href === "/ps5?setup=resume" || p.href === "/gpu?setup=resume" || p.href === "/gold?setup=resume")) return;
     const alive = p.mode === "signin"
       ? signIn.status === "needs_first_factor" && (signIn.identifier ?? "").toLowerCase() === p.email
       : (signUp.emailAddress ?? "").toLowerCase() === p.email && signUp.unverifiedFields.includes("email_address");
@@ -146,7 +148,7 @@ export function EmailSignIn({ onSignedIn, onVerifying, cta, carry, compact, alte
     const addr = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) { setError(d.invalidEmail); return; }
     setBusy(true); setError(null);
-    if (pokemon || ps5 || gpu) track(gpu ? "gpu_code_requested" : ps5 ? "ps5_code_requested" : "pokemon_code_requested");
+    if (pokemon || ps5 || gpu || gold) track(gold ? "gold_code_requested" : gpu ? "gpu_code_requested" : ps5 ? "ps5_code_requested" : "pokemon_code_requested");
     try {
       const created = await signIn.create({ identifier: addr });
       if (!created.error) {
@@ -170,7 +172,7 @@ export function EmailSignIn({ onSignedIn, onVerifying, cta, carry, compact, alte
       SENT.set(addr, n);
       setSent(n);
       track("code_sent", { n });
-      if (pokemon || ps5 || gpu) track(gpu ? "gpu_code_sent" : ps5 ? "ps5_code_sent" : "pokemon_code_sent", { resend: n > 1 });
+      if (pokemon || ps5 || gpu || gold) track(gold ? "gold_code_sent" : gpu ? "gpu_code_sent" : ps5 ? "ps5_code_sent" : "pokemon_code_sent", { resend: n > 1 });
       onAttempt?.();
     } catch (e) {
       track("signin_error", { stage: "send", code: clerkCode(e) ?? "other" });
@@ -186,7 +188,7 @@ export function EmailSignIn({ onSignedIn, onVerifying, cta, carry, compact, alte
     const c = (typed ?? code).replace(/\D/g, "");
     if (c.length < 6) { setError(d.enterCode); return; }
     setBusy(true); setError(null);
-    if (setup) track(gpu ? "gpu_verify_requested" : ps5 ? "ps5_verify_requested" : "pokemon_verify_requested");
+    if (setup) track(gold ? "gold_verify_requested" : gpu ? "gpu_verify_requested" : ps5 ? "ps5_verify_requested" : "pokemon_verify_requested");
     onVerifying?.();
     try {
       if (mode === "signin") {
@@ -206,8 +208,8 @@ export function EmailSignIn({ onSignedIn, onVerifying, cta, carry, compact, alte
         if (f.error) throw f.error;
       }
       track("signed_in", { mode });
-      if (pokemon || ps5 || gpu) {
-        track(gpu ? "gpu_auth_complete" : ps5 ? "ps5_auth_complete" : "pokemon_auth_complete", { mode, method: "email" });
+      if (pokemon || ps5 || gpu || gold) {
+        track(gold ? "gold_auth_complete" : gpu ? "gpu_auth_complete" : ps5 ? "ps5_auth_complete" : "pokemon_auth_complete", { mode, method: "email" });
       }
       SENT.delete(email.trim().toLowerCase());
       clearSignInRetry();
@@ -236,7 +238,7 @@ export function EmailSignIn({ onSignedIn, onVerifying, cta, carry, compact, alte
       {!mode ? (
         <form className={compact ? "grid gap-3" : "flex flex-col gap-2 sm:flex-row"} onSubmit={(e) => {
           e.preventDefault();
-          if (setup && ready && !busy) track(gpu ? "gpu_email_submitted" : ps5 ? "ps5_email_submitted" : "pokemon_email_submitted");
+          if (setup && ready && !busy) track(gold ? "gold_email_submitted" : gpu ? "gpu_email_submitted" : ps5 ? "ps5_email_submitted" : "pokemon_email_submitted");
           void sendCode();
         }}>
           <label className={compact ? "relative block" : "contents"}>
@@ -249,7 +251,7 @@ export function EmailSignIn({ onSignedIn, onVerifying, cta, carry, compact, alte
               setEmail(e.target.value);
               if (setup && e.target.value && !started.current) {
                 started.current = true;
-                track(gpu ? "gpu_email_started" : ps5 ? "ps5_email_started" : "pokemon_email_started");
+                track(gold ? "gold_email_started" : gpu ? "gpu_email_started" : ps5 ? "ps5_email_started" : "pokemon_email_started");
               }
             }} required disabled={busy} aria-label={d.emailLabel} />
           </label>

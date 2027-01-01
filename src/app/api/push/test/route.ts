@@ -26,7 +26,8 @@ export async function POST(req: Request) {
   const pokemon = body?.testFor === "pokemon";
   const ps5 = body?.testFor === "ps5";
   const gpu = body?.testFor === "gpu";
-  const scoped = pokemon || ps5 || gpu;
+  const gold = body?.testFor === "gold";
+  const scoped = pokemon || ps5 || gpu || gold;
   if (body?.testFor !== undefined && !scoped) return NextResponse.json({ error: "Unknown test." }, { status: 400 });
   if (scoped && (typeof body.device !== "string" || body.device.length !== 12)) {
     return NextResponse.json({ error: "Refresh and test this device again." }, { status: 400 });
@@ -54,7 +55,11 @@ export async function POST(req: Request) {
       const device = deviceLabel(row, lang);
       // The graphics card test is written here: the shared payload file also ships to the poller hosts.
       const base = testPayload({ device, now, lang, pokemon, ps5 });
-      const note = gpu ? { ...base, title: "RestockWire · Graphics card test", url: "/account/gpu#notifications", tag: "gpu-test" } : base;
+      const note = gpu
+        ? { ...base, title: "RestockWire · Graphics card test", url: "/account/gpu#notifications", tag: "gpu-test" }
+        : gold
+          ? { ...base, title: "RestockWire · Costco gold test", url: "/account/gold#notifications", tag: "gold-test" }
+          : base;
       const r = await sendPushToRows([row], note, { ttlSec: 60, source: "web" });
       return { device, ok: r.sent === 1, disabled: r.disabled === 1, error: r.errors[0] ?? null };
     }),

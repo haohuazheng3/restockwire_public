@@ -14,7 +14,7 @@ export const siteLd = {
     {
       "@type": "Organization", "@id": ORG_ID, name: "RestockWire", url: SITE, logo: `${SITE}/icon.svg`,
       description: SITE_DESCRIPTION,
-      knowsAbout: ["Pokémon TCG stock in the US", "Pokémon restock alerts", "Pokémon card retail prices", "US PS5 stock and price history", "PS5 pickup and warehouse alerts", "RTX 5090, RTX 5080 and RTX 5070 stock in the US", "Graphics card restock alerts"],
+      knowsAbout: ["Pokémon TCG stock in the US", "Pokémon restock alerts", "Pokémon card retail prices", "US PS5 stock and price history", "PS5 pickup and warehouse alerts", "RTX 5090, RTX 5080 and RTX 5070 stock in the US", "Graphics card restock alerts", "Costco gold bar stock and prices in the US", "Costco gold restock alerts"],
     },
     { "@type": "WebSite", "@id": WEBSITE_ID, name: "RestockWire", url: SITE, description: SITE_DESCRIPTION, publisher: { "@id": ORG_ID } },
   ],

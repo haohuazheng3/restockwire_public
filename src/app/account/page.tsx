@@ -83,6 +83,9 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       const cards = await import("@/lib/gpu/store");
       const graphics = await cards.member(u.id).catch(() => null);
       if (graphics?.sub && !["canceled", "incomplete_expired"].includes(graphics.sub.status)) redirect("/account/gpu");
+      const bars = await import("@/lib/gold/store");
+      const gold = await bars.member(u.id).catch(() => null);
+      if (gold?.sub && !["canceled", "incomplete_expired"].includes(gold.sub.status)) redirect("/account/gold");
     }
     redirect("/account/pokemon");
   }
