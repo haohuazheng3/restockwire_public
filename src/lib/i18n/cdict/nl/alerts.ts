@@ -157,6 +157,7 @@ export const alerts: CDict["alerts"] = {
     termsLink: "Voorwaarden",
     privacyLink: "Privacybeleid",
     clerk: {
+      action_blocked: "De code kon niet vanuit deze browser worden verstuurd. Wacht een paar seconden en probeer het opnieuw, of open deze pagina in een andere browser.",
       form_code_incorrect: "Verkeerde code. Kijk de e-mail na en probeer het opnieuw.",
       verification_expired: "Deze code is niet meer geldig. Tik op opnieuw sturen voor een nieuwe.",
       verification_failed: "Te veel verkeerde codes. Tik op opnieuw sturen voor een nieuwe.",

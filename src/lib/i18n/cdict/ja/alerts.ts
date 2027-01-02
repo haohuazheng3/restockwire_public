@@ -153,6 +153,7 @@ export const alerts: CDict["alerts"] = {
     termsLink: "利用規約",
     privacyLink: "プライバシーポリシー",
     clerk: {
+      action_blocked: "このブラウザからコードを送信できませんでした。数秒待ってもう一度お試しいただくか、別のブラウザでこのページを開いてください。",
       form_code_incorrect: "コードが違います。メールを確認して、もう一度お試しください。",
       verification_expired: "このコードはもう使えません。「もう一度送る」で新しいコードを受け取ってください。",
       verification_failed: "間違ったコードが多すぎます。「もう一度送る」で新しいコードを受け取ってください。",

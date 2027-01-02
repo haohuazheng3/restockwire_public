@@ -199,6 +199,7 @@ export const alerts = {
      * A code missing here shows Clerk's message.
      */
     clerk: {
+      action_blocked: "Couldn’t send the code from this browser. Wait a few seconds and retry, or open this page in another browser.",
       form_code_incorrect: "Wrong code. Check the email and retry.",
       verification_expired: "This code is no longer valid. Tap send again for a fresh one.",
       verification_failed: "Too many incorrect codes. Tap send again for a fresh one.",

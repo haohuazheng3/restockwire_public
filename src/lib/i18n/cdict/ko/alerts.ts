@@ -155,6 +155,7 @@ export const alerts: CDict["alerts"] = {
     termsLink: "이용약관",
     privacyLink: "개인정보 처리방침",
     clerk: {
+      action_blocked: "이 브라우저에서 코드를 보내지 못했어요. 몇 초 뒤 다시 시도하거나 다른 브라우저에서 이 페이지를 열어 주세요.",
       form_code_incorrect: "코드가 틀렸어요. 이메일을 확인하고 다시 시도해 주세요.",
       verification_expired: "더 이상 쓸 수 없는 코드예요. ‘다시 보내기’를 눌러 새 코드를 받으세요.",
       verification_failed: "틀린 코드를 너무 많이 입력했어요. ‘다시 보내기’를 눌러 새 코드를 받으세요.",

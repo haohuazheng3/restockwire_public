@@ -158,6 +158,7 @@ export const alerts: CDict["alerts"] = {
     termsLink: "الشروط",
     privacyLink: "سياسة الخصوصية",
     clerk: {
+      action_blocked: "تعذّر إرسال الرمز من هذا المتصفح. انتظر بضع ثوانٍ ثم أعد المحاولة، أو افتح هذه الصفحة في متصفح آخر.",
       form_code_incorrect: "الرمز خاطئ. راجع البريد وحاول مجددًا.",
       verification_expired: "لم يعد هذا الرمز صالحًا. اضغط «أرسله مجددًا» لرمز جديد.",
       verification_failed: "رموز خاطئة كثيرة. اضغط «أرسله مجددًا» لرمز جديد.",

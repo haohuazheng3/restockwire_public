@@ -9,7 +9,9 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { ClerkAPIResponseError } from "@clerk/shared/error";
 import { CDICTS } from "@/lib/i18n/cdict/all";
-import { clerkCode, clerkMessage, clerkSentence, isAlreadyVerified, isUnknownAddress } from "@/lib/clerkError";
+import {
+  OUR_WORDING, blockKind, clerkCode, clerkMessage, clerkSentence, isAlreadyVerified, isBlocked, isUnknownAddress,
+} from "@/lib/clerkError";
 
 const fromClerk = (code: string, message: string, long?: string) =>
   new ClerkAPIResponseError(message, { data: [{ code, message, long_message: long ?? message }], status: 422 });
@@ -37,9 +39,27 @@ describe("reading a Clerk error", () => {
       const d = dict.alerts.signIn;
       for (const code of causes) {
         const line = clerkMessage(fromClerk(code, "as Clerk put it"), d.clerk, lang === "en", d.failed);
-        expect(line, `${lang} ${code}`).toBe(lang === "en" ? "as Clerk put it" : d.clerk[code]);
+        expect(line, `${lang} ${code}`).toBe(lang === "en" && !OUR_WORDING.has(code) ? "as Clerk put it" : d.clerk[code]);
       }
     }
+  });
+
+  it("answers a refused attempt with our own sentence in every language, and tries once more first", () => {
+    const refused = { errors: [{ code: "action_blocked", message: "Unable to complete action", meta: { kind: "device_check" } }] };
+    expect(isBlocked(refused)).toBe(true);
+    expect(isBlocked(fromClerk("form_code_incorrect", "x"))).toBe(false);
+    expect(blockKind(refused)).toBe("device_check");
+    expect(blockKind(fromClerk("action_blocked", "x"))).toBeUndefined();
+    for (const [lang, dict] of Object.entries(CDICTS)) {
+      const d = dict.alerts.signIn;
+      expect(d.clerk.action_blocked, lang).toBeTruthy();
+      expect(clerkMessage(refused, d.clerk, lang === "en", d.failed), lang).toBe(d.clerk.action_blocked);
+    }
+    // The form: one automatic second try after a pause, only while it is still on the page, and the cause is logged.
+    const form = readFileSync("src/components/alerts/EmailSignIn.tsx", "utf8");
+    expect(form).toContain("blocked = isBlocked(e) && !again;");
+    expect(form).toContain("if (formRoot.current) await sendCode(true);");
+    expect(form).toContain('track("signin_blocked", { again, kind: blockKind(e) ?? "" });');
   });
 
   it("keeps Clerk's sentence for an unlisted cause and ours when Clerk said nothing", () => {

@@ -14,7 +14,7 @@ const devices = { ios: "iPhone / iPad", android: "Android", desktop: "Computer" 
 type Device = keyof typeof devices;
 type Start = "install" | "external" | "blocked" | "permission" | "unsupported";
 type Guide = { device: Device; browser: Browser; start: Start };
-type Step = { title: string; hint: string; art: ReactNode };
+type Step = { title: string; hint: string; art: ReactNode; glyph?: ReactNode };
 
 function deviceFor(platform: Platform): Device {
   return platform === "unknown" ? "desktop" : platform;
@@ -71,7 +71,7 @@ export function PhonePushSetup({ push }: { push?: PushState }) {
   );
 }
 
-function SetupGuide({ guide, push, dismiss }: { guide: Guide; push?: PushState; dismiss: () => void }) {
+export function SetupGuide({ guide, push, dismiss }: { guide: Guide; push?: PushState; dismiss: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const title = useId();
   const [device, choose] = useState(guide.device);
@@ -86,6 +86,11 @@ function SetupGuide({ guide, push, dismiss }: { guide: Guide; push?: PushState; 
   // On an iPhone the steps happen outside this dialog and nothing is on yet when it closes: "Done" read as finished
   // (FlowGlance 2026-12-30: one member went through the steps seven times and pressed Done each time).
   const closes = device === "ios" && steps.length > 1 ? "Close" : "Done";
+  // On an iPhone every step happens outside this dialog, so they are listed together. One step per screen read as a
+  // wizard that turns push on: FlowGlance, three days to 2027-01-02, nine iPhone members opened the guide, pressed
+  // Next four times within seconds, then Close, and most opened it again. Five of them never had push on; one
+  // cancelled the plan twenty minutes later.
+  const list = device === "ios" && steps.length > 1;
 
   useEffect(() => {
     const dialog = ref.current!;
@@ -141,32 +146,53 @@ function SetupGuide({ guide, push, dismiss }: { guide: Guide; push?: PushState; 
             </button>
           ))}
         </div>
-        <div className="rounded-2xl bg-linear-to-br from-accent/10 to-accent/5 p-3 sm:p-5 motion-reduce:[&_.mock-hl]:before:animate-none" aria-hidden="true">
-          {step.art}
-        </div>
-        <div aria-live="polite" aria-atomic="true" className="space-y-1.5 text-center">
-          {steps.length > 1 && (
-            <div className="flex items-center justify-center gap-2 text-xs font-medium tabular-nums text-ink-2">
-              <span className="sr-only">Step </span>{index + 1} of {steps.length}
-              <span className="flex gap-1" aria-hidden="true">
-                {steps.map(({title}, i) => <span key={title} className={"h-1 w-4 rounded-full " + (i <= index ? "bg-accent" : "bg-ink/10")} />)}
-              </span>
-            </div>
-          )}
-          <h3 className="text-lg font-semibold leading-tight tracking-tight">{step.title}</h3>
-          <p className="text-sm leading-5 text-ink-2">{step.hint}</p>
-        </div>
-        <div className="flex gap-2">
-          {index > 0 && <button type="button" className="btn btn-ghost" onClick={() => go(index - 1)}>Back</button>}
-          <button
-            type="button"
-            className="btn btn-primary flex-1"
-            onClick={!last ? () => go(index + 1) : enable ? allow : close}
-            disabled={!!(last && enable && push.busy)}
-          >
-            {!last ? "Next" : enable ? "Turn on push" : closes}
-          </button>
-        </div>
+        {list ? (
+          <>
+            <p className="text-sm leading-5 text-ink-2">On iPhone, push turns on in the Home Screen app:</p>
+            <ol className="space-y-1">
+              {steps.map((s, i) => (
+                <li key={s.title} className="flex items-center gap-3 rounded-2xl bg-[var(--fill-1)] px-3 py-1.5">
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent/12 text-xs font-semibold tabular-nums text-accent">{i + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold leading-5">{s.title}</span>
+                    <span className="block text-[13px] leading-[1.15rem] text-ink-2">{s.hint}</span>
+                  </span>
+                  {s.glyph != null && <span aria-hidden="true" className="shrink-0 text-accent">{s.glyph}</span>}
+                </li>
+              ))}
+            </ol>
+            <button type="button" className="btn btn-primary w-full" onClick={close}>{closes}</button>
+          </>
+        ) : (
+          <>
+          <div className="rounded-2xl bg-linear-to-br from-accent/10 to-accent/5 p-3 sm:p-5 motion-reduce:[&_.mock-hl]:before:animate-none" aria-hidden="true">
+            {step.art}
+          </div>
+          <div aria-live="polite" aria-atomic="true" className="space-y-1.5 text-center">
+            {steps.length > 1 && (
+              <div className="flex items-center justify-center gap-2 text-xs font-medium tabular-nums text-ink-2">
+                <span className="sr-only">Step </span>{index + 1} of {steps.length}
+                <span className="flex gap-1" aria-hidden="true">
+                  {steps.map(({title}, i) => <span key={title} className={"h-1 w-4 rounded-full " + (i <= index ? "bg-accent" : "bg-ink/10")} />)}
+                </span>
+              </div>
+            )}
+            <h3 className="text-lg font-semibold leading-tight tracking-tight">{step.title}</h3>
+            <p className="text-sm leading-5 text-ink-2">{step.hint}</p>
+          </div>
+          <div className="flex gap-2">
+            {index > 0 && <button type="button" className="btn btn-ghost" onClick={() => go(index - 1)}>Back</button>}
+            <button
+              type="button"
+              className="btn btn-primary flex-1"
+              onClick={!last ? () => go(index + 1) : enable ? allow : close}
+              disabled={!!(last && enable && push.busy)}
+            >
+              {!last ? "Next" : enable ? "Turn on push" : closes}
+            </button>
+          </div>
+          </>
+        )}
         {enable && !last && (
           <button type="button" className="min-h-10 w-full text-sm font-medium text-accent" disabled={push.busy} onClick={allow}>
             Turn on push without installing
@@ -204,8 +230,8 @@ export function phonePushSteps(device: Device, start: Start, browser: Browser, a
     }
     if (ios) {
       steps.push(
-        { title: "Tap Share in Safari", hint: "Open the Page Menu or More (•••), or tap Share directly.", art: <ShareMenu /> },
-        { title: "Tap Add to Home Screen", hint: "Scroll down the share sheet. Not listed? Open this page in Safari first.", art: <ShareSheetMock /> },
+        { title: "Tap Share in Safari", hint: "Open the Page Menu or More (•••), or tap Share directly.", art: <ShareMenu />, glyph: <Glyph d="M12 3v12M8 7l4-4 4 4M5 10v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9" /> },
+        { title: "Tap Add to Home Screen", hint: "Scroll down the share sheet. Not listed? Open this page in Safari first.", art: <ShareSheetMock />, glyph: <Glyph d="M8 4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4ZM12 8v8M8 12h8" /> },
         { title: "Tap Add", hint: "Keep Open as Web App on if shown.", art: <AddAppMock ios /> },
       );
     } else if (desktop) {
@@ -221,19 +247,30 @@ export function phonePushSteps(device: Device, start: Start, browser: Browser, a
     }
     if (!desktop) steps.push({
       title: "Open RestockWire",
-      hint: account ? "Tap the new icon, sign in and choose Pokémon." : "Finish checkout here first. Then open the new icon and sign in.",
+      hint: account ? "Tap the new icon and sign in with the same email." : "Finish checkout here first. Then open the new icon and sign in.",
       art: <HomeScreenMock />,
+      glyph: <AppIcon size={24} />,
     });
   }
   steps.push({
     title: "Allow Phone Push",
     hint: account
-      ? ios ? "From the Home Screen app, go to Pokémon → Phone Push. Tap Turn on push, then Allow."
+      ? ios ? "In the app, open Notifications. Tap Turn on push, then Allow."
         : "Select Turn on push, then Allow when prompted."
-      : "After checkout, open Pokémon → Phone Push. Turn on push and choose Allow.",
+      : "After checkout, open Notifications in the app. Turn on push and choose Allow.",
     art: ios ? <IosPermissionMock /> : desktop ? <DesktopPermissionMock /> : <AndroidPermissionMock />,
+    glyph: <Glyph d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6M10 19a2 2 0 0 0 4 0" />,
   });
   return steps;
+}
+
+/** The small picture at the end of a row in the iPhone list: what to look for on the phone. */
+function Glyph({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-6">
+      <path d={d} />
+    </svg>
+  );
 }
 
 function SiteMock({ browser }: { browser: string }) {

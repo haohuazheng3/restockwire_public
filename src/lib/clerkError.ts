@@ -25,10 +25,27 @@ export function clerkSentence(e: unknown): string | undefined {
   return first?.longMessage || first?.message || err?.longMessage || err?.message || undefined;
 }
 
+/**
+ * "action_blocked": one of Clerk's sign-up protections refused the attempt. FlowGlance 2027-01-02: three iPhone
+ * visitors from ChatGPT got it on their first Send code. The one who pressed again five seconds later received the
+ * code; the other two left with Clerk's sentence, which names nothing to do. The form tries once more by itself
+ * (EmailSignIn), then shows our sentence, in English too.
+ */
+export function isBlocked(e: unknown): boolean {
+  return clerkCode(e) === "action_blocked";
+}
+/** Which protection, as Clerk labels it in the error's `meta.kind`, for the signin_blocked event. Never shown. */
+export function blockKind(e: unknown): string | undefined {
+  const meta = (e as { errors?: { meta?: { kind?: unknown } }[] } | null | undefined)?.errors?.[0]?.meta;
+  return typeof meta?.kind === "string" ? meta.kind.slice(0, 40) : undefined;
+}
+/** Causes where our sentence is shown in English as well: Clerk's own names nothing the visitor can do. */
+export const OUR_WORDING: ReadonlySet<string> = new Set(["action_blocked"]);
+
 /** The line under the form. Not English and the cause is in `table`: our sentence. Else Clerk's. Else `fallback`. */
 export function clerkMessage(e: unknown, table: Record<string, string>, english: boolean, fallback: string): string {
   const code = clerkCode(e);
-  if (!english && code && Object.hasOwn(table, code)) return table[code];
+  if ((!english || (code && OUR_WORDING.has(code))) && code && Object.hasOwn(table, code)) return table[code];
   return clerkSentence(e) || (code && Object.hasOwn(table, code) ? table[code] : fallback);
 }
 

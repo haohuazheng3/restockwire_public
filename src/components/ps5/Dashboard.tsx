@@ -19,6 +19,7 @@ import { defaults, maxPlaces, type Rules, type Nearby, standardOnly, chosenMetho
 import { capLabel } from "@/lib/ps5/limits";
 import { describeError, forget, post } from "@/lib/ps5/client";
 import { PhonePushSetup } from "@/components/push/PhonePushSetup";
+import { useOpenPushInApp } from "@/components/push/useOpenPushInApp";
 import { usePush } from "@/components/push/usePush";
 import { Count, Section, openSection } from "@/components/alerts/Section";
 import { BellIcon, BoxIcon, CardIcon, ShopIcon, StoreIcon, TagIcon, TruckIcon } from "@/components/account/icons";
@@ -203,6 +204,7 @@ export function Dashboard(props: Props) {
     settle: () => router.refresh(),
   });
   const push = usePush(publicKey, "ps5");
+  useOpenPushInApp(push, "notifications");
   const used = useRef(false);
   useEffect(() => {
     if (!paid) return;

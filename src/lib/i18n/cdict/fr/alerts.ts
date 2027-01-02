@@ -157,6 +157,7 @@ export const alerts: CDict["alerts"] = {
     termsLink: "Conditions d’utilisation (en anglais)",
     privacyLink: "Règles de confidentialité (en anglais)",
     clerk: {
+      action_blocked: "Impossible d’envoyer le code depuis ce navigateur. Patientez quelques secondes et réessayez, ou ouvrez cette page dans un autre navigateur.",
       form_code_incorrect: "Code erroné. Vérifiez l’e-mail et réessayez.",
       verification_expired: "Ce code n’est plus valable. Touchez « renvoyer » pour en recevoir un nouveau.",
       verification_failed: "Trop d’essais ratés. Un nouveau code ? Touchez « renvoyer ».",

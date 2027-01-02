@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PhonePushSetup } from "@/components/push/PhonePushSetup";
+import { useOpenPushInApp } from "@/components/push/useOpenPushInApp";
 import { IOS_TEST_DELAY_SEC, usePush } from "@/components/push/usePush";
 import type { DeviceSummary } from "@/lib/devices";
 
@@ -38,6 +39,7 @@ export function PokemonChannels({
   publicKey: string;
 }) {
   const p = usePush(publicKey, "pokemon");
+  useOpenPushInApp(p, "pokemon-notifications");
   const [busy, setBusy] = useState<"test" | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");

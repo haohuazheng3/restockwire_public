@@ -157,6 +157,7 @@ export const alerts: CDict["alerts"] = {
     termsLink: "villkoren",
     privacyLink: "integritetspolicyn",
     clerk: {
+      action_blocked: "Koden kunde inte skickas från den här webbläsaren. Vänta några sekunder och försök igen, eller öppna sidan i en annan webbläsare.",
       form_code_incorrect: "Fel kod. Kolla mejlet och försök igen.",
       verification_expired: "Koden gäller inte längre. Begär en ny kod.",
       verification_failed: "För många felaktiga koder. Begär en ny kod.",

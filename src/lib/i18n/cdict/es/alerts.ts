@@ -153,6 +153,7 @@ export const alerts: CDict["alerts"] = {
     termsLink: "Condiciones",
     privacyLink: "privacidad",
     clerk: {
+      action_blocked: "No se pudo enviar el código desde este navegador. Espera unos segundos y vuelve a intentarlo, o abre esta página en otro navegador.",
       form_code_incorrect: "Código incorrecto. Revisa el correo y vuelve a intentarlo.",
       verification_expired: "Este código ya no es válido. Toca «enviar de nuevo» para recibir otro.",
       verification_failed: "Demasiados códigos incorrectos. Toca «enviar de nuevo» para recibir otro.",

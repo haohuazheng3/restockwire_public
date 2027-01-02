@@ -10,6 +10,7 @@ import { capShort } from "@/lib/gold/limits";
 import type { Base } from "@/lib/gold/match";
 import { describeError, forget, post } from "@/lib/gold/client";
 import { PhonePushSetup } from "@/components/push/PhonePushSetup";
+import { useOpenPushInApp } from "@/components/push/useOpenPushInApp";
 import { usePush } from "@/components/push/usePush";
 import { Count, Section, openSection } from "@/components/alerts/Section";
 import { BellIcon, BoxIcon, CardIcon, ShopIcon, TagIcon, TruckIcon } from "@/components/account/icons";
@@ -122,6 +123,7 @@ export function Dashboard(props: Props) {
     settle: () => router.refresh(),
   });
   const push = usePush(publicKey, "gold");
+  useOpenPushInApp(push, "notifications");
   const used = useRef(false);
   useEffect(() => {
     if (!paid) return;

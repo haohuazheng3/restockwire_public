@@ -158,6 +158,7 @@ export const alerts: CDict["alerts"] = {
     termsLink: "使用條款",
     privacyLink: "隱私權政策",
     clerk: {
+      action_blocked: "無法從這個瀏覽器傳送驗證碼。請稍候幾秒再試，或改用其他瀏覽器開啟此頁面。",
       form_code_incorrect: "驗證碼錯誤。請檢查 Email 後重試。",
       verification_expired: "這組驗證碼已失效。請點「重新寄送」取得新的。",
       verification_failed: "錯誤次數太多。請點「重新寄送」取得新的驗證碼。",

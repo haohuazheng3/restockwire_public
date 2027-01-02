@@ -17,7 +17,7 @@ import { pendingPokemonSetup } from "@/lib/pokemon/checkoutRequest";
 import { clearSignInRetry, rememberSignInRetry } from "@/lib/signInRetry";
 import { useEmailViewport } from "./useEmailViewport";
 import { lastAlertHref } from "@/lib/alertLightbox";
-import { clerkCode, clerkMessage, isAlreadyVerified, isUnknownAddress } from "@/lib/clerkError";
+import { blockKind, clerkCode, clerkMessage, isAlreadyVerified, isBlocked, isUnknownAddress } from "@/lib/clerkError";
 import { passProtectChecks, type ProtectGated } from "@/lib/protectCheck";
 
 /**
@@ -26,6 +26,9 @@ import { passProtectChecks, type ProtectGated } from "@/lib/protectCheck";
  * asking, and keeps typing the code the newest request just cancelled.
  */
 const SENT = new Map<string, number>();
+
+/** The pause before the one automatic second try of a refused Send code (see isBlocked). */
+const BLOCK_RETRY_MS = 3000;
 
 export function EmailSignIn({ onSignedIn, onVerifying, cta, carry, compact, alternatives, pokemon, ps5, gpu, gold, onAttempt }: {
   onAttempt?: () => void;
@@ -143,8 +146,9 @@ export function EmailSignIn({ onSignedIn, onVerifying, cta, carry, compact, alte
   const [protectVisible, setProtectVisible] = useState(false);
   const gate = (res: unknown) => passProtectChecks(res as ProtectGated, protectRef.current, { setWidgetVisible: setProtectVisible });
 
-  const sendCode = async () => {
+  const sendCode = async (again = false) => {
     if (!ready || busy || !signIn || !signUp) return;
+    let blocked = false;
     const addr = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) { setError(d.invalidEmail); return; }
     setBusy(true); setError(null);
@@ -176,9 +180,17 @@ export function EmailSignIn({ onSignedIn, onVerifying, cta, carry, compact, alte
       onAttempt?.();
     } catch (e) {
       track("signin_error", { stage: "send", code: clerkCode(e) ?? "other" });
-      setError(clerkMessage(e, d.clerk, lang === "en", d.failed));
+      // Refused by one of Clerk's protections (lib/clerkError.ts): one more try after a pause, then our sentence.
+      blocked = isBlocked(e) && !again;
+      if (isBlocked(e)) track("signin_blocked", { again, kind: blockKind(e) ?? "" });
+      if (!blocked) setError(clerkMessage(e, d.clerk, lang === "en", d.failed));
     }
-    finally { setBusy(false); }
+    finally { if (!blocked) setBusy(false); }
+    if (!blocked) return;
+    await new Promise((resolve) => window.setTimeout(resolve, BLOCK_RETRY_MS));
+    // The form is gone (the sheet was closed during the pause): no code is sent behind the visitor's back.
+    if (formRoot.current) await sendCode(true);
+    else setBusy(false);
   };
 
   /** The full code last sent off without a tap: each one goes once. */
