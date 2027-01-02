@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db, hasDatabase } from "../db";
+import { markListed, roomInBatch, sinceOf } from "../alerts/batches";
 import { type Plan, shelfLife } from "./catalog";
 import { byKey } from "./listings";
 import { type Reading, known, positive } from "./signals";
@@ -115,6 +116,15 @@ export async function recordObservations(batch: Observation[]) {
      as v(id text,data jsonb,checked bigint,valid boolean)
    on conflict(id) do update set data=case when excluded.valid then excluded.data else dest.data end,
     checked=excluded.checked,valid=excluded.valid where dest.checked < excluded.checked`);
+    // Every group seen on the shelf keeps its batch current, alert or not (lib/alerts/batches.ts).
+    const batches = await markListed(
+      tx,
+      "gold",
+      values.flatMap((x) => {
+        const l = x.valid && positive(x.data.state) ? byKey.get(x.data.key) : undefined;
+        return l ? [{ job: l.group, seen: x.checked }] : [];
+      }),
+    );
     const before = new Map(prior.map((p) => [p.id, p.data]));
     const alerts = candidates.filter((c) => becameEligible(c.data, before.get(c.id)));
     if (!alerts.length) return;
@@ -143,7 +153,14 @@ export async function recordObservations(batch: Observation[]) {
           if (channel === "push" ? !p.push_on : !p.email_on) continue;
           // Costco often puts several listings of one kind back at once. One job per group, recipient and
           // channel for this wave: the cheapest listing wins.
-          out.push({ user_id: p.user_id, channel, id: l.group, data: d, appeared: d.observed });
+          out.push({
+            user_id: p.user_id,
+            channel,
+            id: l.group,
+            data: d,
+            appeared: d.observed,
+            since: sinceOf(batches.get(l.group), d.observed),
+          });
         }
       }
     }
@@ -151,8 +168,9 @@ export async function recordObservations(batch: Observation[]) {
     await tx.execute(sql`insert into gold_delivery(user_id,id,channel,data,appeared,until_at)
    select distinct on (v.user_id,v.id,v.channel) v.user_id,v.id,v.channel,v.data,v.appeared,
     to_timestamp(v.appeared/1000.0)+interval '60 seconds'
-   from jsonb_to_recordset(${JSON.stringify(out)}::jsonb) as v(user_id text,id text,channel text,data jsonb,appeared bigint)
+   from jsonb_to_recordset(${JSON.stringify(out)}::jsonb) as v(user_id text,id text,channel text,data jsonb,appeared bigint,since bigint)
    where not exists(select from gold_delivery j where j.user_id=v.user_id and j.id=v.id and j.channel=v.channel and j.appeared>v.appeared-300000)
+    and ${roomInBatch("gold_delivery")}
    order by v.user_id,v.id,v.channel,(v.data->>'price')::integer asc nulls last on conflict do nothing`);
   });
 }

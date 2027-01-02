@@ -58,10 +58,16 @@ const jobs = async () =>
 
 describe.skipIf(!lite)("gold tables on PostgreSQL", () => {
   beforeAll(async () => {
-    await pg.exec("create table users(id text primary key, email text);" + readFileSync("drizzle/0048_gold.sql", "utf8"));
+    await pg.exec(
+      "create table users(id text primary key, email text);" +
+        readFileSync("drizzle/0048_gold.sql", "utf8") +
+        readFileSync("drizzle/0049_alert_batches.sql", "utf8"),
+    );
   });
   beforeEach(async () => {
-    await pg.exec("truncate gold_delivery, gold_live, gold_public, gold_history, gold_settings, gold_subscriptions, users cascade");
+    await pg.exec(
+      "truncate alert_batches, gold_delivery, gold_live, gold_public, gold_history, gold_settings, gold_subscriptions, users cascade",
+    );
     await pg.exec("insert into users(id,email) values ('u1','one@example.com'),('u2','two@example.com')");
     mails.length = pushes.length = 0;
     // u1: one ounce bars and small bars at the default limit, email only. u2: coins at any price, push on.
@@ -124,6 +130,28 @@ describe.skipIf(!lite)("gold tables on PostgreSQL", () => {
       ["u2", "email", "coins"],
       ["u2", "push", "coins"],
     ]);
+  });
+
+  it("alerts again for a group that goes off sale and comes back only after half an hour, three times a batch", async () => {
+    const clock = vi.spyOn(Date, "now");
+    const start = new Date().getTime() + 60_000;
+    const flick = async (min: number) => {
+      const now = start + min * 60_000;
+      clock.mockReturnValue(now);
+      await store.recordObservations([seen(oz[0], "sold-out", 460_000, now - 20_000)]);
+      await store.recordObservations([seen(oz[0], "available", 460_000, now - 1_000)]);
+    };
+    try {
+      const sent = [];
+      for (const min of [0, 10, 31, 45, 62, 100, 163, 170]) {
+        await flick(min);
+        sent.push(await count("gold_delivery"));
+      }
+      // 0, 31 and 62 minutes go out; 100 is the fourth of the batch; 163 is back after an hour off the shelf.
+      expect(sent).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("sends the alert with the group, Costco's own name of the listing and its price", async () => {

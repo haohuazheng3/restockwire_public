@@ -53,12 +53,14 @@ const seen = (o: (typeof asus)[number], state: Parameters<typeof reading>[3], pr
 describe.skipIf(!lite)("graphics card tables on PostgreSQL", () => {
   beforeAll(async () => {
     await pg.exec(
-      "create table users(id text primary key, email text);" + readFileSync("drizzle/0047_gpu.sql", "utf8"),
+      "create table users(id text primary key, email text);" +
+        readFileSync("drizzle/0047_gpu.sql", "utf8") +
+        readFileSync("drizzle/0049_alert_batches.sql", "utf8"),
     );
   });
   beforeEach(async () => {
     await pg.exec(
-      "truncate gpu_delivery, gpu_live, gpu_public, gpu_history, gpu_settings, gpu_subscriptions, users cascade",
+      "truncate alert_batches, gpu_delivery, gpu_live, gpu_public, gpu_history, gpu_settings, gpu_subscriptions, users cascade",
     );
     await pg.exec("insert into users(id,email) values ('u1','one@example.com'),('u2','two@example.com')");
     mails.length = pushes.length = 0;
@@ -113,6 +115,28 @@ describe.skipIf(!lite)("graphics card tables on PostgreSQL", () => {
       await pg.query<{ user_id: string; channel: string }>("select * from gpu_delivery where user_id='u2'")
     ).rows;
     expect(second.map((j) => j.channel).sort()).toEqual(["email", "push"]);
+  });
+
+  it("alerts again for a card that goes off sale and comes back only after half an hour, three times a batch", async () => {
+    const clock = vi.spyOn(Date, "now");
+    const start = new Date().getTime() + 60_000;
+    const flick = async (min: number) => {
+      const now = start + min * 60_000;
+      clock.mockReturnValue(now);
+      await store.recordObservations([seen(asus[0], "sold-out", null, now - 20_000)]);
+      await store.recordObservations([seen(asus[0], "available", 299_999, now - 1_000)]);
+    };
+    try {
+      const sent = [];
+      for (const min of [0, 10, 31, 45, 62, 100, 163, 170]) {
+        await flick(min);
+        sent.push(await count("gpu_delivery"));
+      }
+      // 0, 31 and 62 minutes go out; 100 is the fourth of the batch; 163 is back after an hour off the shelf.
+      expect(sent).toEqual([1, 1, 2, 2, 3, 3, 4, 4]);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("sends the alert with the card, the retailer, the exact model and the price", async () => {

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { db, hasDatabase } from "../db";
+import { markListed, roomInBatch, sinceOf } from "../alerts/batches";
 import { byKey, type Plan, type Route, shelfLife, targetKey } from "./catalog";
 import { type Reading, canMonitor, positive } from "./signals";
 import { type Rules, validRules, matches } from "./rules";
@@ -91,6 +92,11 @@ export function changedFor(r: Rules, usd: Plan, now: Reading, before: Reading | 
 export async function latestChecks() {
   return (await db().execute<Live>(sql`select data,checked,valid from ps5_live`)).rows;
 }
+/** What a member is alerted about: one model at one retailer, by route and store. */
+const jobOf = (d: Reading) => {
+  const o = byKey.get(d.key);
+  return o ? [o.shop, o.model, d.route, d.store].join(":") : undefined;
+};
 export async function recordObservations(batch: Observation[]) {
   if (!batch.length) return;
   const values = batch.map(({ reading: data, publish, confirmed }) => ({
@@ -127,6 +133,15 @@ export async function recordObservations(batch: Observation[]) {
         ).rows
       : [];
     await tx.execute(write(false));
+    // Every job seen on the shelf keeps its batch current, alert or not (lib/alerts/batches.ts).
+    const batches = await markListed(
+      tx,
+      "ps5",
+      values.flatMap((x) => {
+        const job = x.valid && positive(x.data.state) ? jobOf(x.data) : undefined;
+        return job ? [{ job, seen: x.checked }] : [];
+      }),
+    );
     if (values.some((x) => x.publish)) await tx.execute(write(true));
     const before = new Map(prior.map((p) => [p.id, p.data]));
     const alerts = candidates.filter((c) => becameEligible(c.data, before.get(c.id)));
@@ -157,6 +172,7 @@ export async function recordObservations(batch: Observation[]) {
             id: [o.shop, o.model, d.route, d.store].join(":"),
             data: d,
             appeared: d.observed,
+            since: sinceOf(batches.get(jobOf(d)!), d.observed),
           });
         }
       }
@@ -165,8 +181,9 @@ export async function recordObservations(batch: Observation[]) {
     await tx.execute(sql`insert into ps5_delivery(user_id,id,channel,data,appeared,until_at)
    select distinct on (v.user_id,v.id,v.channel) v.user_id,v.id,v.channel,v.data,v.appeared,
     to_timestamp(v.appeared/1000.0)+case when v.data->>'route'='in-store' then interval '90 seconds' else interval '60 seconds' end
-   from jsonb_to_recordset(${JSON.stringify(out)}::jsonb) as v(user_id text,id text,channel text,data jsonb,appeared bigint)
+   from jsonb_to_recordset(${JSON.stringify(out)}::jsonb) as v(user_id text,id text,channel text,data jsonb,appeared bigint,since bigint)
    where not exists(select from ps5_delivery j where j.user_id=v.user_id and j.id=v.id and j.channel=v.channel and j.appeared>v.appeared-300000)
+    and ${roomInBatch("ps5_delivery")}
    order by v.user_id,v.id,v.channel,(v.data->>'price')::integer asc nulls last on conflict do nothing`);
   });
 }
