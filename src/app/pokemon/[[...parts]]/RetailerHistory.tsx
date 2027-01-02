@@ -39,7 +39,7 @@ const notes = {
   amazon: {
     question: "Did Amazon restock or did a reseller take over?",
     answer:
-      "We check Amazon’s own offers, including Other Sellers. A reseller taking the top spot doesn’t prove that Amazon sold out. Some listings have more offers than we can see.",
+      "We check Amazon’s own offers. A reseller taking the top spot doesn’t prove that Amazon sold out. Some listings have more offers than we can see.",
     follow: "Does an invitation count as a return?",
     detail:
       "No. An invitation lets you request a chance to order. A missing featured offer also leaves other sellers’ availability open.",

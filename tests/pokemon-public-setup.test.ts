@@ -322,7 +322,7 @@ describe("public Pokémon alert setup entry points", () => {
     const html = await renderAt(path, await PokemonPage(props));
     const visible = html.replace(/<script[^>]*>[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     expect(visible).toContain("5+ min delay");
-    expect(visible).toContain("Amazon’s featured offer and other sellers");
+    expect(visible).toContain("we check Amazon for items sold by Amazon.com");
     expect(visible).not.toMatch(/every (15|60|120) seconds/);
     expect(visible).toContain("recheck a qualifying offer before alerting");
     expect(visible).toContain("delayed by at least 5 minutes. Member alerts skip this delay.");
@@ -381,7 +381,7 @@ describe("public Pokémon alert setup entry points", () => {
           expect(html).not.toContain("Paid stock checks");
           expect(html).not.toContain("every 5 seconds");
         } else if (page.store === "amazon") {
-          expect(html).toContain("Amazon · Featured offer and other sellers");
+          expect(html).toContain("Amazon · Sold by Amazon.com");
           expect(html).toContain("recheck a qualifying offer before alerting");
           expect(html).not.toMatch(/once a minute|Paid stock checks · 5s/);
         } else if (page.store === "walmart") {

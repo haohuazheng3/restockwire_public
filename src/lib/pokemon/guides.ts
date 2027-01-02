@@ -23,8 +23,8 @@ export const publicDelayMinutes = publicDelayMs / 60_000;
 export const publicDelayLabel = `${publicDelayMinutes}+ min delay`;
 export const publicDelayNotice = `Public stock, prices, release notices and history are delayed by at least ${publicDelayMinutes} minutes. Member alerts skip this delay.`;
 export const amazonOtherSeconds = amazonDiscoveryMs / 1000;
-export const amazonChecks = "Amazon · Featured offer and other sellers";
-export const amazonTiming = "With or without subscribers, we check Amazon’s featured offer and other sellers, and recheck a qualifying offer before alerting.";
+export const amazonChecks = "Amazon · Sold by Amazon.com";
+export const amazonTiming = "With or without subscribers, we check Amazon for items sold by Amazon.com, and recheck a qualifying offer before alerting.";
 export const preorderTiming = "We check for preorders around the clock.";
 // The one line every plan surface prints. No retailer has its own figure here.
 export const planTargets = `Stock checks ${fastChecks}`;
@@ -62,7 +62,7 @@ export const policies = {
   walmart:
     "A Walmart page can show another seller’s offer. Check the seller before you buy.",
   amazon:
-    "We check the featured offer and Other Sellers for new items sold by Amazon.com. Restock alerts require two checks confirming the same price and a buyable offer.",
+    "We check for new items sold by Amazon.com. Restock alerts require two checks confirming the same price and a buyable offer.",
   costco:
     "Online alerts cover all five bundles. Enter a ZIP for nearby warehouse alerts on item 2007495. Queue alerts require a verified waiting room for the exact item. Check price and membership at Costco.",
 };

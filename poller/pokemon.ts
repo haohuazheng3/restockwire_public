@@ -346,7 +346,9 @@ async function main() {
       return amazonBackup.probe(api, [...new Set(sample)], shutdown.signal);
     }, 60_000, "amazon-probe"));
   }
-  if (sellers && !once && !dry && process.env.RW_AMAZON_OFFERS !== "0") {
+  // The all-sellers scan is off since 2027-01-02 (the owner's decision). The featured-offer read and its
+  // purchase check carry Amazon on their own. RW_AMAZON_OFFERS=1 turns the scan back on.
+  if (sellers && !once && !dry && process.env.RW_AMAZON_OFFERS === "1") {
     const amazon = scheduled.filter(l => l.store === "amazon");
     tasks.push(loop(async () => {
       const found = await sellers.scan(amazon);

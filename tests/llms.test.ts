@@ -44,7 +44,7 @@ describe("llms.txt — what an answer engine reads first", () => {
       expect(interval).toMatch(/all paid plans.*saved Pokémon products as fast as every 5 seconds/);
       expect(interval).not.toMatch(/every \d+ seconds at /);
       expect(interval).toMatch(/Public stock pages and Pokémon Live.*every 30 seconds.*delayed by at least 5 minutes.*Member alerts skip this delay/);
-      expect(interval).toMatch(/Amazon’s featured offer and other sellers.*recheck a qualifying offer before alerting/);
+      expect(interval).toMatch(/we check Amazon for items sold by Amazon\.com.*recheck a qualifying offer before alerting/);
       expect(interval).toContain("Costco keeps its schedule even without subscribers.");
       expect(interval).toMatch(/two consecutive checks.*immediately start sending.*do not guarantee notification delivery times/);
       expect(interval).toContain("Manual buying guides have no automated checks.");
